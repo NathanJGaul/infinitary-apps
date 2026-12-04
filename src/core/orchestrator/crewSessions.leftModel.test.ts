@@ -12,10 +12,8 @@ import { softHoldWords } from "@shared/holds";
 import { inLanguage } from "@shared/i18n/current";
 import { englishOf, said, wordSaid } from "@shared/i18n/said";
 import { wordedActivity } from "@shared/i18n/wordedActivity";
-import { offeringKey, SLOTS } from "@shared/modelSlots";
-import { type ComputerSignIns, signInPlace } from "@shared/signIns";
+import { offeringKey } from "@shared/modelSlots";
 import { expect, it, vi } from "vitest";
-import { computerSelectors } from "../../../tests/helpers/accountSelectors";
 import {
   fakeCrewmate,
   fakeCrewTimersEachTest,
@@ -24,17 +22,29 @@ import {
   setup,
   tick,
 } from "../../../tests/helpers/crewHarness";
+import {
+  accountPicks,
+  dawn,
+  dusk,
+  luna,
+  opus,
+  pausedAccounts,
+  type Ref,
+  realRouting,
+  relaunchAndSteer,
+  reroutedNotes,
+  routedModels,
+  served,
+  sol,
+  startedOnSol,
+  terra,
+  waitNotes,
+} from "../../../tests/helpers/leftModelWorld";
 import { heldSteerText } from "../pi/crewTools";
-import type { CrewMachines } from "../placed/crewMachines";
-import { PlacedAccounts } from "../placed/placedAccounts";
-import type { QuotaService } from "../quota/quotaService";
 import { type AccountPool, AccountSelector } from "../routing/accountRouter";
-import type { ServedPool } from "../routing/computerPool";
-import { ModelSlots } from "../routing/modelSlots";
-import { Router } from "../routing/router";
+import type { Router } from "../routing/router";
 import { openInMemoryDatabase } from "../storage/db";
 import { DecisionStore } from "../storage/decisionStore";
-import { SettingsStore } from "../storage/settingsStore";
 import { seedTask } from "../tasks/seedTask";
 import { TaskProtocol } from "../tasks/taskProtocol";
 import { TaskService } from "../tasks/taskService";
@@ -42,213 +52,7 @@ import { TaskTimeline } from "../tasks/taskTimeline";
 import type { CrewmateSpec } from "./crewSession";
 import type { AccountAttachment } from "./crewSupervisorOptions";
 
-/**
- * A computer's served pool as the crew reads it (`ServedPool`), from a
- * stand-in's fields: choosing again past a failed open keeps its accounts,
- * and with no `servesNow` of its own no account there serves now.
- */
-function servedThere(pool: Partial<ServedPool>): ServedPool {
-  const whole = {
-    ...pool,
-    passingOver: () => whole,
-    servesNow: pool.servesNow ?? (() => false),
-  } as ServedPool;
-  return whole;
-}
-
 fakeCrewTimersEachTest();
-
-const sol = { provider: "openai-codex", id: "gpt-6.1-sol" };
-const terra = { provider: "openai-codex", id: "gpt-6.1-terra" };
-const luna = { provider: "openai-codex", id: "gpt-6.1-luna" };
-const opus = { provider: "anthropic-claude", id: "claude-opus-5-5" };
-// Two models on one custom connection.
-const served = "fm-custom-0123456789abcdef";
-const dawn = { provider: served, id: "dawn-2" };
-const dusk = { provider: served, id: "dusk-2" };
-
-type Ref = { provider: string; id: string };
-
-function signIns(models: Ref[]) {
-  const providers = [...new Set(models.map((model) => model.provider))];
-  return providers.map((providerId) => ({
-    accountId:
-      providerId === "anthropic-claude"
-        ? "acct-claude"
-        : providerId === "openai-codex"
-          ? "acct-codex"
-          : "acct-custom",
-    accountLabel: "personal",
-    providerId,
-    models: models.filter((model) => model.provider === providerId),
-  }));
-}
-
-/**
- * The real routing stack over sign-ins serving `models` (Sol and Terra on
- * one Codex sign-in unless given), seeded from the starter map. The Models
- * board offers `offered` - these and any a computer that runs work serves.
- */
-function realRouting(models: Ref[] = [sol, terra], offered: Ref[] = models) {
-  let slots: ModelSlots | undefined;
-  const make = (db: ReturnType<typeof openInMemoryDatabase>) => {
-    const settings = new SettingsStore(db);
-    slots = new ModelSlots({
-      settings,
-      accounts: () => signIns(offered),
-      quotaModels: () => undefined,
-    });
-    // First activation: the starter map places Sol at high and Terra at medium.
-    slots.reconcile();
-    return new Router({
-      decisions: new DecisionStore(db),
-      settings,
-      quota: {
-        latestModels: () => ({
-          generatedAt: "now",
-          models: models.map((model) => ({
-            provider:
-              model.provider === "anthropic-claude"
-                ? "claude"
-                : model.provider === "openai-codex"
-                  ? "codex"
-                  : model.provider,
-            id: model.id,
-            label: model.id,
-            effectivePercentRemaining: 80,
-          })),
-        }),
-        latest: () => undefined,
-      } as unknown as QuotaService,
-      availableModels: () => models,
-      slots,
-    });
-  };
-  const board = () => {
-    if (!slots) throw new Error("routing not built yet");
-    return slots;
-  };
-  /** Settings → Intelligence → Models: `model` leaves every level. */
-  const takeOffEveryLevel = (model: Ref) => {
-    for (const slot of SLOTS) board().setSlotMembership(offeringKey(model), slot, false);
-    expect(board().slotsOf(model)).toEqual([]);
-  };
-  /** Settings → Intelligence → Models: `model` takes high. */
-  const placeHigh = (model: Ref) => board().setSlotMembership(offeringKey(model), "high", true);
-  const takeSolOffEveryLevel = (to: Ref = terra) => {
-    takeOffEveryLevel(sol);
-    placeHigh(to);
-  };
-  return { make, takeSolOffEveryLevel, takeOffEveryLevel, placeHigh };
-}
-
-type Harness = ReturnType<typeof setup>;
-
-function routedModels(h: Harness, taskId: string): string[] {
-  return (
-    h.db
-      .prepare("SELECT model FROM routing_decisions WHERE task_id = ? ORDER BY id")
-      .all(taskId) as { model: string }[]
-  ).map((row) => row.model);
-}
-
-/** The timeline lines saying the task routed again because its model left every level. */
-function reroutedNotes(h: Harness, taskId: string): string[] {
-  return h.tasks
-    .timeline(taskId)
-    .filter((entry) => entry.kind === "note" && entry.data && "rerouted" in entry.data)
-    .map((entry) => entry.text);
-}
-
-/** The timeline lines saying the task waits because no other model can take it. */
-function waitNotes(h: Harness, taskId: string): string[] {
-  return h.tasks
-    .timeline(taskId)
-    .filter((entry) => entry.kind === "note" && entry.data && "modelWait" in entry.data)
-    .map((entry) => entry.text);
-}
-
-function accountPicks(h: Harness, taskId: string): string[] {
-  return (
-    h.db
-      .prepare(
-        "SELECT provider, account_id FROM decisions WHERE kind = 'account' AND task_id = ? ORDER BY id",
-      )
-      .all(taskId) as { provider: string; account_id: string | null }[]
-  ).map((row) => `${row.provider}/${row.account_id}`);
-}
-
-/**
- * Relaunch the app and steer the task, so it reopens; answers what the
- * reopen asked for, if it opened one. `accounts` is the relaunch's account
- * surface, and `whilePicking`, when given, runs while its account pick waits.
- */
-async function relaunchAndSteer(
-  h: Harness,
-  taskId: string,
-  opened: Ref = terra,
-  accounts?: AccountAttachment,
-): Promise<CrewmateSpec | undefined> {
-  const specs: CrewmateSpec[] = [];
-  const boot = fakeCrewmate({ model: opened });
-  const relaunched = reboot(
-    h,
-    vi.fn(async () => boot),
-    {
-      specs,
-      router: h.router as unknown as Router,
-      ...(accounts ? { accounts } : {}),
-    },
-  );
-  await relaunched.steer.steerCrewmate(taskId, "carry on").catch(() => undefined);
-  await tick();
-  if (specs.length > 0) {
-    boot.finishPrompt();
-    await tick();
-  }
-  await relaunched.disposeAll();
-  expect(specs.length).toBeLessThanOrEqual(1);
-  return specs[0];
-}
-
-/**
- * An account surface whose pick waits until `release`, running `whilePicking`
- * first; it records its pick only when the move asks it to.
- */
-function pausedAccounts(accountId: string | undefined, whilePicking: () => void) {
-  const recorded = vi.fn();
-  let release: () => void = () => {};
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const accounts: AccountAttachment = {
-    selectForSpawn: vi.fn(async () => accountId),
-    pickForSpawn: vi.fn(async () => {
-      whilePicking();
-      await gate;
-      return { ...(accountId ? { accountId } : {}), record: recorded, selected: () => {} };
-    }),
-    reselectForResume: vi.fn(async (_taskId: string, held: string | null) => ({
-      ...(held ? { accountId: held } : {}),
-      changed: false,
-    })),
-    labelOf: () => "personal",
-  };
-  return { accounts, recorded, release: () => release() };
-}
-
-async function startedOnSol(h: Harness, crewmate: ReturnType<typeof fakeCrewmate>) {
-  const { taskId } = await h.supervisor.intake.commission({
-    title: "Read the project",
-    intent: intentOf("read the project and report"),
-  });
-  await tick();
-  expect(h.specs[0]?.model).toEqual(sol);
-  crewmate.finishPrompt();
-  await tick();
-  await h.supervisor.disposeAll();
-  return taskId;
-}
 
 it("routes a reopened task again, once and said once, when its model left every level", async () => {
   const routing = realRouting();
@@ -644,67 +448,6 @@ it("routes again when the defaults standing in for levels leave the model out", 
   expect(reroutedNotes(h, taskId)).toHaveLength(1);
 });
 
-it("routes a task on a computer that runs work among that computer's own models and account", async () => {
-  const routing = realRouting([sol, terra, luna]);
-  const crewmate = fakeCrewmate({ model: sol });
-  const h = setup(crewmate, { realRouter: routing.make });
-  const taskId = await startedOnSol(h, crewmate);
-  h.tasks.placement.setDevice(taskId, "mini");
-  // Terra and Luna both take high here; only Luna is signed in there.
-  routing.takeSolOffEveryLevel();
-  routing.placeHigh(luna);
-  const machines = {
-    served: async () =>
-      servedThere({
-        available: [luna],
-        catalog: [
-          { provider: "codex", id: luna.id, label: luna.id, effectivePercentRemaining: 80 },
-        ],
-        note: "the computer's own sign-ins",
-        accounts: new Map([["openai-codex", "there-codex"]]),
-        modelAccounts: new Map(),
-        // Only its Codex account serves Luna there now.
-        servesNow: (account: string | undefined, model: { id: string }) =>
-          account === "there-codex" && model.id === luna.id,
-      }),
-  } as unknown as CrewMachines;
-  // The one rule compares that computer's own accounts on its selector, and
-  // its comparison is recorded once the move commits (INF-8661 part 3).
-  const recorded = vi.fn();
-  const pickForSpawn = vi.fn(async () => ({
-    accountId: "there-codex",
-    record: recorded,
-    selected: () => {},
-  }));
-  const accounts: AccountAttachment = {
-    selectForSpawn: vi.fn(async () => undefined),
-    pickForSpawn,
-    reselectForResume: vi.fn(async () => ({ changed: false })),
-    labelOf: () => "personal",
-  };
-  const relaunched = reboot(h, vi.fn(), {
-    router: h.router as unknown as Router,
-    machines,
-    accounts,
-  });
-
-  const routed = await relaunched.reopenModel(taskId, "mini", false);
-  expect(routed).toMatchObject({ model: luna, accountId: "there-codex" });
-  expect(pickForSpawn.mock.calls.map((call) => (call as unknown[])[3])).toEqual(["mini"]);
-  // Nothing is recorded until that computer answers a conversation opened on Luna.
-  expect(routedModels(h, taskId)).toEqual([sol.id]);
-  expect(reroutedNotes(h, taskId)).toHaveLength(0);
-  expect(
-    typeof routed === "object" && (await routed.commit({ model: luna, account: "there-codex" })),
-  ).toBe("committed");
-  expect(routedModels(h, taskId)).toEqual([sol.id, luna.id]);
-  expect(reroutedNotes(h, taskId)).toHaveLength(1);
-  expect(recorded).toHaveBeenCalledTimes(1);
-  // Luna holds a level: the next reopen there keeps it.
-  expect(await relaunched.reopenModel(taskId, "mini", false)).toBeUndefined();
-  await relaunched.disposeAll();
-});
-
 it("routes a custom connection's task only among that connection's models, on its account", async () => {
   const routing = realRouting([sol, terra, dawn, dusk]);
   const accounts: AccountAttachment = {
@@ -741,31 +484,6 @@ it("routes a custom connection's task only among that connection's models, on it
   expect(routedModels(h, taskId)).toEqual([dawn.id, dusk.id]);
   expect(h.tasks.get(taskId)?.accountId).toBe("acct-custom");
   expect(reroutedNotes(h, taskId)).toHaveLength(1);
-});
-
-it("waits on a computer that runs work when none of its sign-ins serves a model", async () => {
-  const routing = realRouting();
-  const crewmate = fakeCrewmate({ model: sol });
-  const h = setup(crewmate, { realRouter: routing.make });
-  const taskId = await startedOnSol(h, crewmate);
-  h.tasks.placement.setDevice(taskId, "mini");
-  routing.takeSolOffEveryLevel();
-  const machines = {
-    served: async () =>
-      servedThere({
-        available: [],
-        catalog: [],
-        note: "the computer's own sign-ins",
-        accounts: new Map(),
-        modelAccounts: new Map(),
-      }),
-  } as unknown as CrewMachines;
-  const relaunched = reboot(h, vi.fn(), { router: h.router as unknown as Router, machines });
-
-  expect(await relaunched.reopenModel(taskId, "mini", false)).toBe("wait");
-  expect(routedModels(h, taskId)).toEqual([sol.id]);
-  expect(waitNotes(h, taskId)).toHaveLength(1);
-  await relaunched.disposeAll();
 });
 
 it("keeps the context-limit restart through a wait for a model, then opens it fresh", async () => {
@@ -924,39 +642,6 @@ it("opens a restart that waited for a model once an account serves one, with no 
 
 // INF-5438 finding 4: a wait on a computer that runs work ends when a model
 // only that computer serves takes a level, though nothing here changed.
-it("stops waiting on a computer that runs work once a model only it serves takes a level", async () => {
-  // The board offers Luna, which only that computer's sign-in serves.
-  const routing = realRouting([sol, terra], [sol, terra, luna]);
-  const crewmate = fakeCrewmate({ model: sol });
-  const h = setup(crewmate, { realRouter: routing.make });
-  const taskId = await startedOnSol(h, crewmate);
-  h.tasks.placement.setDevice(taskId, "mini");
-  routing.takeSolOffEveryLevel();
-  // That computer lists Sol, Terra and Luna, but its account serves only
-  // Luna, which the person took off every level.
-  routing.takeOffEveryLevel(luna);
-  const machines = {
-    served: async () =>
-      servedThere({
-        available: [sol, terra, luna],
-        catalog: [],
-        note: "the computer's own sign-ins",
-        accounts: new Map(),
-        modelAccounts: new Map([[offeringKey(luna), "acct-there"]]),
-      }),
-    servedState: () => "luna",
-  } as unknown as CrewMachines;
-  const relaunched = reboot(h, vi.fn(), { router: h.router as unknown as Router, machines });
-  expect(await relaunched.reopenModel(taskId, "mini", false)).toBe("wait");
-  expect(relaunched.moves.waitsForModel(taskId)).toBe(true);
-
-  routing.placeHigh(luna);
-  expect(relaunched.moves.waitsForModel(taskId)).toBe(false);
-  await relaunched.disposeAll();
-});
-
-// INF-5438 finding 6: on this Mac a replacement routes only to an account
-// that lists it, so the conversation opens on the model it announces.
 it("waits rather than announce a model the account picked does not list", async () => {
   const routing = realRouting();
   const crewmate = fakeCrewmate({ model: sol });
@@ -1100,59 +785,6 @@ it("keeps the routed model when it is back on a level by the time the conversati
 // runs work records the account that computer answers it bound, only when
 // that account serves the model there; a conversation bound to any other
 // passes that model over, and the task waits once nothing else can take it.
-it("records the account a computer that runs work bound, and passes the model over when it does not serve it", async () => {
-  const routing = realRouting([sol, terra, luna]);
-  const crewmate = fakeCrewmate({ model: sol });
-  const h = setup(crewmate, { realRouter: routing.make });
-  const taskId = await startedOnSol(h, crewmate);
-  h.tasks.placement.setDevice(taskId, "mini");
-  routing.takeSolOffEveryLevel();
-  routing.placeHigh(luna);
-  const machines = {
-    served: async () =>
-      servedThere({
-        available: [luna],
-        catalog: [
-          { provider: "codex", id: luna.id, label: luna.id, effectivePercentRemaining: 80 },
-        ],
-        note: "the computer's own sign-ins",
-        accounts: new Map([["openai-codex", "there-codex"]]),
-        modelAccounts: new Map(),
-        // Only its Codex account serves Luna there now.
-        servesNow: (account: string | undefined, model: { id: string }) =>
-          account === "there-codex" && model.id === luna.id,
-      }),
-  } as unknown as CrewMachines;
-  const relaunched = reboot(h, vi.fn(), { router: h.router as unknown as Router, machines });
-
-  // That computer bound another account, one that does not serve Luna there.
-  const first = await relaunched.reopenModel(taskId, "mini", false);
-  expect(
-    typeof first === "object" && (await first.commit({ model: luna, account: "there-other" })),
-  ).toBe("again");
-  expect(routedModels(h, taskId)).toEqual([sol.id]);
-  // Luna is passed over, and nothing else there can take the task.
-  expect(await relaunched.reopenModel(taskId, "mini", false)).toBe("wait");
-  expect(waitNotes(h, taskId)).toHaveLength(1);
-
-  // Tried again, it bound the account that serves Luna: that one is recorded.
-  const second = await relaunched.reopenModel(taskId, "mini", false);
-  expect(
-    typeof second === "object" && (await second.commit({ model: luna, account: "there-codex" })),
-  ).toBe("committed");
-  expect(routedModels(h, taskId)).toEqual([sol.id, luna.id]);
-  const row = h.db
-    .prepare(
-      "SELECT facts_json FROM decisions WHERE kind = 'routing' AND task_id = ? ORDER BY id DESC LIMIT 1",
-    )
-    .get(taskId) as { facts_json: string | null };
-  expect(JSON.parse(row.facts_json ?? "{}").accountId).toBe("there-codex");
-  await relaunched.disposeAll();
-});
-
-// INF-5438 round 6 finding 8: before this Mac's accounts said what they
-// serve, an empty pool is not membership - nothing opens and nothing is
-// said - and once they have, the task routes again as usual.
 it("opens nothing and says nothing while this Mac's accounts have not said what they serve", async () => {
   const models: Ref[] = [sol, terra];
   const routing = realRouting(models);
@@ -1310,137 +942,6 @@ it("routes again when the kept model leaves every level while its conversation o
 // INF-5438 round 7 finding 1: on a computer that runs work, the move commits
 // only for an account that computer bound and that lists the model there -
 // not its provider's pinned account that does not, and not none.
-it("commits a move on a computer that runs work only for an account there that lists the model", async () => {
-  const routing = realRouting([sol, terra, luna]);
-  const crewmate = fakeCrewmate({ model: sol });
-  const h = setup(crewmate, { realRouter: routing.make });
-  const taskId = await startedOnSol(h, crewmate);
-  h.tasks.placement.setDevice(taskId, "mini");
-  routing.takeSolOffEveryLevel();
-  routing.placeHigh(luna);
-  // Its pinned Codex account lists no Luna; another lists it.
-  const machines = {
-    served: async () =>
-      servedThere({
-        available: [luna],
-        catalog: [
-          { provider: "codex", id: luna.id, label: luna.id, effectivePercentRemaining: 80 },
-        ],
-        note: "the computer's own sign-ins",
-        accounts: new Map([["openai-codex", "there-pinned"]]),
-        modelAccounts: new Map([[offeringKey(luna), "there-luna"]]),
-        servedBy: new Map([[offeringKey(luna), new Set(["there-luna"])]]),
-        servesNow: (account: string | undefined, model: { id: string }) =>
-          account === "there-luna" && model.id === luna.id,
-      }),
-  } as unknown as CrewMachines;
-  const relaunched = reboot(h, vi.fn(), { router: h.router as unknown as Router, machines });
-  const commitOn = async (account?: string) => {
-    const routed = await relaunched.reopenModel(taskId, "mini", false);
-    if (typeof routed !== "object") throw new Error(`no route: ${routed}`);
-    expect(routed.accountId).toBe("there-luna");
-    return routed.commit({ model: luna, ...(account ? { account } : {}) });
-  };
-
-  // It bound none of its accounts (its own Claude login, say): nothing is recorded.
-  expect(await commitOn()).toBe("again");
-  expect(await relaunched.reopenModel(taskId, "mini", false)).toBe("wait");
-  // It bound its pinned account, which does not list Luna: nothing is recorded.
-  expect(await commitOn("there-pinned")).toBe("again");
-  expect(routedModels(h, taskId)).toEqual([sol.id]);
-  expect(await relaunched.reopenModel(taskId, "mini", false)).toBe("wait");
-  expect(await commitOn("there-luna")).toBe("committed");
-  expect(routedModels(h, taskId)).toEqual([sol.id, luna.id]);
-  await relaunched.disposeAll();
-});
-
-// INF-5438 round 7 finding 2: what that computer serves is read again once
-// the conversation opened there; an account that stopped listing the model
-// meanwhile records nothing.
-it("reads again what a computer that runs work serves before it commits a move there", async () => {
-  const routing = realRouting([sol, terra, luna]);
-  const crewmate = fakeCrewmate({ model: sol });
-  const h = setup(crewmate, { realRouter: routing.make });
-  const taskId = await startedOnSol(h, crewmate);
-  h.tasks.placement.setDevice(taskId, "mini");
-  routing.takeSolOffEveryLevel();
-  routing.placeHigh(luna);
-  let listsLuna = true;
-  const machines = {
-    served: async () =>
-      servedThere({
-        available: [luna],
-        catalog: [
-          { provider: "codex", id: luna.id, label: luna.id, effectivePercentRemaining: 80 },
-        ],
-        note: "the computer's own sign-ins",
-        accounts: new Map([["openai-codex", "there-codex"]]),
-        modelAccounts: new Map(listsLuna ? [[offeringKey(luna), "there-codex"]] : []),
-        servedBy: new Map(listsLuna ? [[offeringKey(luna), new Set(["there-codex"])]] : []),
-      }),
-  } as unknown as CrewMachines;
-  const relaunched = reboot(h, vi.fn(), { router: h.router as unknown as Router, machines });
-  const routed = await relaunched.reopenModel(taskId, "mini", false);
-  if (typeof routed !== "object") throw new Error(`no route: ${routed}`);
-  // While the conversation opened there, that account stopped listing Luna.
-  listsLuna = false;
-  expect(await routed.commit({ model: luna, account: "there-codex" })).toBe("again");
-  expect(routedModels(h, taskId)).toEqual([sol.id]);
-  expect(reroutedNotes(h, taskId)).toEqual([]);
-  await relaunched.disposeAll();
-});
-
-// INF-5438 round 7 finding 9: an older computer holding the task's
-// conversation open waits because only its update lets the task move, even
-// when another model there can take it; it says that reason once, and the
-// wait ends when that computer no longer holds the conversation.
-it("tells why an older computer holding the conversation open waits, and stops waiting once it holds none", async () => {
-  const routing = realRouting([sol, terra, luna]);
-  const crewmate = fakeCrewmate({ model: sol });
-  const h = setup(crewmate, { realRouter: routing.make });
-  const taskId = await startedOnSol(h, crewmate);
-  h.tasks.placement.setDevice(taskId, "mini");
-  routing.takeSolOffEveryLevel();
-  routing.placeHigh(luna);
-  let held = true;
-  const machines = {
-    served: async () =>
-      servedThere({
-        available: [luna],
-        catalog: [
-          { provider: "codex", id: luna.id, label: luna.id, effectivePercentRemaining: 80 },
-        ],
-        note: "the computer's own sign-ins",
-        accounts: new Map([["openai-codex", "there-codex"]]),
-        modelAccounts: new Map([[offeringKey(luna), "there-codex"]]),
-      }),
-    servedState: () => "luna",
-    nameOf: () => "Mac mini",
-    conversationOpen: () => held,
-  } as unknown as CrewMachines;
-  const relaunched = reboot(h, vi.fn(), { router: h.router as unknown as Router, machines });
-
-  expect(await relaunched.reopenModel(taskId, "mini", true)).toBe("wait");
-  expect(await relaunched.reopenModel(taskId, "mini", true)).toBe("wait");
-  const update = englishOf(
-    said("crewmateWaitsForUpdate", {
-      left: h.router?.modelLabel(sol) ?? "",
-      computer: "Mac mini",
-    }),
-  );
-  expect(waitNotes(h, taskId)).toEqual([update]);
-  expect(relaunched.moves.modelWaitWords(taskId)).toBe(update);
-  expect(relaunched.moves.waitsForModel(taskId)).toBe(true);
-  // That computer restarted and holds the conversation no more.
-  held = false;
-  expect(relaunched.moves.waitsForModel(taskId)).toBe(false);
-  expect(await relaunched.reopenModel(taskId, "mini", false)).toMatchObject({ model: luna });
-  await relaunched.disposeAll();
-});
-
-// INF-5438 round 8 finding 3: a conversation created anew for a model the
-// task names, which comes back on another model, takes no words and moves
-// nothing.
 it("sends no words to a conversation created for a named model that opens on another", async () => {
   const routing = realRouting();
   const crewmate = fakeCrewmate({ model: sol });
@@ -1781,75 +1282,3 @@ it("sends no words to a moved task's conversation that opened on another model t
 // two accounts there list is bound to the one with allowance left, never its
 // pinned account whose allowance is spent; and an account that opened it on
 // another model is passed over for its sibling on the same model.
-it("binds a replacement there to an account with allowance left, and tries its sibling after a wrong open", async () => {
-  const routing = realRouting([sol, terra, luna]);
-  const crewmate = fakeCrewmate({ model: sol });
-  const h = setup(crewmate, { realRouter: routing.make });
-  const taskId = await startedOnSol(h, crewmate);
-  h.tasks.placement.setDevice(taskId, "mini");
-  routing.takeSolOffEveryLevel(luna);
-  const reading = (accountId: string, percentRemaining: number) => ({
-    provider: "codex",
-    label: "Codex",
-    accountId,
-    status: "ok" as const,
-    stale: false,
-    windows: [{ id: "five_hour", label: "5h", percentRemaining }],
-  });
-  let pinnedLeft = 0;
-  const codex = (id: string, pinned: boolean) => ({
-    id,
-    providerId: "openai-codex",
-    kind: "subscription_oauth" as const,
-    label: id,
-    enabled: true,
-    connected: true,
-    pinned,
-    createdAt: 1,
-  });
-  // What that computer says of its two Codex accounts, both listing Luna;
-  // the home binds there by that computer's selector, as it does for real.
-  const report = (): ComputerSignIns => ({
-    providers: [],
-    accounts: [codex("there-pinned", true), codex("there-funded", false)],
-    quota: {
-      generatedAt: new Date().toISOString(),
-      fetchedAt: Date.now(),
-      providers: [reading("there-pinned", pinnedLeft), reading("there-funded", 60)],
-    },
-    served: [
-      { accountId: "there-pinned", models: [luna] },
-      { accountId: "there-funded", models: [luna] },
-    ],
-  });
-  const there = new PlacedAccounts({
-    signIns: async () => report(),
-    catalogModels: () => [{ ...luna, name: luna.id }],
-    placeOf: () => signInPlace({ name: "Mac mini", onThisMac: false }),
-    selectors: () => computerSelectors(report),
-    now: Date.now,
-  });
-  const machines = {
-    served: (machine: string, fresh?: boolean, taskId?: string) =>
-      there.served(machine, fresh, taskId),
-  } as unknown as CrewMachines;
-  const relaunched = reboot(h, vi.fn(), { router: h.router as unknown as Router, machines });
-  const route = async () => {
-    const routed = await relaunched.reopenModel(taskId, "mini", false);
-    if (typeof routed !== "object") throw new Error(`no route: ${routed}`);
-    return routed;
-  };
-  // The pinned account's allowance there is spent: the funded sibling.
-  expect((await route()).accountId).toBe("there-funded");
-
-  // Both have allowance; the pinned one opens it on Sol: its sibling next.
-  pinnedLeft = 70;
-  const first = await route();
-  expect(first.accountId).toBe("there-pinned");
-  expect(await first.commit({ model: sol, account: "there-pinned" })).toBe("again");
-  const next = await route();
-  expect(next.accountId).toBe("there-funded");
-  expect(await next.commit({ model: luna, account: "there-funded" })).toBe("committed");
-  expect(routedModels(h, taskId)).toEqual([sol.id, luna.id]);
-  await relaunched.disposeAll();
-});
