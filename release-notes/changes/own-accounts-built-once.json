@@ -1,9 +1,14 @@
 {
-  "entries": [],
-  "exclusions": [
+  "entries": [
     {
       "id": "own-accounts-built-once",
-      "reason": "Internal: each computer's own sign-ins, allowance reads and file receives are built by one shared function instead of a second copy for computers that run work; a person sees nothing new."
+      "kind": "fix",
+      "area": "subscriptions",
+      "title": "A lapsed sign-in on another computer asks you to sign in again",
+      "body": "When a subscription on a computer that runs work for you can no longer renew its sign-in, its row in Subscriptions now says to sign in again, as it does on this computer. Before, the row only said the allowance could not be read and kept showing an old reading.",
+      "noPicture": "This changes the words an existing Subscriptions row shows for one state, not how any view is laid out.",
+      "provenance": { "origin": "change" }
     }
-  ]
+  ],
+  "exclusions": []
 }

@@ -6,10 +6,13 @@ export type FilePiece = { data: string; offset: number; size: number };
 
 /**
  * Writes one piece of a file sent in pieces at its offset in `file`, made
- * with `mode` when absent and never through a link. Every computer receives
- * pieces with it (docs/helper.md, "A new feature"). Refused before anything
- * is written: a piece that starts past what the file holds (a gap, as after
- * a restart lost the earlier pieces) or runs past the whole's size. A short
+ * with `mode` when absent and never through a link. A task's evidence,
+ * source and handed files, a card's recording, and a working copy's seed,
+ * artifact and bundle are received with it, on the home and on a computer
+ * that runs work alike (docs/helper.md, "A new feature"). Refused before any
+ * byte is written: a piece that runs past the whole's size, or one that
+ * starts past what the file holds (a gap, as after a restart lost the
+ * earlier pieces). A short
  * write is written on until the piece is whole. The piece that completes the
  * file is flushed to disk before it answers complete; the caller checks the
  * whole's digest and moves it to its name.
