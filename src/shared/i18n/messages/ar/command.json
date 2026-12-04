@@ -105,6 +105,8 @@
   "commandMessageScrollCardUpWords": "صفحة لأعلى, الشاشة السابقة",
   "commandMessageTakeBack": "التراجع عن آخر رسالة لك",
   "commandMessageTakeBackWords": "تراجع, إلغاء, سحب, رسالة",
+  "commandModelsCheck": "التحقق من نماذج جديدة",
+  "commandModelsCheckWords": "نماذج, تحديث, جديد, قائمة, اشتراك, حساب",
   "commandMoveDown": "التحرك لأسفل",
   "commandMoveDownWords": "سهم, أسفل, التالي",
   "commandMoveFirst": "الانتقال إلى البداية",

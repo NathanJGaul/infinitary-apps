@@ -958,6 +958,8 @@
 "commandMessageScrollCardUpWords" = "ページアップ、前の画面";
 "commandMessageTakeBack" = "最後のメッセージを取り消す";
 "commandMessageTakeBackWords" = "取り消し, 元に戻す, 送信取消, メッセージ";
+"commandModelsCheck" = "新しいモデルを確認";
+"commandModelsCheckWords" = "モデル, 更新, 新しい, 一覧, サブスクリプション, アカウント";
 "commandMoveDown" = "下へ移動";
 "commandMoveDownWords" = "矢印, 下, 次";
 "commandMoveFirst" = "先頭へ移動";
@@ -2227,6 +2229,7 @@
 "panelChangeKeptJobCheck" = "保持中のジョブを確認";
 "panelChangeLanguage" = "言語";
 "panelChangeModelPins" = "タスクの種類ごとのモデル";
+"panelChangeModelsCheck" = "新しいモデルを確認";
 "panelChangeNoDelete" = "パネルがあなたのものを削除することはありません。何も変更されていません。";
 "panelChangeNotAsked" = "設定を変更できるのは、このパネル内でのあなた自身のクリックやキー操作だけです。何も変更していません。";
 "panelChangeNotGranted" = "このパネルは %1$@ を変更できません。何も変更していません。";
@@ -4883,6 +4886,8 @@
 "settingsSubscriptionsFirstmateAccountTagTitle" = "一等航海士はこのアカウントで動いています";
 "settingsSubscriptionsHeading" = "AI サブスクリプション";
 "settingsSubscriptionsKindSubscription" = "サブスクリプション";
+"settingsSubscriptionsMenuCheckModels" = "新しいモデルを確認";
+"settingsSubscriptionsMenuCheckModelsDetail" = "利用枠を使いません";
 "settingsSubscriptionsMenuDisconnect" = "接続を解除";
 "settingsSubscriptionsMenuKeepGoing" = "クレジットで続ける";
 "settingsSubscriptionsMenuKeepGoingDetail" = "含まれる利用枠をすべて使った後のみ";
@@ -4899,6 +4904,14 @@
 "settingsSubscriptionsMenuUseResetDetail" = "Codex がサインインし、期限が最も近いものを使います";
 "settingsSubscriptionsMenuUseResets" = "保存済みのリセットを自動で使う";
 "settingsSubscriptionsMenuUseResetsDetail" = "作業が待っていて、どのアカウントにも利用枠がないときだけ";
+"settingsSubscriptionsModelCheckBusy" = "確認できませんでした: このアカウントは使用中です。後で自動的にもう一度確認します。";
+"settingsSubscriptionsModelCheckDone" = "たった今確認しました";
+"settingsSubscriptionsModelCheckFailed" = "確認に失敗しました。後で自動的にもう一度確認します。";
+"settingsSubscriptionsModelCheckMissing" = "確認できませんでした: このコンピュータに %1$@ がインストールされていません。";
+"settingsSubscriptionsModelCheckNone" = "このアカウントには確認するものがありません。";
+"settingsSubscriptionsModelCheckRunning" = "新しいモデルを確認しています…";
+"settingsSubscriptionsModelCheckSignedOut" = "確認できませんでした: 先にもう一度サインインしてください。";
+"settingsSubscriptionsModelCheckTimedOut" = "確認に時間がかかりすぎました。後で自動的にもう一度確認します。";
 "settingsSubscriptionsNoReader" = "Infinitary はこのプロバイダーの利用枠を読み取りません。";
 "settingsSubscriptionsNoReaderKey" = "%1$@ 設定済み · Infinitary はこのプロバイダーの利用枠を読み取りません。";
 "settingsSubscriptionsNotChosenYet" = "未選択";
@@ -5607,6 +5620,7 @@
 "viewHomeUpdateStarting" = "%1$@ でアップデートを開始しています。";
 "viewHomeUpdateTryAgain" = "もう一度試す";
 "viewHomeUpdateWaitingFor" = "%1$@ が実行中の処理を終えるのを待っています。";
+"viewModelCheckUpdateThere" = "ここで新しいモデルを確認するには、%1$@ の Infinitary をアップデートしてください。";
 "viewPillNewer" = "%1$@ では新しいバージョンの Infinitary が使われています。変更するには、このコンピュータの Infinitary を更新してください。";
 "viewPillNewerHears" = "%1$@ の Infinitary のほうが新しいです。一等航海士はあなたのメッセージを引き続き受け取ります。このコンピューターの Infinitary を更新するとボタンが戻ります。";
 "viewPillOlderHears" = "%1$@ の Infinitary のほうが古いです。一等航海士はあなたのメッセージを引き続き受け取ります。そちらの Infinitary を更新するとボタンが戻ります。";

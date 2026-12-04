@@ -91,6 +91,8 @@ export class ServedModels {
   private readonly tried = new Map<string, number>();
   /** Accounts whose last read could not start while a session held their store. */
   private readonly deferred = new Set<string>();
+  /** Why each account's last read that ran failed; a read that lands clears it. */
+  private readonly failures = new Map<string, CatalogReadFailure>();
 
   constructor(private readonly options: ServedModelsOptions) {}
 
@@ -144,6 +146,14 @@ export class ServedModels {
     ).then(() => undefined);
   }
 
+  /**
+   * Why the account's last read that ran failed, or undefined when it
+   * landed or never ran. A deferred or skipped read leaves it as it was.
+   */
+  lastFailure(accountId: string): CatalogReadFailure | undefined {
+    return this.failures.get(accountId);
+  }
+
   /** The account's last successful read this session, if one is in hand. */
   read(accountId: string): { models: readonly ServedModel[]; at: number } | undefined {
     return this.latest.get(accountId);
@@ -170,6 +180,7 @@ export class ServedModels {
     this.announced.delete(accountId);
     this.tried.delete(accountId);
     this.deferred.delete(accountId);
+    this.failures.delete(accountId);
   }
 
   private start(account: CatalogAccount): Promise<CatalogReadSettled | undefined> {
@@ -218,6 +229,7 @@ export class ServedModels {
     }
     this.latest.set(account.accountId, { models, at: this.now() });
     this.logged.delete(account.accountId);
+    this.failures.delete(account.accountId);
     const line = `${account.providerId} model list read: ${models.length} model${models.length === 1 ? "" : "s"}`;
     const signature = `${line}|${models.map((model) => model.id).join(",")}`;
     if (this.announced.get(account.accountId) !== signature) {
@@ -262,6 +274,7 @@ export class ServedModels {
     listingOnly = false,
   ): void {
     if (!listingOnly) this.speedMetadata.delete(account.accountId);
+    this.failures.set(account.accountId, reason);
     // The shipped catalog serves again: a stale read must never outlive a
     // failed one, and the failure itself says nothing about any model.
     this.latest.delete(account.accountId);

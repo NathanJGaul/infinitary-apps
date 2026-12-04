@@ -958,6 +958,8 @@
 "commandMessageScrollCardUpWords" = "صفحة لأعلى, الشاشة السابقة";
 "commandMessageTakeBack" = "التراجع عن آخر رسالة لك";
 "commandMessageTakeBackWords" = "تراجع, إلغاء, سحب, رسالة";
+"commandModelsCheck" = "التحقق من نماذج جديدة";
+"commandModelsCheckWords" = "نماذج, تحديث, جديد, قائمة, اشتراك, حساب";
 "commandMoveDown" = "التحرك لأسفل";
 "commandMoveDownWords" = "سهم, أسفل, التالي";
 "commandMoveFirst" = "الانتقال إلى البداية";
@@ -2227,6 +2229,7 @@
 "panelChangeKeptJobCheck" = "فحص مهمة محفوظة";
 "panelChangeLanguage" = "اللغة";
 "panelChangeModelPins" = "النموذج لكل نوع من المهام";
+"panelChangeModelsCheck" = "التحقق من نماذج جديدة";
 "panelChangeNoDelete" = "لا تحذف اللوحة أي شيء يخصك أبدًا. لم يتغير شيء.";
 "panelChangeNotAsked" = "لا يغيّر إعدادًا إلا نقرك أو ضغطك مفتاحًا بنفسك في هذه اللوحة. لم يتغير شيء.";
 "panelChangeNotGranted" = "لا يمكن لهذه اللوحة تغيير %1$@. لم يتغير شيء.";
@@ -4883,6 +4886,8 @@
 "settingsSubscriptionsFirstmateAccountTagTitle" = "يعمل نائب القبطان على هذا الحساب";
 "settingsSubscriptionsHeading" = "اشتراكات الذكاء الاصطناعي";
 "settingsSubscriptionsKindSubscription" = "اشتراك";
+"settingsSubscriptionsMenuCheckModels" = "التحقق من نماذج جديدة";
+"settingsSubscriptionsMenuCheckModelsDetail" = "لا يستهلك من الرصيد";
 "settingsSubscriptionsMenuDisconnect" = "قطع الاتصال";
 "settingsSubscriptionsMenuKeepGoing" = "مواصلة العمل على الاعتمادات";
 "settingsSubscriptionsMenuKeepGoingDetail" = "فقط بعد نفاد كل رصيد مضمّن في باقاتك";
@@ -4899,6 +4904,14 @@
 "settingsSubscriptionsMenuUseResetDetail" = "يسجّل Codex الدخول ويستخدم الأقرب انتهاءً";
 "settingsSubscriptionsMenuUseResets" = "استخدام إعادات التعيين المحفوظة تلقائيًا";
 "settingsSubscriptionsMenuUseResetsDetail" = "فقط عندما ينتظر العمل ولا يبقى رصيد في أي حساب";
+"settingsSubscriptionsModelCheckBusy" = "لم يتم التحقق: هذا الحساب مشغول. سيُعاد التحقق تلقائيًا لاحقًا.";
+"settingsSubscriptionsModelCheckDone" = "تم التحقق الآن";
+"settingsSubscriptionsModelCheckFailed" = "فشل التحقق. سيُعاد تلقائيًا لاحقًا.";
+"settingsSubscriptionsModelCheckMissing" = "لم يتم التحقق: %1$@ غير مثبّت على هذا الكمبيوتر.";
+"settingsSubscriptionsModelCheckNone" = "لا يوجد ما يمكن التحقق منه في هذا الحساب.";
+"settingsSubscriptionsModelCheckRunning" = "جارٍ التحقق من نماذج جديدة…";
+"settingsSubscriptionsModelCheckSignedOut" = "لم يتم التحقق: سجّل الدخول مرة أخرى أولًا.";
+"settingsSubscriptionsModelCheckTimedOut" = "استغرق التحقق وقتًا طويلًا. سيُعاد تلقائيًا لاحقًا.";
 "settingsSubscriptionsNoReader" = "لا يقرأ Infinitary الرصيد لدى هذا المزوّد.";
 "settingsSubscriptionsNoReaderKey" = "%1$@ مضبوط · لا يقرأ Infinitary الرصيد لدى هذا المزوّد.";
 "settingsSubscriptionsNotChosenYet" = "لم يُختر بعد";
@@ -5607,6 +5620,7 @@
 "viewHomeUpdateStarting" = "جارٍ بدء التحديث على %1$@.";
 "viewHomeUpdateTryAgain" = "حاول مرة أخرى";
 "viewHomeUpdateWaitingFor" = "في انتظار أن تُنهي %1$@ ما يعمل الآن.";
+"viewModelCheckUpdateThere" = "حدّث Infinitary على %1$@ قبل التحقق من نماذج جديدة هنا.";
 "viewPillNewer" = "يستخدم %1$@ إصدارًا أحدث من Infinitary. حدّث Infinitary على هذا الكمبيوتر لإجراء تغييرات.";
 "viewPillNewerHears" = "لدى %1$@ إصدار أحدث من Infinitary. لا يزال نائب القبطان يسمع رسائلك، وستعود الأزرار بعد تحديث Infinitary على هذا الحاسوب.";
 "viewPillOlderHears" = "لدى %1$@ إصدار أقدم من Infinitary. لا يزال نائب القبطان يسمع رسائلك، وستعود الأزرار بعد تحديث Infinitary هناك.";

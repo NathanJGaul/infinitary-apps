@@ -105,6 +105,8 @@
   "commandMessageScrollCardUpWords": "page up, previous screen",
   "commandMessageTakeBack": "Revert your last message",
   "commandMessageTakeBackWords": "revert, undo, take back, unsend, retract, message",
+  "commandModelsCheck": "Check for new models",
+  "commandModelsCheckWords": "models, refresh, new, list, subscription, account",
   "commandMoveDown": "Move down",
   "commandMoveDownWords": "arrow, down, next",
   "commandMoveFirst": "Move to the start",

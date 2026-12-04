@@ -1014,6 +1014,10 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:quota:opened": async () =>
       (await services.allowanceOpened?.()) ?? services.quota.latest() ?? null,
 
+    "inf:models:check": async (accountId) => ({
+      outcome: (await services.checkModels?.(accountId)) ?? "none",
+    }),
+
     "inf:quota:models": () => services.quota.latestModels() ?? null,
 
     "inf:settings:routing:get": () => services.settings.getRoutingSettings(),
