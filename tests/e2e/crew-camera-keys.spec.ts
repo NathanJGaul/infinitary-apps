@@ -111,7 +111,9 @@ test("the approved crew camera pans, zooms at the pointer and returns to fit", a
     await page.mouse.down();
     await page.mouse.up();
     await expect(recordCard(page)).toHaveAttribute("data-task-record", glyph.id);
-    await mask.evaluate((element) => element.remove());
+    await mask.evaluate((node) => {
+      node.parentNode?.removeChild(node);
+    });
     await hideRecord(page).click();
     const crewmate = page.locator('[data-crew-model-name="sample-0-0"]');
     await crewmate.click();
