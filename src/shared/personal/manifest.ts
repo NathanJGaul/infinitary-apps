@@ -396,6 +396,7 @@ export const personalExtensionViewSchema = z.object({
    */
   runbook: z.string().min(1).max(100).optional(),
   title: z.string().min(1).max(40),
+  sharedData: z.literal(true).optional(),
   placement: personalPlacementSchema,
   order: z.number().int(),
   size: z.enum(["content", "fill"]),

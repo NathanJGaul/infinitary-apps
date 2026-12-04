@@ -24,7 +24,6 @@ export function panelUpdatedLine(
   return `updated "${title}", a panel by ${by}, to ${version}${panelsOn ? "" : PANELS_OFF_TAIL}`;
 }
 
-/** An added panel taken away with its data. */
 export function panelRemovedLine(title: string, by: string | null): string {
   return `removed "${title}", a panel by ${by}`;
 }

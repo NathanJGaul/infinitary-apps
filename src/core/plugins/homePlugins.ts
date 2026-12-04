@@ -52,6 +52,7 @@ export async function startHomePlugins({
     },
     broadcast: (event) => broadcastEvent(event),
     refresh: () => personal.refresh(),
+    offPanel: (id) => personal.offPanel(id, "installed"),
     hasOwnPanel: (id) => personal.hasOwnFolder(id),
     // An added plugin may not take the id of an app panel or of one of the
     // captain's own, whether or not the switch has them mounted right now.

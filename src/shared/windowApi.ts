@@ -111,7 +111,7 @@ import type {
   PersonalStoreResponse,
 } from "./personal/manifest";
 import type { PanelMounts } from "./personal/mounts";
-import type { OffPanel, PanelRemoveAnswer, RemovablePanelSource } from "./personal/panelRemoval";
+import type { OffPanel, PanelRemoveAnswer } from "./personal/panelRemoval";
 import type { MediatedFetchCall, MediatedFetchResult } from "./plugins/fetch";
 import type { FrameMountAnswer, FrameMountRequest } from "./plugins/frameDocument";
 import type {
@@ -1342,7 +1342,7 @@ export type FirstmateApi = {
       askFirstmate: (extensionId: string) => Promise<boolean>;
       /** The captain's Remove of their own or an added panel, after its question. */
       offPanels: () => Promise<OffPanel[]>;
-      remove: (extensionId: string, source?: RemovablePanelSource) => Promise<PanelRemoveAnswer>;
+      remove: (extensionId: string, confirmed?: OffPanel) => Promise<PanelRemoveAnswer>;
       /** The captain's Ask again on a panel's integration call waiting on him or turned down. */
       askAgain: (extensionId: string, integration: string, action: string) => Promise<boolean>;
     };

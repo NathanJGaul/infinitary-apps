@@ -1,5 +1,5 @@
 ---
-source: dd6b8efde550769e
+source: d2dff7065eba9216
 title: Einstellungen
 description: Was jeder Bereich der Einstellungen enthält – Allgemein und Erscheinungsbild hier erklärt, für den Rest ein Link.
 ---
@@ -65,6 +65,9 @@ Siehe [Deine anderen Computer](/de/your-other-computers/).
 
 Auf einem Computer, der deinen ersten Offizier von anderswo steuert, listet Allgemein außerdem **Website-Anmeldungen**: die Websites, bei denen du dich dort im [Browser einer Aufgabe](/de/the-crews-browser/#signed-in-sites) angemeldet hast.
 Auf dem Computer, auf dem dein erster Offizier lebt, stehen sie unter **Angemeldete Websites** in **Geheimnisse**.
+
+Du kannst ein eigenes oder hinzugefügtes Panel direkt aus der Liste entfernen, ohne die Panels wieder einzuschalten, auch im abgesicherten Modus.
+Wenn **Deine Panels** ausgeschaltet ist, steht die Liste unter dem Schalter in **Einstellungen → Allgemein**. Wähle neben dem Panel **Entfernen** und bestätige das Entfernen.
 
 ## Erscheinungsbild {#appearance}
 

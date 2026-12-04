@@ -1,9 +1,10 @@
 import type { FmEvent } from "@shared/events";
 import type { PersonalSnapshot } from "@shared/personal/manifest";
-import type {
-  OffPanel,
-  PanelRemoveAnswer,
-  RemovablePanelSource,
+import {
+  type OffPanel,
+  type PanelRemoveAnswer,
+  type RemovablePanelSource,
+  sameOffPanel,
 } from "@shared/personal/panelRemoval";
 import { builtinSurface } from "@shared/surfaces";
 import { panelRemovedLine, personalPanelRemovedLine } from "./panelLines";
@@ -27,8 +28,11 @@ import type { PersonalRemoval } from "./personalExtensions";
 export type PanelRemovalDeps = {
   personal: () => PersonalSnapshot;
   offPanel?: (id: string, source: RemovablePanelSource) => Promise<OffPanel | null>;
-  removePersonal: (id: string) => Promise<PersonalRemoval>;
-  uninstallPlugin: (id: string) => Promise<{ removed: boolean; keptSharedState?: boolean }>;
+  removePersonal: (id: string, confirm?: OffPanel) => Promise<PersonalRemoval>;
+  uninstallPlugin: (
+    id: string,
+    confirm?: OffPanel,
+  ) => Promise<{ removed: boolean; keptSharedState?: boolean }>;
   clearPanel: (id: string) => void;
   runbookOwnsLayout?: (id: string) => boolean;
   broadcastEvent: (event: FmEvent) => void;
@@ -39,24 +43,30 @@ export type PanelRemovalDeps = {
 export async function removePanel(
   deps: PanelRemovalDeps,
   id: string,
-  source?: RemovablePanelSource,
+  confirmed?: OffPanel,
 ): Promise<PanelRemoveAnswer> {
   // General names the source as well as the id: an own panel can shadow an
   // added panel without giving either row authority over the other's files.
-  const panel = source
-    ? await deps.offPanel?.(id, source)
+  const panel = confirmed
+    ? await deps.offPanel?.(id, confirmed.source)
     : deps.personal().extensions.find((entry) => entry.id === id);
-  if (!panel) return { removed: false, why: "unknown" };
+  if (!panel || (confirmed && (!("identity" in panel) || !sameOffPanel(panel, confirmed))))
+    return { removed: false, why: "unknown" };
   if ("runbook" in panel && panel.runbook) return { removed: false, why: "runbook" };
   const keepsLayout = () => builtinSurface(id) || deps.runbookOwnsLayout?.(id);
   if (panel.source === "installed") {
-    const taken = await deps.uninstallPlugin(id);
+    const taken = await deps.uninstallPlugin(id, confirmed);
     if (!taken.removed) return { removed: false, why: "unknown" };
     if (!taken.keptSharedState && !keepsLayout()) deps.clearPanel(id);
     deps.broadcastEvent({ type: "personalized", text: panelRemovedLine(panel.title, panel.by) });
-    return { removed: true, title: panel.title, committed: false };
+    return {
+      removed: true,
+      title: panel.title,
+      committed: false,
+      ...(taken.keptSharedState ? { keptSharedState: true } : {}),
+    };
   }
-  const result = await deps.removePersonal(id);
+  const result = await deps.removePersonal(id, confirmed);
   if (result.building) {
     const task = deps.task?.(result.building);
     return {
@@ -69,7 +79,12 @@ export async function removePanel(
   if (!result.removed) return { removed: false, why: "unknown" };
   if (!result.keptSharedState && !keepsLayout()) deps.clearPanel(id);
   deps.broadcastEvent({ type: "personalized", text: personalPanelRemovedLine(panel.title) });
-  return { removed: true, title: panel.title, committed: result.committed };
+  return {
+    removed: true,
+    title: panel.title,
+    committed: result.committed,
+    ...(result.keptSharedState ? { keptSharedState: true } : {}),
+  };
 }
 
 /** The core's parts that `removePanel` reads and changes, as `createServices` holds them. */
@@ -77,10 +92,13 @@ export type PanelRemovalParts = {
   personal: {
     snapshot: () => PersonalSnapshot;
     offPanel: (id: string, source: RemovablePanelSource) => Promise<OffPanel | null>;
-    remove: (id: string) => Promise<PersonalRemoval>;
+    remove: (id: string, confirm?: OffPanel) => Promise<PersonalRemoval>;
   };
   pluginInstaller: {
-    uninstallPanel: (id: string) => Promise<{ removed: boolean; keptSharedState?: boolean }>;
+    uninstallPanel: (
+      id: string,
+      confirm?: OffPanel,
+    ) => Promise<{ removed: boolean; keptSharedState?: boolean }>;
   };
   runbooks?: { ownsPanelLayout: (id: string) => boolean };
   preferences: { clearPanel: (id: string) => unknown };
@@ -91,9 +109,9 @@ export type PanelRemovalParts = {
 export function panelRemovalDeps(parts: PanelRemovalParts): PanelRemovalDeps {
   return {
     personal: () => parts.personal.snapshot(),
-    removePersonal: (id) => parts.personal.remove(id),
+    removePersonal: (id, confirm) => parts.personal.remove(id, confirm),
     offPanel: (id, source) => parts.personal.offPanel(id, source),
-    uninstallPlugin: (id) => parts.pluginInstaller.uninstallPanel(id),
+    uninstallPlugin: (id, confirm) => parts.pluginInstaller.uninstallPanel(id, confirm),
     runbookOwnsLayout: (id) => parts.runbooks?.ownsPanelLayout(id) ?? false,
     clearPanel: (id) => {
       parts.preferences.clearPanel(id);

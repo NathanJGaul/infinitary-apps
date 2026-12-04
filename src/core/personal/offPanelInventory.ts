@@ -18,11 +18,19 @@ async function metadata(
   id: string,
   source: RemovablePanelSource,
   by: string | null,
-): Promise<OffPanel> {
+): Promise<OffPanel | null> {
+  const folder = await lstat(join(root, id)).catch(() => null);
+  if (!folder?.isDirectory()) return null;
   const title = await readFile(join(root, id, "manifest.json"), "utf8")
     .then((text) => personalTitleSchema.safeParse(JSON.parse(text)?.title))
     .catch(() => null);
-  return { id, source, by, title: title?.success ? title.data : id };
+  return {
+    id,
+    source,
+    by,
+    identity: `${folder.dev}:${folder.ino}:${folder.birthtimeMs}`,
+    title: title?.success ? title.data : id,
+  };
 }
 
 function addedPanelMetadata(installed: InstalledRoot, record: { id: string; name: string }) {
@@ -38,10 +46,16 @@ export async function findOffPanel(
   source: RemovablePanelSource,
 ): Promise<OffPanel | null> {
   if (source === "yours") {
-    return (await hasOwnPanelFolder(workspace, id)) ? metadata(workspace, id, source, null) : null;
+    if (!(await hasOwnPanelFolder(workspace, id))) return null;
+    const panel = await metadata(workspace, id, source, null);
+    return panel && installed?.list().some((entry) => entry.id === id)
+      ? { ...panel, sharedData: true }
+      : panel;
   }
   const record = installed?.list().find((panel) => panel.id === id);
-  return installed && record ? addedPanelMetadata(installed, record) : null;
+  if (!installed || !record) return null;
+  const panel = await addedPanelMetadata(installed, record);
+  return panel && (await hasOwnPanelFolder(workspace, id)) ? { ...panel, sharedData: true } : panel;
 }
 
 export async function listOffPanels(
@@ -53,17 +67,16 @@ export async function listOffPanels(
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
+  const added = installed?.list() ?? [];
   const panels = await Promise.all([
     ...own.map((id) => findOffPanel(workspace, undefined, id, "yours")),
-    ...(installed?.list().map((record) => addedPanelMetadata(installed, record)) ?? []),
+    ...(installed ? added.map((record) => addedPanelMetadata(installed, record)) : []),
   ]);
   const found = panels.filter((panel) => panel !== null);
   const ownIds = new Set(
     found.filter((panel) => panel.source === "yours").map((panel) => panel.id),
   );
-  const addedIds = new Set(
-    found.filter((panel) => panel.source === "installed").map((panel) => panel.id),
-  );
+  const addedIds = new Set(added.map((record) => record.id));
   return found.map(
     (panel): OffPanel =>
       (panel.source === "yours" ? addedIds : ownIds).has(panel.id)

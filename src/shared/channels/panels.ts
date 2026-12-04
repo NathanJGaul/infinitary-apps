@@ -21,11 +21,7 @@ import {
   panelLibraryRequestSchema,
   panelLibrarySchema,
 } from "../personal/panelFiles";
-import {
-  offPanelSchema,
-  panelRemoveAnswerSchema,
-  removablePanelSourceSchema,
-} from "../personal/panelRemoval";
+import { offPanelSchema, panelRemoveAnswerSchema } from "../personal/panelRemoval";
 import { mediatedFetchCallSchema, mediatedFetchResultSchema } from "../plugins/fetch";
 import { frameMountAnswerSchema, frameMountRequestSchema } from "../plugins/frameDocument";
 import { actionNameSchema } from "../plugins/manifest";
@@ -176,7 +172,7 @@ export const panelChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([personalIdSchema, removablePanelSourceSchema.optional()]),
+    request: z.tuple([personalIdSchema, offPanelSchema.optional()]),
     response: panelRemoveAnswerSchema,
   },
   // The captain's Ask the first mate on a panel whose reads keep failing

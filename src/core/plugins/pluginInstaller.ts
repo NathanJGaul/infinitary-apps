@@ -11,6 +11,7 @@ import {
   PLUGIN_HOST_SUPPORT,
   personalManifestSchema,
 } from "@shared/personal/manifest";
+import { type OffPanel, sameOffPanel } from "@shared/personal/panelRemoval";
 import {
   canonicalCapabilities,
   type PluginCapabilities,
@@ -104,6 +105,7 @@ export type PluginInstallerOptions = {
   /** Ids an added plugin may not take: the app's own panels and the captain's own. */
   reservedIds: () => Promise<string[]>;
   hasOwnPanel?: (id: string) => Promise<boolean>;
+  offPanel?: (id: string) => Promise<OffPanel | null>;
   /** Whether the one switch has the panels on (A3a); an add while off says so. */
   panelsOn: () => boolean;
   fetch?: PluginFetcher;
@@ -160,8 +162,9 @@ export class PluginInstaller {
   /** A panel row cannot remove a runbook that has since taken the same id. */
   uninstallPanel(
     id: string,
+    confirmed?: OffPanel,
   ): Promise<{ removed: boolean; title?: string; keptSharedState?: boolean }> {
-    return this.serial(() => this.runUninstall(id, "panel"));
+    return this.serial(() => this.runUninstall(id, "panel", confirmed));
   }
 
   /**
@@ -461,6 +464,7 @@ export class PluginInstaller {
   private async runUninstall(
     id: string,
     kind?: "panel",
+    confirmed?: OffPanel,
   ): Promise<{ removed: boolean; title?: string; keptSharedState?: boolean }> {
     const record = this.options.records.get(id);
     if (!record?.installedAt || (kind && record.kind !== kind)) return { removed: false };
@@ -472,11 +476,17 @@ export class PluginInstaller {
       record.kind === "runbook"
         ? this.options.store.slices().filter((slice) => slice.startsWith(owned))
         : [];
+    let keptSharedState: boolean | undefined;
+    if (confirmed) {
+      const current = await this.options.offPanel?.(id);
+      if (!current || !sameOffPanel(current, confirmed)) return { removed: false };
+      keptSharedState = current.sharedData === true;
+    }
     await rm(join(this.options.pluginsDir, id), { recursive: true, force: true });
     await rm(join(this.options.stagingDir, id), { recursive: true, force: true });
     this.options.cards.withdraw(consentCardId(id), "removed");
     this.options.records.delete(id);
-    const keptSharedState = record.kind === "panel" && (await this.options.hasOwnPanel?.(id));
+    keptSharedState ??= record.kind === "panel" && (await this.options.hasOwnPanel?.(id));
     if (!keptSharedState) this.options.store.clearExtension(id);
     for (const slice of slices) this.options.store.clearExtension(slice);
     await this.options.refresh();

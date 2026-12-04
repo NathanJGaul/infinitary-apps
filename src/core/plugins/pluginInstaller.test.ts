@@ -135,6 +135,7 @@ async function harness() {
     },
     broadcast: (event) => events.push(event),
     refresh: () => personal.refresh(),
+    offPanel: (id) => personal.offPanel(id, "installed"),
     hasOwnPanel: (id) => personal.hasOwnFolder(id),
     reservedIds: async () => [
       ...BUILTIN_SURFACES.map((surface) => surface.id),
@@ -713,6 +714,18 @@ describe("PluginInstaller", () => {
         tasks: { get: () => undefined },
         broadcastEvent: (event) => h.events.push(event),
       });
+      const removeListed = async (id: string, source: "yours" | "installed") =>
+        removePanel(
+          deps,
+          id,
+          (await h.personal.offPanel(id, source)) ?? {
+            id,
+            source,
+            title: id,
+            by: null,
+            identity: "not-listed",
+          },
+        );
       const unsafe = [
         "",
         ".",
@@ -726,7 +739,7 @@ describe("PluginInstaller", () => {
       ];
       for (const id of unsafe) {
         for (const kind of ["yours", "installed"] as const) {
-          expect(await removePanel(deps, id, kind), `${kind}:${id}`).toEqual({
+          expect(await removeListed(id, kind), `${kind}:${id}`).toEqual({
             removed: false,
             why: "unknown",
           });
@@ -736,22 +749,22 @@ describe("PluginInstaller", () => {
         ["tokyo-clock", "installed"],
         ["token-watch", "yours"],
       ] as const) {
-        expect(await removePanel(deps, id, wrongSource)).toEqual({
+        expect(await removeListed(id, wrongSource)).toEqual({
           removed: false,
           why: "unknown",
         });
       }
-      expect(await h.personal.offPanels()).toEqual([
+      expect((await h.personal.offPanels()).map(({ identity: _, ...panel }) => panel)).toEqual([
         { id: "tokyo-clock", by: null, source: "yours", title: "Tokyo clock" },
         { id: "token-watch", by: "Acme", source: "installed", title: "Token watch" },
       ]);
       expect(h.personal.snapshot().extensions).toEqual([]);
-      expect(await removePanel(deps, "tokyo-clock", "yours")).toMatchObject({ removed: true });
+      expect(await removeListed("tokyo-clock", "yours")).toMatchObject({ removed: true });
       expect(existsSync(own)).toBe(false);
       expect(h.store.get("tokyo-clock", "zone")).toBeUndefined();
       expect(existsSync(installed)).toBe(true);
       expect(h.store.get("token-watch", "seen")).toBe(3);
-      expect(await removePanel(deps, "token-watch", "installed")).toMatchObject({ removed: true });
+      expect(await removeListed("token-watch", "installed")).toMatchObject({ removed: true });
       expect(existsSync(installed)).toBe(false);
       expect(h.records.get("token-watch")).toBeUndefined();
       expect(h.store.get("token-watch", "seen")).toBeUndefined();
@@ -771,7 +784,7 @@ describe("PluginInstaller", () => {
         writeFileSync(join(dir, "manifest.json"), JSON.stringify({ title }));
         h.store.set(id, "period", "week");
         preferences.setPanelHidden(id, true);
-        expect(await removePanel(deps, id, "yours")).toMatchObject({ removed: true });
+        expect(await removeListed(id, "yours")).toMatchObject({ removed: true });
         expect(existsSync(dir)).toBe(false);
         expect(h.store.get(id, "period")).toBeUndefined();
         expect.soft(preferences.get().layout.hiddenPanels?.[id], id).toBe(true);
@@ -813,7 +826,22 @@ describe("PluginInstaller", () => {
             .map((panel) => panel.sharedData),
         ).toEqual([true, true]);
         const kept = selected === "yours" ? "installed" : "yours";
-        expect(await removePanel(deps, id, selected)).toMatchObject({ removed: true });
+        const confirmed = await h.personal.offPanel(id, selected);
+        if (!confirmed) throw new Error("Expected a removable panel");
+        const remove =
+          selected === "yours"
+            ? h.personal.remove.bind(h.personal)
+            : h.installer.uninstallPanel.bind(h.installer);
+        expect(await remove(id, { ...confirmed, sharedData: undefined })).toMatchObject({
+          removed: false,
+        });
+        expect(await remove(id, { ...confirmed, identity: "replaced" })).toMatchObject({
+          removed: false,
+        });
+        expect(await removePanel(deps, id, confirmed)).toMatchObject({
+          removed: true,
+          keptSharedState: true,
+        });
         expect(existsSync(join(selected === "yours" ? added : own, "panel.tsx"))).toBe(true);
         expect(existsSync(selected === "yours" ? own : added)).toBe(false);
         expect(h.personal.snapshot().extensions).toEqual([]);

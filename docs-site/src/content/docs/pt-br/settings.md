@@ -1,5 +1,5 @@
 ---
-source: dd6b8efde550769e
+source: d2dff7065eba9216
 title: Ajustes
 description: O que cada seção dos Ajustes contém, com Geral e Aparência explicadas aqui e um link para as demais.
 ---
@@ -65,6 +65,9 @@ Veja [Seus outros computadores](/pt-br/your-other-computers/).
 
 Em um computador que controla seu imediato de outro lugar, Geral também lista **Logins em sites**: os sites em que você fez login no [navegador de uma tarefa](/pt-br/the-crews-browser/#signed-in-sites) ali.
 No computador em que seu imediato vive, eles ficam em **Sites com login** em **Segredos**.
+
+Você pode remover um painel seu ou adicionado pela lista sem reativar os painéis, mesmo no modo de segurança.
+Com **Seus painéis** desativado, a lista aparece abaixo do interruptor em **Ajustes → Geral**. Escolha **Remover** ao lado do painel e confirme.
 
 ## Aparência {#appearance}
 

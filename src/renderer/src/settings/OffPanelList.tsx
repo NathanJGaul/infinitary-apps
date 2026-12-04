@@ -1,5 +1,5 @@
 import * as m from "@shared/i18n/messages.generated";
-import type { OffPanel } from "@shared/personal/panelRemoval";
+import { type OffPanel, sameOffPanel } from "@shared/personal/panelRemoval";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRemoveFlow, useRemoveFlow } from "../plugins/panelRemoveQuestion";
 import { RemoveQuestion } from "../plugins/RemoveQuestion";
@@ -18,7 +18,7 @@ export function OffPanelList({ focusSwitch }: { focusSwitch: () => void }) {
     createRemoveFlow(async (key) => {
       const panel = target.current;
       if (!panel || key !== rowId(panel)) return { removed: false, why: "unknown" };
-      const answer = await window.infinitary.plugins.personal.remove(panel.id, panel.source);
+      const answer = await window.infinitary.plugins.personal.remove(panel.id, panel);
       if (answer.removed) {
         returnTo.current = (returnTo.current ?? []).filter((id) => id !== key);
         setPanels((current) => current.filter((p) => rowId(p) !== key));
@@ -55,17 +55,7 @@ export function OffPanelList({ focusSwitch }: { focusSwitch: () => void }) {
     if (question.kind === "removing") return;
     if (question.kind !== "idle") {
       const asked = target.current;
-      if (
-        loadFailed ||
-        !asked ||
-        !panels.some(
-          (panel) =>
-            rowId(panel) === rowId(asked) &&
-            panel.title === asked.title &&
-            panel.by === asked.by &&
-            panel.sharedData === asked.sharedData,
-        )
-      )
+      if (loadFailed || !asked || !panels.some((panel) => sameOffPanel(panel, asked)))
         flow.dispatch({ kind: "close" });
       return;
     }

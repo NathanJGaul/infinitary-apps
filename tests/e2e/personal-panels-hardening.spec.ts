@@ -238,9 +238,14 @@ test.describe
           );
           // Another removal publishes the inventory change while this question is open.
           expect(
-            await safe.page.evaluate(() =>
-              window.infinitary.plugins.personal.remove("spare-status", "yours"),
-            ),
+            await safe.page.evaluate(async () => {
+              const personal = window.infinitary.plugins.personal;
+              const spare = (await personal.offPanels()).find(
+                (panel) => panel.id === "spare-status",
+              );
+              if (!spare) throw new Error("Missing spare status panel");
+              return personal.remove(spare.id, spare);
+            }),
           ).toMatchObject({ removed: true });
           await expect(row.getByText("Revised status", { exact: true })).toBeVisible();
           await expect(remove).toBeFocused();

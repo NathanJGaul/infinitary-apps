@@ -4,6 +4,7 @@ import { personalIdSchema } from "./manifest";
 export const removablePanelSourceSchema = z.enum(["yours", "installed"]);
 export const offPanelSchema = z.object({
   id: personalIdSchema,
+  identity: z.string().max(128),
   title: z.string(),
   by: z.string().nullable(),
   source: removablePanelSourceSchema,
@@ -11,6 +12,17 @@ export const offPanelSchema = z.object({
 });
 
 export type OffPanel = z.infer<typeof offPanelSchema>;
+export function sameOffPanel(a: OffPanel, b: OffPanel): boolean {
+  return (
+    a.id === b.id &&
+    a.source === b.source &&
+    a.identity === b.identity &&
+    a.title === b.title &&
+    a.by === b.by &&
+    a.sharedData === b.sharedData
+  );
+}
+
 export type RemovablePanelSource = z.infer<typeof removablePanelSourceSchema>;
 
 /**
@@ -26,6 +38,7 @@ export const panelRemoveAnswerSchema = z.discriminatedUnion("removed", [
     title: z.string(),
     /** A panel of the workspace left it in one commit its history keeps. */
     committed: z.boolean(),
+    keptSharedState: z.literal(true).optional(),
   }),
   z.discriminatedUnion("why", [
     z.object({ removed: z.literal(false), why: z.literal("unknown") }),

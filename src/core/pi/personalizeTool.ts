@@ -370,7 +370,7 @@ export function createPersonalizeTool(delegate: PersonalizeDelegate) {
     name: "personalize",
     label: "Personalize",
     description:
-      "Remove a surface, only on the captain's own turn, with evidence of their words. remove hides an app panel and forgets its records, removes a personal panel from the workspace in one commit, or takes an added panel away with its data. Name a surface by id from your-surfaces.",
+      "Remove a surface, only on the captain's own turn, with evidence of their words. remove hides an app panel and forgets its records, removes a personal panel from the workspace in one commit, or takes an added panel away. Saved data stays if another panel shares it. Name a surface by id from your-surfaces.",
     parameters: Type.Object({
       action: stringEnum(["remove"]),
       evidence: Type.String({ description: "The captain's words that asked for this" }),
@@ -428,11 +428,13 @@ async function runRemove(delegate: PersonalizeDelegate, params: Params): Promise
   );
   if (result.removed) {
     if (surface.kind === "installed") {
-      return `${surface.title} is taken away with its data; install_plugin adds it again.`;
+      return result.keptSharedState
+        ? `${surface.title} is taken away. Its saved data stays with the other panel; install_plugin adds it again.`
+        : `${surface.title} is taken away with its data; install_plugin adds it again.`;
     }
     return `${surface.title} removed from your workspace${
       result.committed ? " in one commit; git keeps its history" : ""
-    }.`;
+    }.${result.keptSharedState ? " Its saved data stays with the other panel." : ""}`;
   }
   if (result.why === "building") {
     // i18n-exempt: a tool answer served to the agent, not shown to a person

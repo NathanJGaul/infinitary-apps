@@ -32,7 +32,11 @@ import {
   personalManifestSchema,
   presenceSatisfied,
 } from "@shared/personal/manifest";
-import type { OffPanel, RemovablePanelSource } from "@shared/personal/panelRemoval";
+import {
+  type OffPanel,
+  type RemovablePanelSource,
+  sameOffPanel,
+} from "@shared/personal/panelRemoval";
 import { type PluginCapabilities, unservableGrants } from "@shared/plugins/manifest";
 import { panelCardsProblem, withoutPanelCards } from "@shared/plugins/panelCards";
 import { isPublishedView, sqlQuerySchema, sqlRefusal } from "@shared/sql";
@@ -878,15 +882,22 @@ export class PersonalExtensions {
    * unregisters the panel from the rail. While off, the same workspace
    * discovery used by the inventory takes the place of the loaded entries.
    */
-  async remove(id: string): Promise<PersonalRemoval> {
+  async remove(id: string, confirmed?: OffPanel): Promise<PersonalRemoval> {
     const result = await this.serialWrite(async (): Promise<PersonalRemoval> => {
       if (!(await this.canRemoveOwn(id))) return { removed: false, committed: false };
       const building = await this.buildingTaskInQueue(id);
       if (building) return { removed: false, committed: false, building };
       if (!(await this.canRemoveOwn(id))) return { removed: false, committed: false };
+      let keptSharedState: boolean | undefined;
+      if (confirmed) {
+        const current = await this.offPanel(id, "yours");
+        if (!current || !sameOffPanel(current, confirmed))
+          return { removed: false, committed: false };
+        keptSharedState = current.sharedData === true;
+      }
       this.stopRemovedOwn(id);
       const committed = await this.deleteOwnFolder(id, join(this.options.workspaceDir, id));
-      const keptSharedState = this.options.installed?.list().some((panel) => panel.id === id);
+      keptSharedState ??= this.options.installed?.list().some((panel) => panel.id === id);
       if (!keptSharedState) this.options.store.clearExtension(id);
       return { removed: true, committed, ...(keptSharedState ? { keptSharedState } : {}) };
     });
@@ -1639,6 +1650,10 @@ export class PersonalExtensions {
       id: entry.id,
       source: entry.source,
       by: entry.by,
+      ...(entry.source === "yours" &&
+      this.options.installed?.list().some((panel) => panel.id === entry.id)
+        ? { sharedData: true }
+        : {}),
       ...(entry.runbook ? { runbook: entry.runbook } : {}),
       title: entry.manifest.title ?? entry.id,
       placement: entry.manifest.placement ?? { ...DEFAULT_PERSONAL_PLACEMENT },
