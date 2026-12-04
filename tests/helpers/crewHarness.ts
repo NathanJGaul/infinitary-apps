@@ -280,7 +280,7 @@ export type SetupExtras = {
   /** A model's Settings name (`ModelSlots.nameOf`). */
   modelName?: (model: { provider: string; id: string }) => string;
   serveability?: AccountServeability;
-  quotaGateCleared?: (ref: string) => boolean;
+  quotaGateCleared?: (ref: string, deviceId: string | null) => boolean | Promise<boolean>;
   quotaGateRefValid?: (ref: string) => boolean;
   hasRunningJobs?: (taskId: string) => boolean;
   /** The task's run waiting in its computer's heavy-run line; absent, none. */

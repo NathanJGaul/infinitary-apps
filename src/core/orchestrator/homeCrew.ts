@@ -8,6 +8,7 @@ import { claudeRunOutTargetThere } from "../accounts/claudeAccountCardsThere";
 import type { CredentialHealthService } from "../accounts/credentialHealthService";
 import type { openTaskChannel, startTaskBrowsers } from "../browser/homeTaskBrowsers";
 import { selectorsAttachment } from "../computers/accountChoice";
+import { quotaGateWhere } from "../computers/quotaGateWhere";
 import type { DecisionModels } from "../decisions/decisionModel";
 import { cardReader } from "../decisions/homeDecisions";
 import type { CaptainPlaces } from "../devices/captainPlaces";
@@ -37,7 +38,7 @@ import type { DecisionKindClassifier } from "../routing/decisionKindClassifier";
 import type { HomeRouting } from "../routing/homeRouting";
 import type { ModelSlots } from "../routing/modelSlots";
 import { waitingApart } from "../routing/projectSide";
-import { quotaGateCleared, quotaGateRefValid } from "../routing/quotaGate";
+import { quotaGateRefValid } from "../routing/quotaGate";
 import type { Runbooks } from "../runbooks/runbooks";
 import type { SecretBrings } from "../secrets/bring";
 import type { SecretsSettings } from "../secrets/settings";
@@ -289,7 +290,8 @@ export function startHomeCrew({
     ...auth.accountless(),
     accounts: {
       ...selectorsAttachment(selectors),
-      accessOf: (accountId) => vault.accessSync(accountId),
+      // An account a computer that runs work holds is named by its key there.
+      accessOf: (accountId) => placed.accessOf(accountId) ?? vault.accessSync(accountId),
       waitingApart: (from) =>
         waitingApart(
           tasks.listOpen(),
@@ -457,8 +459,10 @@ export function startHomeCrew({
         }
       : {}),
     quotaGateRefValid,
-    quotaGateCleared: (ref) =>
-      quotaGateCleared(ref, { availableModels, slotsOf: (model) => slots.slotsOf(model), quota }),
+    quotaGateCleared: quotaGateWhere({
+      home: { availableModels, slotsOf: (model) => slots.slotsOf(model), quota },
+      pool: (deviceId) => placed.served(deviceId),
+    }),
     broadcastEvent,
     presentationChanged: () => tasks.invalidatePresentation(),
     broadcastCards: (cards) => {

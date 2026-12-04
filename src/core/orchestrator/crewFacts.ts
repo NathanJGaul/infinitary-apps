@@ -947,7 +947,8 @@ export function serveabilityOf(options: CrewSupervisorOptions): AccountServeabil
   if (!here && !machines) return undefined;
   return {
     cutOff: (account) => machines?.cutOffOf(account) ?? here?.cutOff(account),
-    modelHeld: (account, model) => here?.modelHeld?.(account, model),
+    modelHeld: (account, model) =>
+      machines?.modelHeldOf?.(account, model) ?? here?.modelHeld?.(account, model),
     providerName: (account) => {
       const place = machines?.accountPlace(account);
       return place

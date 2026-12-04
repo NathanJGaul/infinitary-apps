@@ -199,12 +199,6 @@ export type CrewMachines = {
    */
   reattachOnly?(machine: string): boolean;
   /**
-   * What that computer last said it serves, for a wait for a model to
-   * compare (`TaskMoves.waitsForModel`); a sign-in it adds or an allowance
-   * it reads again changes it.
-   */
-  servedState?(machine: string): string;
-  /**
    * Since when the task's computer, in reach, has been catching up with it:
    * from the contact that brought the computer back, or from when its
    * conversation began opening on this Mac, whichever is later. Undefined
@@ -512,6 +506,12 @@ export type CrewMachines = {
    * a key of this Mac's own.
    */
   cutOffOf(account: string): { class: CutOffClass; since: number; resetsAt?: number } | undefined;
+  /**
+   * The hold that computer last said stands on one model of an account
+   * `accountOf` keyed (docs/quota.md, "A hold on one model"), until its
+   * reset; undefined for none, and for a key of this Mac's own.
+   */
+  modelHeldOf?(account: string, model: string): { since: number; resetsAt: number } | undefined;
   /**
    * Whether that computer has said anything of its sign-ins since this Mac
    * started, so a cut-off on the account is known to stand or to be over;

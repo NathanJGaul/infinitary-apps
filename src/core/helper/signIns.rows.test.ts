@@ -34,6 +34,14 @@ describe("rowsForHome", () => {
     expect(row?.claudeLogin).toBe("terminal");
   });
 
+  // INF-8661 part 3: a model held for usage credits there holds the task
+  // there only at a home that reads the hold (`model-holds-on-rows`).
+  it("keeps the models held on credits only for a home that lists that change", () => {
+    const held = { ...SEAT, modelHolds: [{ model: "claude-fable-5-2", since: 1, resetsAt: 2 }] };
+    expect(rowsForHome([held], ["model-holds-on-rows"])[0]?.modelHolds).toEqual(held.modelHolds);
+    expect(rowsForHome([held], ["claude-plan-side-on-rows"])[0]).not.toHaveProperty("modelHolds");
+  });
+
   it("drops both for a home that lists no changes", () => {
     const [row] = rowsForHome([SEAT], null);
     expect(row).not.toHaveProperty("planSide");

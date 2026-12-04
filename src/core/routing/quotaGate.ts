@@ -7,6 +7,7 @@ import {
   servedModelKey,
 } from "@shared/quota";
 import { allowanceSpent } from "@shared/quotaSignals";
+import type { RoutingPool } from "./router";
 import type { PiModelRef } from "./routingEngine";
 
 /** What a quota-reset gate reads, each only when its ref needs it. */
@@ -16,10 +17,29 @@ export type QuotaGateReads = {
   /** The slots one offering sits in (`ModelSlots.slotsOf`), empty when it is off. */
   slotsOf: (ref: PiModelRef) => readonly Slot[];
   quota: {
-    latest: () => QuotaSnapshotView | undefined;
-    latestModels: () => ModelsCatalogView | undefined;
+    latest: () => Pick<QuotaSnapshotView, "providers"> | undefined;
+    latestModels: () => Pick<ModelsCatalogView, "models"> | undefined;
   };
 };
+
+/**
+ * A gate's reads from one computer's routing pool (`CrewMachines.served`):
+ * the models it serves, and its catalog and readings as read where they
+ * run; the slots are the Models board's, which is the home's alone.
+ */
+export function poolGateReads(
+  pool: Pick<RoutingPool, "available" | "catalog" | "readings">,
+  slotsOf: QuotaGateReads["slotsOf"],
+): QuotaGateReads {
+  return {
+    availableModels: () => pool.available,
+    slotsOf,
+    quota: {
+      latest: () => ({ providers: pool.readings ?? [] }),
+      latestModels: () => ({ models: pool.catalog }),
+    },
+  };
+}
 
 /**
  * Whether a quota-reset ref names a scope `quotaGateCleared` can ever

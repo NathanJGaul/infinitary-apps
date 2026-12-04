@@ -18290,6 +18290,28 @@
                               "class",
                               "since"
                             ]
+                          },
+                          "modelHolds": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "model": {
+                                  "type": "string"
+                                },
+                                "since": {
+                                  "type": "number"
+                                },
+                                "resetsAt": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "model",
+                                "since",
+                                "resetsAt"
+                              ]
+                            }
                           }
                         },
                         "required": [
@@ -38041,6 +38063,28 @@
                 "class",
                 "since"
               ]
+            },
+            "modelHolds": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "since": {
+                    "type": "number"
+                  },
+                  "resetsAt": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "model",
+                  "since",
+                  "resetsAt"
+                ]
+              }
             }
           },
           "required": [
@@ -38200,6 +38244,28 @@
               "class",
               "since"
             ]
+          },
+          "modelHolds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "since": {
+                  "type": "number"
+                },
+                "resetsAt": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "model",
+                "since",
+                "resetsAt"
+              ]
+            }
           }
         },
         "required": [
@@ -38350,6 +38416,28 @@
               "class",
               "since"
             ]
+          },
+          "modelHolds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "since": {
+                  "type": "number"
+                },
+                "resetsAt": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "model",
+                "since",
+                "resetsAt"
+              ]
+            }
           }
         },
         "required": [
@@ -116346,6 +116434,28 @@
                         "class",
                         "since"
                       ]
+                    },
+                    "modelHolds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "model": {
+                            "type": "string"
+                          },
+                          "since": {
+                            "type": "number"
+                          },
+                          "resetsAt": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "model",
+                          "since",
+                          "resetsAt"
+                        ]
+                      }
                     }
                   },
                   "required": [
@@ -133760,6 +133870,28 @@
                               "class",
                               "since"
                             ]
+                          },
+                          "modelHolds": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "model": {
+                                  "type": "string"
+                                },
+                                "since": {
+                                  "type": "number"
+                                },
+                                "resetsAt": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "model",
+                                "since",
+                                "resetsAt"
+                              ]
+                            }
                           }
                         },
                         "required": [
@@ -135631,6 +135763,28 @@
                               "class",
                               "since"
                             ]
+                          },
+                          "modelHolds": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "model": {
+                                  "type": "string"
+                                },
+                                "since": {
+                                  "type": "number"
+                                },
+                                "resetsAt": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "model",
+                                "since",
+                                "resetsAt"
+                              ]
+                            }
                           }
                         },
                         "required": [
@@ -140145,6 +140299,28 @@
                       "class",
                       "since"
                     ]
+                  },
+                  "modelHolds": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string"
+                        },
+                        "since": {
+                          "type": "number"
+                        },
+                        "resetsAt": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "model",
+                        "since",
+                        "resetsAt"
+                      ]
+                    }
                   }
                 },
                 "required": [

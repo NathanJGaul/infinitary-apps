@@ -58,11 +58,13 @@ type Running = {
 const CLAUDE_LOGIN_ROWS = contractChange("claude-login-on-account-rows");
 /** The home reads which side a Claude account's plan is on (`claude-plan-side-on-rows.md`). */
 const CLAUDE_PLAN_SIDE_ROWS = contractChange("claude-plan-side-on-rows");
+/** The home reads the models held on an account's credits (`model-holds-on-rows.md`). */
+const MODEL_HOLD_ROWS = contractChange("model-holds-on-rows");
 
 /**
  * This computer's account rows as its home reads them: which login a Claude
- * account uses and which side its plan is on go only to a home that lists
- * each change. That `claudeLogin` is there at all tells the home this
+ * account uses, which side its plan is on and which of its models are held
+ * go only to a home that lists each change. That `claudeLogin` is there at all tells the home this
  * computer keeps each Claude account in a folder of its own.
  */
 export function rowsForHome(
@@ -71,10 +73,12 @@ export function rowsForHome(
 ): AccountView[] {
   const login = listsChange(homeChanges, CLAUDE_LOGIN_ROWS);
   const side = listsChange(homeChanges, CLAUDE_PLAN_SIDE_ROWS);
-  return views.map(({ claudeLogin, planSide, ...view }) => ({
+  const holds = listsChange(homeChanges, MODEL_HOLD_ROWS);
+  return views.map(({ claudeLogin, planSide, modelHolds, ...view }) => ({
     ...view,
     ...(login && claudeLogin ? { claudeLogin } : {}),
     ...(side && planSide ? { planSide } : {}),
+    ...(holds && modelHolds ? { modelHolds } : {}),
   }));
 }
 

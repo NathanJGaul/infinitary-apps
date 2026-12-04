@@ -687,10 +687,6 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     return this.placed.get(taskId)?.ledger ?? new PlacedLedger(dir);
   }
 
-  servedState(machine: string): string {
-    return this.accounts.servedState(machine);
-  }
-
   servingAccount(session: ModelSession): string | undefined {
     return this.accounts.servingAccount(session);
   }
@@ -712,6 +708,14 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
 
   cutOffOf(account: string): ReturnType<CrewMachines["cutOffOf"]> {
     return this.accounts.cutOffOf(account);
+  }
+
+  accessOf(account: string): ReturnType<PlacedAccounts["accessOf"]> {
+    return this.accounts.accessOf(account);
+  }
+
+  modelHeldOf(account: string, model: string): ReturnType<PlacedAccounts["modelHeldOf"]> {
+    return this.accounts.modelHeldOf(account, model);
   }
 
   knows(account: string): boolean {

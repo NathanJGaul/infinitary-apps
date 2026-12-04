@@ -125,6 +125,15 @@ export class ModelHoldBook {
     return standingHold(row, model, this.rows.now());
   }
 
+  /** Every hold standing on the account, until its reset, as its row reports them. */
+  standing(accountId: string): { model: string; since: number; resetsAt: number }[] {
+    const row = this.rows.row(accountId);
+    const now = this.rows.now();
+    return Object.entries(row?.modelHolds ?? {})
+      .filter(([, hold]) => hold.resetsAt > now)
+      .map(([model, hold]) => ({ model, since: hold.since, resetsAt: hold.resetsAt }));
+  }
+
   /** A reading showed this much usage credits left (`creditsRose`); answers whether a hold ended. */
   noteCreditsLeft(accountId: string, creditsLeft: number): boolean {
     const row = this.rows.row(accountId);

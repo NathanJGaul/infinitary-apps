@@ -216,14 +216,18 @@ export type AccountAttachment = {
   ): ResumeAccount | Promise<ResumeAccount>;
   /** An account's label, on the computer the task runs on (absent or null, this Mac). */
   labelOf(accountId: string, deviceId?: string | null): string | undefined;
-  /** Where a Claude account's access comes from when it is not a subscription. */
+  /**
+   * Where a Claude account's access comes from when it is not a
+   * subscription: one of this Mac's by its id, a computer's by its key there.
+   */
   accessOf?(accountId: string): ClaudeAccessSource | undefined;
   /**
-   * What a pick reads of this Mac's accounts, as one comparable string - each
-   * account, whether it is on, connected or withheld, and the models it
-   * lists - so a wait for a model tries again once one could serve.
+   * What a pick reads of the accounts on the computer the task runs on
+   * (absent or null, this Mac), as one comparable string - each account,
+   * whether it is on, connected, withheld or spent, and the models it lists
+   * - so a wait for a model tries again once one could serve.
    */
-  servingState?(): string;
+  servingState?(deviceId?: string | null): string;
   /**
    * Whether the account serves the model now - on, connected, withheld by
    * nothing, and listing it, or listing nothing while no sibling's list
@@ -432,11 +436,12 @@ export type CrewSupervisorOptions = {
   }) => void;
   paths: AppPaths;
   /**
-   * Whether a quota-reset gate's scope has headroom again (R1). Refs are a
-   * quota provider id or `bucket:<intelligence>`; absent means such gates
-   * never clear on their own.
+   * Whether a quota-reset gate's scope has headroom again (R1), on the
+   * computer the task runs on (null, this Mac). Refs are a quota provider
+   * id or `bucket:<intelligence>`; absent means such gates never clear on
+   * their own.
    */
-  quotaGateCleared?: (ref: string) => boolean;
+  quotaGateCleared?: (ref: string, deviceId: string | null) => boolean | Promise<boolean>;
   /**
    * Whether a quota-reset ref names a real scope. Absent means refs are
    * accepted unchecked (tests); wired in the composition root beside

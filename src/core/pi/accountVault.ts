@@ -277,6 +277,7 @@ export class AccountVault {
         const status = await this.status(account.id);
         // Read after the status, so the row says what stands as it is sent.
         const cutOff = this.cutOff(account.id);
+        const modelHolds = this.modelHolds.standing(account.id);
         return {
           id: account.id,
           providerId: account.providerId,
@@ -307,6 +308,7 @@ export class AccountVault {
                 },
               }
             : {}),
+          ...(modelHolds.length > 0 ? { modelHolds } : {}),
         };
       }),
     );

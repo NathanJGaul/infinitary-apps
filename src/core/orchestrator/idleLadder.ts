@@ -148,7 +148,8 @@ export type AccountServeability = {
   cutOff(accountId: string): { class: CutOffClass; since: number; resetsAt?: number } | undefined;
   /**
    * A hold on one model of the account, for usage credits the plan does not
-   * cover (`AccountVault.modelHolds`); absent, none.
+   * cover (`AccountVault.modelHolds`, or the row a computer that runs work
+   * said of its own account); absent, none.
    */
   modelHeld?(accountId: string, model: string): { since: number; resetsAt: number } | undefined;
   /** The account's provider as the captain names it. */
@@ -252,7 +253,8 @@ export type IdleLadderHost = {
    * no card is raised for one.
    */
   accountBack?: (taskId: string) => void;
-  quotaGateCleared?: (ref: string) => boolean;
+  /** Whether a quota-reset gate's scope has room again on the task's computer (null, this Mac). */
+  quotaGateCleared?: (ref: string, deviceId: string | null) => boolean | Promise<boolean>;
   /**
    * An Automatic task held on its own level's reset, which a computer other
    * than this one may end first: only its choice reads that, so the sweep
@@ -1001,8 +1003,8 @@ export class IdleLadder {
    * says not connected) holds nothing: the turn is attempted and fails the
    * way it always has, so someone hears it. A task on another computer is
    * served there by that computer's own sign-in (docs/helper.md, "Its own
-   * sign-ins"), so a cut-off that computer says stands on it holds the
-   * task, and none on this Mac's accounts does.
+   * sign-ins"), so a cut-off, or a hold on the task's model, that computer
+   * says stands on it holds the task, and none on this Mac's accounts does.
    */
   cutOffHolds(record: TaskAccount): boolean {
     return this.heldBy(record) !== undefined;
@@ -1018,8 +1020,7 @@ export class IdleLadder {
     if (!account) return undefined;
     const cutOff = this.host.serveability?.cutOff(account);
     if (cutOff) return { account, cutOff };
-    // A task on another computer is held there by that computer's own facts.
-    const model = record.deviceId ? undefined : this.modelOf(record.id);
+    const model = this.modelOf(record.id);
     const held = model ? this.host.serveability?.modelHeld?.(account, model) : undefined;
     return held
       ? {
@@ -1130,7 +1131,7 @@ export class IdleLadder {
     if (!serveability?.modelHeld) return;
     const byModel = new Map<string, WakeTask[]>();
     for (const task of tasks) {
-      const model = this.host.tasks.get(task.id)?.deviceId ? undefined : this.modelOf(task.id);
+      const model = this.modelOf(task.id);
       if (!model) continue;
       byModel.set(model, [...(byModel.get(model) ?? []), task]);
     }
@@ -1689,7 +1690,8 @@ export class IdleLadder {
         case "quota-reset": {
           if (
             gate.ref &&
-            (this.host.quotaGateCleared?.(gate.ref) || this.host.heldOnItsLevel?.(record))
+            ((await this.host.quotaGateCleared?.(gate.ref, record.deviceId ?? null)) ||
+              this.host.heldOnItsLevel?.(record))
           ) {
             await this.host.dispatchQueuedTask(record.id);
           }

@@ -938,6 +938,38 @@ describe("a task on another Mac while that Mac's own sign-in is cut off", () => 
   });
 });
 
+// INF-8661 part 3 (disagreement 8): the per-model hold reads the task's
+// computer, as the cut-off does, so a model that Mac holds for usage credits
+// holds the task there on it, and only until that hold's reset.
+describe("a task on another Mac while that Mac holds its model for usage credits", () => {
+  it("is held on that model there until the hold's reset, then takes its kept steer", async () => {
+    const at = await world();
+    const { home } = at;
+    at.claude.play({ kind: "ok" });
+    await at.dispatch("t1", "website footer", "Fix the footer.");
+    await expect.poll(() => home.tasks.get("t1")?.activity).toBe("idle");
+    const model = home.tasks.get("t1")?.model?.split("/").pop() ?? "";
+    expect(model).not.toBe("");
+
+    const resetsAt = at.clock.now() + 60 * MINUTE;
+    at.computerVault.modelHolds.hold(at.computerAccount, model, { resetsAt, creditsLeft: 0 });
+    await expect
+      .poll(() => home.supervisor.facts.laneHold("t1"))
+      .toEqual({ kind: "account", model });
+    expect(await home.supervisor.steer.steerCrewmate("t1", "Also the header.", "captain")).toBe(
+      "recorded-held",
+    );
+    expect(home.noteCutOff).not.toHaveBeenCalled();
+
+    await at.ticks(55 * MINUTE, 5 * MINUTE);
+    expect(at.claude.turns).toHaveLength(1);
+    await at.ticks(6 * MINUTE);
+    expect(home.supervisor.facts.laneHold("t1")).toBeUndefined();
+    await expect.poll(() => at.claude.turns.length).toBe(2);
+    expect(at.claude.turns[1]?.text).toContain("Also the header.");
+  });
+});
+
 describe("moving a crewmate off a spent subscription on another computer (INF-4980)", () => {
   it.each([true, false])(
     "delivers the next message to the same model on the API (cached roster: %s)",

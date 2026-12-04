@@ -1,5 +1,6 @@
 import { standingCutOff } from "@shared/accounts";
 import type { CutOffClass } from "@shared/authFailure";
+import type { ClaudeAccessSource } from "@shared/claudeAccess";
 import { catalogEntry } from "@shared/providers";
 import type { ComputerSignIns, signInPlace } from "@shared/signIns";
 import type { AccountSelectors } from "../computers/accountChoice";
@@ -61,6 +62,7 @@ export class PlacedAccounts
       | "served"
       | "servingAccount"
       | "cutOffOf"
+      | "modelHeldOf"
       | "knows"
       | "accountPlace"
       | "signInWait"
@@ -129,20 +131,6 @@ export class PlacedAccounts
     };
   }
 
-  /**
-   * What that computer last said of its sign-ins, and each account's
-   * cut-off as it stands now, as one comparable string: a cut-off whose
-   * reset passed changes it with no new report.
-   */
-  servedState(machine: string): string {
-    const said = this.options.saidSignIns?.(machine) ?? null;
-    const now = this.options.now();
-    return JSON.stringify([
-      said,
-      said?.accounts.map((row) => [row.id, standingCutOff(row, now)?.class ?? null]) ?? null,
-    ]);
-  }
-
   servingAccount(session: ModelSession): string | undefined {
     return session instanceof PlacedSession ? session.servingAccount() : undefined;
   }
@@ -150,6 +138,23 @@ export class PlacedAccounts
   cutOffOf(account: string): { class: CutOffClass; since: number; resetsAt?: number } | undefined {
     const row = this.accountRow(account);
     return row ? standingCutOff(row, this.options.now()) : undefined;
+  }
+
+  /**
+   * Where a Claude account there takes its access when it is not a
+   * subscription sign-in, as that computer last said; undefined for a
+   * subscription, and for a key of this Mac's own.
+   */
+  accessOf(account: string): ClaudeAccessSource | undefined {
+    return this.accountRow(account)?.access;
+  }
+
+  modelHeldOf(account: string, model: string): { since: number; resetsAt: number } | undefined {
+    const now = this.options.now();
+    const hold = this.accountRow(account)?.modelHolds?.find(
+      (held) => held.model === model && held.resetsAt > now,
+    );
+    return hold ? { since: hold.since, resetsAt: hold.resetsAt } : undefined;
   }
 
   knows(account: string): boolean {
