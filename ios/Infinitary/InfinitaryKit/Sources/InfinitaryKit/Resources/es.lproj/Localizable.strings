@@ -958,6 +958,8 @@
 "commandMessageScrollCardUpWords" = "retroceso de página, pantalla anterior";
 "commandMessageTakeBack" = "Revertir tu último mensaje";
 "commandMessageTakeBackWords" = "revertir, deshacer, retirar, mensaje";
+"commandModelsCheck" = "Buscar modelos nuevos";
+"commandModelsCheckWords" = "modelos, actualizar, nuevo, lista, suscripción, cuenta";
 "commandMoveDown" = "Mover hacia abajo";
 "commandMoveDownWords" = "flecha, abajo, siguiente";
 "commandMoveFirst" = "Ir al principio";
@@ -2227,6 +2229,7 @@
 "panelChangeKeptJobCheck" = "Comprobar un trabajo conservado";
 "panelChangeLanguage" = "Idioma";
 "panelChangeModelPins" = "Qué modelo usa cada tipo de tarea";
+"panelChangeModelsCheck" = "Buscar modelos nuevos";
 "panelChangeNoDelete" = "Un panel nunca borra nada tuyo. No se cambió nada.";
 "panelChangeNotAsked" = "Solo tu propio clic o pulsación de tecla en este panel cambia un ajuste. No se cambió nada.";
 "panelChangeNotGranted" = "Este panel no puede cambiar %1$@. No se cambió nada.";
@@ -4883,6 +4886,8 @@
 "settingsSubscriptionsFirstmateAccountTagTitle" = "Tu primer oficial funciona con esta cuenta";
 "settingsSubscriptionsHeading" = "Suscripciones de IA";
 "settingsSubscriptionsKindSubscription" = "suscripción";
+"settingsSubscriptionsMenuCheckModels" = "Buscar modelos nuevos";
+"settingsSubscriptionsMenuCheckModelsDetail" = "No usa asignación";
 "settingsSubscriptionsMenuDisconnect" = "Desconectar";
 "settingsSubscriptionsMenuKeepGoing" = "Seguir con créditos";
 "settingsSubscriptionsMenuKeepGoingDetail" = "Solo después de toda la asignación incluida";
@@ -4899,6 +4904,14 @@
 "settingsSubscriptionsMenuUseResetDetail" = "Codex inicia sesión y usa el que vence primero";
 "settingsSubscriptionsMenuUseResets" = "Usar restablecimientos guardados por sí solo";
 "settingsSubscriptionsMenuUseResetsDetail" = "Solo cuando hay trabajo en espera y ninguna cuenta tiene asignación";
+"settingsSubscriptionsModelCheckBusy" = "No comprobado: esta cuenta está ocupada. La comprobación se repetirá sola más tarde.";
+"settingsSubscriptionsModelCheckDone" = "Comprobado ahora mismo";
+"settingsSubscriptionsModelCheckFailed" = "La comprobación falló. Se repetirá sola más tarde.";
+"settingsSubscriptionsModelCheckMissing" = "No comprobado: %1$@ no está instalado en este ordenador.";
+"settingsSubscriptionsModelCheckNone" = "No hay nada que comprobar en esta cuenta.";
+"settingsSubscriptionsModelCheckRunning" = "Buscando modelos nuevos…";
+"settingsSubscriptionsModelCheckSignedOut" = "No comprobado: primero vuelve a iniciar sesión.";
+"settingsSubscriptionsModelCheckTimedOut" = "La comprobación tardó demasiado. Se repetirá sola más tarde.";
 "settingsSubscriptionsNoReader" = "Infinitary no lee la asignación de este proveedor.";
 "settingsSubscriptionsNoReaderKey" = "%1$@ configurada · Infinitary no lee la asignación de este proveedor.";
 "settingsSubscriptionsNotChosenYet" = "Sin elegir todavía";
@@ -5607,6 +5620,7 @@
 "viewHomeUpdateStarting" = "Iniciando la actualización en %1$@.";
 "viewHomeUpdateTryAgain" = "Volver a intentar";
 "viewHomeUpdateWaitingFor" = "Esperando a que %1$@ termine lo que está ejecutando.";
+"viewModelCheckUpdateThere" = "Actualiza Infinitary en %1$@ antes de buscar modelos nuevos aquí.";
 "viewPillNewer" = "%1$@ tiene una versión más reciente de Infinitary. Actualiza Infinitary en esta computadora para hacer cambios.";
 "viewPillNewerHears" = "%1$@ tiene un Infinitary más reciente. Tu primer oficial sigue escuchando tus mensajes, y los botones vuelven cuando se actualice Infinitary en esta computadora.";
 "viewPillOlderHears" = "%1$@ tiene un Infinitary más antiguo. Tu primer oficial sigue escuchando tus mensajes, y los botones vuelven cuando se actualice Infinitary allí.";

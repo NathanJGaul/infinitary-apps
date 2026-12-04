@@ -335,3 +335,68 @@ describe("Antigravity's background offer check", () => {
     // out 3 s: a shorter limit cut the stand-in's own start on a loaded Mac.
   }, 120_000);
 });
+
+/**
+ * INF-8664's approved plan, part 3: Check for new models on an Antigravity
+ * account's row runs the offer check now and says "Checked just now" or why
+ * it failed.
+ */
+describe("Check for new models on an Antigravity account", () => {
+  it("lists a newly offered model at once, even inside ten minutes of the last check", async () => {
+    const app = await setUp({ models: [A], turns: [] });
+    await app.home.checkOffers();
+    app.agy.play({ models: [A, B], turns: [] });
+
+    expect(await app.home.checkAccount(ACCOUNT_ID)).toBe("checked");
+    expect(app.listed()).toEqual([A.id, B.id]);
+    expect(methods(app.agy.log())).toEqual(
+      Array(2).fill(["initialize", "session/new", "session/close"]).flat(),
+    );
+  });
+
+  it.each([
+    ["signed out", { auth: "required", turns: [] }, "signed-out"],
+    ["silent", { silent: true, turns: [] }, "timed-out"],
+    ["exiting", { exitAt: "session/new", turns: [] }, "failed"],
+  ] satisfies [string, AgyScenario, string][])(
+    "says why when the program is %s, and keeps the offers",
+    async (_case, answer, outcome) => {
+      const app = await setUp({ models: [A], turns: [] });
+      await app.home.checkOffers();
+      app.agy.play(answer);
+
+      expect(await app.home.checkAccount(ACCOUNT_ID)).toBe(outcome);
+      expect(app.listed()).toEqual([A.id]);
+      expect(ranLogin(app.agy.log())).toBe(false);
+    },
+    15_000,
+  );
+
+  it("says the program is missing, and has nothing to check on a paused account", async () => {
+    const missing = await setUp({ models: [A], turns: [] }, { program: "missing" });
+    expect(await missing.home.checkAccount(ACCOUNT_ID)).toBe("missing");
+
+    const paused = await setUp({ models: [A], turns: [] }, { enabled: false });
+    expect(await paused.home.checkAccount(ACCOUNT_ID)).toBe("none");
+    expect(starts(paused.agy.log())).toEqual([]);
+  });
+
+  it("runs the offer check for its own account, and hands any other account to the model-list read", async () => {
+    const app = await setUp({ models: [A], turns: [] });
+    await app.home.checkOffers();
+    app.agy.play({ models: [A, B], turns: [] });
+    const read: string[] = [];
+    const modelListRead = async (accountId: string) => {
+      read.push(accountId);
+      return "checked" as const;
+    };
+
+    expect(await app.home.checkModels(ACCOUNT_ID, modelListRead)).toBe("checked");
+    expect(app.listed()).toEqual([A.id, B.id]);
+    expect(read).toEqual([]);
+
+    expect(await app.home.checkModels("a-claude-account", modelListRead)).toBe("checked");
+    expect(read).toEqual(["a-claude-account"]);
+    expect(starts(app.agy.log())).toHaveLength(2);
+  });
+});

@@ -1,5 +1,5 @@
 ---
-source: 7ac0487a7d1a3c77
+source: 6809b5a5ce70e3eb
 title: Abonnements et allocation
 description: Comment ajouter vos abonnements d’IA, voir ce qui reste de l’allocation de votre forfait, et ce que fait votre équipage quand elle est épuisée.
 ---
@@ -124,6 +124,8 @@ Quand un fournisseur propose un nouveau modèle à l’un de vos comptes, il app
 Infinitary vérifie les modèles de chaque compte au démarrage, environ toutes les quatre heures, peu après un changement de votre forfait, et quand vous ouvrez **Intelligence**.
 Une vérification n’envoie aucun prompt, elle ne consomme donc rien de votre allocation.
 Les connexions Amazon Bedrock et d’API personnalisée ne sont pas vérifiées ainsi.
+Pour vérifier un compte tout de suite, ouvrez son menu **⋯** et choisissez **Rechercher de nouveaux modèles**.
+Cela n’utilise pas l’allocation, et la ligne indique ensuite **Vérifié à l’instant** ou pourquoi la vérification n’a pas pu se faire.
 
 ## Quand une allocation est épuisée {#when-an-allowance-runs-out}
 

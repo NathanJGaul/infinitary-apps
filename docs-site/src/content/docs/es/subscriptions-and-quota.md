@@ -1,5 +1,5 @@
 ---
-source: 7ac0487a7d1a3c77
+source: 6809b5a5ce70e3eb
 title: Suscripciones y asignación
 description: Cómo agregar tus suscripciones de IA, leer cuánto queda de la asignación de tu plan y qué hace tu tripulación cuando se agota.
 ---
@@ -124,6 +124,8 @@ Cuando un proveedor empieza a ofrecer un modelo nuevo a una de tus cuentas, apar
 Infinitary revisa los modelos de cada cuenta al iniciarse, más o menos cada cuatro horas, poco después de que cambie tu plan y cuando abres **Inteligencia**.
 Una revisión no envía ningún prompt, así que no gasta nada de tu asignación.
 Las conexiones de Amazon Bedrock y de API personalizada no se revisan así.
+Para comprobar una cuenta al momento, abre su menú **⋯** y elige **Buscar modelos nuevos**.
+No usa asignación, y la fila dice después **Comprobado ahora mismo** o por qué no se pudo comprobar.
 
 ## Cuando se agota una asignación {#when-an-allowance-runs-out}
 

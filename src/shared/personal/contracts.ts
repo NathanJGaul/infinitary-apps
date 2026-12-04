@@ -1153,6 +1153,7 @@ export type PanelChangeSetting =
   | "kept-job-check"
   | "language"
   | "model-pins"
+  | "models-check"
   | "notifications"
   | "panel"
   | "panel-collapse"

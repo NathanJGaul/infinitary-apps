@@ -27,6 +27,7 @@ import { pluginHost } from "../plugins/host";
 import { panelCommandRefusal, runPanelCommand } from "../plugins/panelCommands";
 import { boardOnScreen } from "../plugins/reads/appExecutor";
 import { HOME_UPDATE_ROW } from "../settings/HomeUpdateRow";
+import { checkModels, offersModelCheck } from "../settings/modelChecks";
 import { startSecretsMove } from "../settings/secretsMove";
 import { signInsInSecrets } from "../settings/WebsiteSignInsSection";
 import { cardReadyForCommands, cardStage } from "./cardStage";
@@ -541,6 +542,17 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
   // The first mate's recheck: a card paused on a spent allowance says it checks.
   "allowance.recheck": () => {
     void window.infinitary.quota.refresh().catch(() => {});
+  },
+  // Every row that offers Check for new models checks, and Subscriptions
+  // opens on the first so each row's line is in view.
+  "models.check": () => {
+    openSettingsAt("subscriptions", "[data-account-row]");
+    void window.infinitary.accounts.list().then(
+      (accounts) => {
+        for (const account of accounts.filter(offersModelCheck)) void checkModels(account);
+      },
+      () => {},
+    );
   },
   // Settings → Devices with the first let-go computer chosen and focus on its
   // Update now: the person's own press updates that one computer with no wait.

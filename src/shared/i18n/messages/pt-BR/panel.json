@@ -40,6 +40,7 @@
   "panelChangeKeptJobCheck": "Verificar um trabalho mantido",
   "panelChangeLanguage": "Idioma",
   "panelChangeModelPins": "Qual modelo cada tipo de tarefa usa",
+  "panelChangeModelsCheck": "Verificar novos modelos",
   "panelChangeNoDelete": "Um painel nunca apaga nada seu. Nada foi alterado.",
   "panelChangeNotAsked": "Só o seu próprio clique ou tecla neste painel altera uma configuração. Nada foi alterado.",
   "panelChangeNotGranted": "Este painel não pode alterar {setting}. Nada foi alterado.",

@@ -459,6 +459,30 @@ describe("the first mate's Settings actions, driven through the whole core", () 
       expect(refused.text).toContain("does not support changing its update channel");
   });
 
+  // INF-8664's approved plan, part 3, and the review that made Check for new
+  // models a catalog line: the first mate checks one account when asked, and
+  // the check leaves one Activity line naming the account and how it ended.
+  it("checks one account for new models when asked, and leaves no line for a paused one", async () => {
+    const account = await core.services.vault.add("xai", "api_key", {
+      prompt: async () => "disposable-test-key",
+      notify: () => {},
+      openExternal: async () => {},
+    });
+    try {
+      await core.dispatch("inf:accounts:rename", [account.id, "Grok work"]);
+      const checked = await asked("models-check", { accountId: account.id });
+      expect(checked.reply.answer).toEqual({ outcome: "checked" });
+      expect(checked.lines).toEqual(["checked Grok work for new models: checked"]);
+
+      await core.dispatch("inf:accounts:set-enabled", [account.id, false]);
+      const paused = await asked("models-check", { accountId: account.id });
+      expect(paused.reply.answer).toEqual({ outcome: "none" });
+      expect(paused.lines).toEqual([]);
+    } finally {
+      await core.dispatch("inf:accounts:remove", [account.id]);
+    }
+  });
+
   it("answers an act that found nothing to do, leaving no Activity line", async () => {
     for (const [action, value] of [
       ["device-try-again", {}],

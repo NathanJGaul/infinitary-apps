@@ -1,5 +1,5 @@
 ---
-source: 7ac0487a7d1a3c77
+source: 6809b5a5ce70e3eb
 title: Assinaturas e franquia
 description: Como adicionar suas assinaturas de IA, ver quanto ainda resta da franquia do seu plano e o que sua tripulação faz quando ela acaba.
 ---
@@ -124,6 +124,8 @@ Quando um provedor começa a oferecer um modelo novo a uma das suas contas, ele 
 O Infinitary verifica os modelos de cada conta ao iniciar, mais ou menos a cada quatro horas, logo depois que o seu plano muda e quando você abre **Inteligência**.
 Uma verificação não envia nenhum prompt, então não gasta nada da sua franquia.
 Conexões do Amazon Bedrock e de API personalizada não são verificadas assim.
+Para verificar uma conta na hora, abra o menu **⋯** dela e escolha **Verificar novos modelos**.
+Isso não usa a franquia, e a linha mostra **Verificado agora mesmo** ou por que a verificação não pôde ser feita.
 
 ## Quando uma franquia acaba {#when-an-allowance-runs-out}
 

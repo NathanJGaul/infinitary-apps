@@ -160,6 +160,7 @@ export const PANEL_CHANGES = {
   "show-settings": ["crew-only", "A panel opens Settings through its own pointing"],
   "update-channel": true,
   "update-check": true,
+  "models-check": true,
   "inbox-link": true,
   "panel-retry": [
     "consent",

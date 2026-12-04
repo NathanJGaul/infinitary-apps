@@ -958,6 +958,8 @@
 "commandMessageScrollCardUpWords" = "page up, previous screen";
 "commandMessageTakeBack" = "Revert your last message";
 "commandMessageTakeBackWords" = "revert, undo, take back, unsend, retract, message";
+"commandModelsCheck" = "Check for new models";
+"commandModelsCheckWords" = "models, refresh, new, list, subscription, account";
 "commandMoveDown" = "Move down";
 "commandMoveDownWords" = "arrow, down, next";
 "commandMoveFirst" = "Move to the start";
@@ -2227,6 +2229,7 @@
 "panelChangeKeptJobCheck" = "Check a kept job";
 "panelChangeLanguage" = "Language";
 "panelChangeModelPins" = "Which model each kind of task uses";
+"panelChangeModelsCheck" = "Check for new models";
 "panelChangeNoDelete" = "A panel never deletes anything of yours. Nothing was changed.";
 "panelChangeNotAsked" = "Only your own click or key press in this panel changes a setting. Nothing was changed.";
 "panelChangeNotGranted" = "This panel may not change %1$@. Nothing was changed.";
@@ -4883,6 +4886,8 @@
 "settingsSubscriptionsFirstmateAccountTagTitle" = "Your first mate runs on this account";
 "settingsSubscriptionsHeading" = "AI subscriptions";
 "settingsSubscriptionsKindSubscription" = "subscription";
+"settingsSubscriptionsMenuCheckModels" = "Check for new models";
+"settingsSubscriptionsMenuCheckModelsDetail" = "Uses no allowance";
 "settingsSubscriptionsMenuDisconnect" = "Disconnect";
 "settingsSubscriptionsMenuKeepGoing" = "Keep going on credits";
 "settingsSubscriptionsMenuKeepGoingDetail" = "Only after every included allowance";
@@ -4899,6 +4904,14 @@
 "settingsSubscriptionsMenuUseResetDetail" = "Codex signs in and uses the one that expires first";
 "settingsSubscriptionsMenuUseResets" = "Use saved resets on their own";
 "settingsSubscriptionsMenuUseResetsDetail" = "Only when work waits and no account has room";
+"settingsSubscriptionsModelCheckBusy" = "Not checked: this account is busy. It checks again on its own later.";
+"settingsSubscriptionsModelCheckDone" = "Checked just now";
+"settingsSubscriptionsModelCheckFailed" = "The check failed. It tries again on its own later.";
+"settingsSubscriptionsModelCheckMissing" = "Not checked: %1$@ isn't installed on this computer.";
+"settingsSubscriptionsModelCheckNone" = "Nothing to check for this account.";
+"settingsSubscriptionsModelCheckRunning" = "Checking for new models…";
+"settingsSubscriptionsModelCheckSignedOut" = "Not checked: sign in again first.";
+"settingsSubscriptionsModelCheckTimedOut" = "The check took too long. It tries again on its own later.";
 "settingsSubscriptionsNoReader" = "Infinitary doesn't read the allowance for this provider.";
 "settingsSubscriptionsNoReaderKey" = "%1$@ set · Infinitary doesn't read the allowance for this provider.";
 "settingsSubscriptionsNotChosenYet" = "Not chosen yet";
@@ -5607,6 +5620,7 @@
 "viewHomeUpdateStarting" = "Starting the update on %1$@.";
 "viewHomeUpdateTryAgain" = "Try again";
 "viewHomeUpdateWaitingFor" = "Waiting for %1$@ to finish what is running.";
+"viewModelCheckUpdateThere" = "Update Infinitary on %1$@ before checking for new models here.";
 "viewPillNewer" = "%1$@ has a newer Infinitary. Update Infinitary on this computer to make changes.";
 "viewPillNewerHears" = "%1$@ has a newer Infinitary. Your first mate still hears your messages, and buttons come back once Infinitary on this computer is updated.";
 "viewPillOlderHears" = "%1$@ has an older Infinitary. Your first mate still hears your messages, and buttons come back once Infinitary there is updated.";

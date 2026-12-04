@@ -40,6 +40,7 @@
   "panelChangeKeptJobCheck": "Comprobar un trabajo conservado",
   "panelChangeLanguage": "Idioma",
   "panelChangeModelPins": "Qué modelo usa cada tipo de tarea",
+  "panelChangeModelsCheck": "Buscar modelos nuevos",
   "panelChangeNoDelete": "Un panel nunca borra nada tuyo. No se cambió nada.",
   "panelChangeNotAsked": "Solo tu propio clic o pulsación de tecla en este panel cambia un ajuste. No se cambió nada.",
   "panelChangeNotGranted": "Este panel no puede cambiar {setting}. No se cambió nada.",
