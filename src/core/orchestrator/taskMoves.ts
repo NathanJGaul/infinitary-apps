@@ -140,8 +140,7 @@ function bindingThere(
 ): string | undefined {
   const key = offeringKey(model);
   // A computer that lists what it serves names it in the pool chosen again
-  // past the failed opens (`passingOver`); an older one, the account there
-  // for its provider.
+  // past failed opens (`passingOver`); an older one, its provider's account.
   const account = pool.servedBy ? pool.modelAccounts?.get(key) : pool.accounts.get(model.provider);
   return account !== undefined && failed?.has(`${key}@${account}`) !== true ? account : undefined;
 }
@@ -462,13 +461,10 @@ export class TaskMoves {
             ? `moved by ${who} to the model named`
             : `moved by ${who} off ${from ?? "its provider"}`,
         );
-        // A task on a computer that runs work binds that computer's own
-        // account there when it reopens; no account of this Mac's is chosen,
-        // but the one rule's comparison there is recorded, as here.
+        // On another computer its own account binds when it reopens; the comparison is recorded.
         const machine = this.host.machineOf(taskId);
-        const local = machine === LOCAL_MACHINE_ID;
-        const pick = await this.pickAccount(taskId, choice, undefined, local ? null : machine);
-        const accountId = local ? pick?.accountId : undefined;
+        const pick = await this.pickAccount(taskId, choice, undefined, machine);
+        const accountId = machine === LOCAL_MACHINE_ID ? pick?.accountId : undefined;
         if (runtime && runtime.turn.busy) {
           runtime.turn.queueMove(ask);
           return;
@@ -748,11 +744,8 @@ export class TaskMoves {
       let found = look();
       while (found) {
         const { to } = found;
-        // There too the one rule's comparison is recorded, as here; the
-        // binding there stays the account that computer's pool names.
-        const pick = custom
-          ? undefined
-          : await this.pickAccount(taskId, to, failed, local ? null : machine);
+        // There too the comparison is recorded; the binding is the account its pool names.
+        const pick = custom ? undefined : await this.pickAccount(taskId, to, failed, machine);
         if (stale()) return "stale";
         // What Settings holds now, after the account was chosen: a level that
         // took the old model back keeps it, and a replacement that left its
@@ -982,7 +975,7 @@ export class TaskMoves {
     taskId: string,
     model: { provider: string; id: string },
     failed?: ReadonlySet<string>,
-    deviceId: string | null = null,
+    machine: string = LOCAL_MACHINE_ID,
   ): Promise<{ accountId?: string; record(): void; selected(): void }> {
     const accounts = this.options.accounts;
     const none = () => {};
@@ -992,18 +985,14 @@ export class TaskMoves {
     const passing = [...(failed ?? [])]
       .filter((pair) => pair.startsWith(prefix))
       .map((pair) => pair.slice(prefix.length));
-    if (accounts.pickForSpawn)
-      return accounts.pickForSpawn(
-        taskId,
-        model.provider,
-        { model: model.id, ...(passing.length > 0 ? { passing } : {}) },
-        deviceId,
-      );
+    const at = machine === LOCAL_MACHINE_ID ? null : machine;
+    const crew = { model: model.id, ...(passing.length > 0 ? { passing } : {}) };
+    if (accounts.pickForSpawn) return accounts.pickForSpawn(taskId, model.provider, crew, at);
     const accountId = await accounts.selectForSpawn(
       taskId,
       model.provider,
       { model: model.id },
-      deviceId,
+      at,
     );
     return { ...(accountId ? { accountId } : {}), record: none, selected: none };
   }
