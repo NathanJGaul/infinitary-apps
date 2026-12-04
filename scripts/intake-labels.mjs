@@ -14,6 +14,8 @@ export const WAITING = "waiting on author";
 export const ACCEPTED = "accepted";
 /** On an issue whose work a release holds, once its reporter was thanked; its mark closes the issue if still open. */
 export const RELEASED = "released";
+/** On an issue the maintainer's crew will not plan, whose change a pull request from anyone is welcome to make. */
+export const PR_WELCOME = "pr-welcome";
 
 /** The commit statuses main's branch rule requires of an outside pull request. */
 export const REQUIRED = Object.freeze([

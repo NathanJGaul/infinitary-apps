@@ -141,6 +141,14 @@ describe("the triage mark", () => {
         close: { state: "closed", state_reason: "completed" },
       },
     ],
+    // INF-8889's approved plan, part pr-welcome-method, label answer
+    // "pr-welcome": an issue the maintainer will not plan stays open,
+    // welcomes a pull request, and no longer reads as accepted work.
+    [
+      "pr-welcome",
+      issue([NEEDS_TRIAGE, ACCEPTED, WAITING, "idea"]),
+      { labels: ["idea", "pr-welcome"] },
+    ],
   ];
 
   it("covers every disposition on the list", () => {
@@ -210,6 +218,18 @@ describe("the triage mark", () => {
         core,
       }),
     ).toBe("not a pull request");
+    expect(api.writes()).toBe(0);
+  });
+
+  it("welcomes a pull request only on an issue", async () => {
+    const api = gitHub(pull());
+    expect(
+      await applyMark({
+        github: api.github,
+        context: commented(pull(), maintainer, mark("pr-welcome")),
+        core,
+      }),
+    ).toBe("not an issue");
     expect(api.writes()).toBe(0);
   });
 

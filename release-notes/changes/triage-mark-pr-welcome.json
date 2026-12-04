@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "triage-mark-pr-welcome",
+      "reason": "The project's own issue intake gains a pr-welcome disposition for issues the maintainer will not plan; nothing in the app changes."
+    }
+  ]
+}

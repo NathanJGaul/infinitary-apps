@@ -156,6 +156,7 @@ GitHub sorts each new outside issue and pull request with no model, and a mainta
   | `answered` | none | as completed |
   | `changes-requested` (pull requests only) | adds `waiting on author` | no |
   | `released` | adds `released` | as completed, if still open |
+  | `pr-welcome` (issues only) | adds `pr-welcome` and takes `accepted` off | no |
 
   Every disposition but the two that wait on the author takes `waiting on author` off too, and a pull request closes with no reason, which GitHub keeps for issues.
   The same mark from anyone else changes nothing, and a name off the list is no mark.
@@ -167,7 +168,7 @@ GitHub sorts each new outside issue and pull request with no model, and a mainta
 - **The pull request limit.**
   The project's interaction limits allow each account without write access at most 3 open pull requests, drafts not counted; GitHub offers this setting in Settings, Moderation options, Interaction limits, and no API to read it.
 
-The labels are `needs triage`, `waiting on author`, `accepted`, `idea` and `question`, beside GitHub's defaults and the project's own.
+The labels are `needs triage`, `waiting on author`, `accepted`, `released`, `pr-welcome`, `idea` and `question`, beside GitHub's defaults and the project's own.
 Like the agreement check, the triage mark and the timer check out only their own scripts from the default branch, never a pull request's code, read words only as data, use no secret beyond their token, hold only issue and pull request writes and run on GitHub's hosted Ubuntu; neither uses `pull_request_target` (`tests/outside-intake.test.ts`).
 
 ### The contributor agreement check

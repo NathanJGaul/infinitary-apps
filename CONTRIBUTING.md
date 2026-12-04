@@ -39,6 +39,7 @@ The answer says what happens next, with a label:
 
 - `accepted`: the project takes it on. A problem is reproduced before it is fixed, so it is accepted only once the maintainers' crew has made it happen on the version named in the answer; until then its first answer says it was read and keeps `needs triage`. An idea that rests on a number, such as lower cost or fewer tokens, is measured first: its first answer asks you what you measured and on what, unless you already said, and it is accepted only once the maintainers' crew has reproduced that measurement on the project's own records and the maintainers chose to build on it. If the maintainers later stop the work without shipping it, a new answer says so and closes the issue as declined.
 - `released`: the release named in the answer holds the work, and the answer thanks you and closes the issue if it is still open.
+- `pr-welcome`: the maintainers will not plan the issue themselves, but a pull request for it is welcome; the issue stays open.
 - `waiting on author`: the answer asks you for something, such as more detail, the steps for a problem that did not happen when the maintainers' crew tried it, or a change. Your reply, or a new version of your pull request, puts it back in line.
 - `duplicate`, declined or answered: the issue or pull request is closed, and the answer says why.
 

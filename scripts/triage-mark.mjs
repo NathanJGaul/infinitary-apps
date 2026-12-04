@@ -20,15 +20,23 @@
  * and reads the comment only as data.
  */
 
-import { ACCEPTED, NEEDS_TRIAGE, RELEASED, removeLabel, WAITING } from "./intake-labels.mjs";
+import {
+  ACCEPTED,
+  NEEDS_TRIAGE,
+  PR_WELCOME,
+  RELEASED,
+  removeLabel,
+  WAITING,
+} from "./intake-labels.mjs";
 
 const MARK = /<!-- infinitary-triage v1 disposition=([a-z-]+)(?: [^>]*)?-->/;
 const WRITERS = new Set(["admin", "write"]);
 
 /**
- * What each disposition does: labels to add, and whether and why it closes.
- * Every one takes "needs triage" off, and every one that does not wait on
- * the author takes "waiting on author" off too.
+ * What each disposition does: labels to add, labels to take off beside the
+ * two below, and whether and why it closes. Every one takes "needs triage"
+ * off, and every one that does not wait on the author takes "waiting on
+ * author" off too.
  */
 export const DISPOSITIONS = Object.freeze({
   duplicate: { add: ["duplicate"], close: "not_planned" },
@@ -36,10 +44,13 @@ export const DISPOSITIONS = Object.freeze({
   accepted: { add: [ACCEPTED] },
   declined: { add: [], close: "not_planned" },
   answered: { add: [], close: "completed" },
-  "changes-requested": { add: [WAITING], pullOnly: true },
+  "changes-requested": { add: [WAITING], only: "pull" },
   // The intake round thanks an accepted issue's reporter at its work's first
   // release and closes it then, unless a change already closed it.
   released: { add: [RELEASED], close: "completed" },
+  // The maintainer chose not to plan the issue but welcomes a pull request
+  // for it, so it stays open and no longer reads as work the project took on.
+  "pr-welcome": { add: [PR_WELCOME], remove: [ACCEPTED], only: "issue" },
 });
 
 /** The disposition a comment's mark names, or null for none or one not on the list. */
@@ -84,11 +95,19 @@ export async function applyMark({ github, context, core }) {
   const disposition = readMark(comment.body);
   if (disposition && (await canWrite({ github, owner, repo, login: comment.user?.login }))) {
     const rule = DISPOSITIONS[disposition];
-    if (rule.pullOnly && !isPull) {
+    if (rule.only === "pull" && !isPull) {
       core.info(`"${disposition}" applies only to a pull request.`);
       return "not a pull request";
     }
-    await remove([NEEDS_TRIAGE, ...(rule.add.includes(WAITING) ? [] : [WAITING])]);
+    if (rule.only === "issue" && isPull) {
+      core.info(`"${disposition}" applies only to an issue.`);
+      return "not an issue";
+    }
+    await remove([
+      NEEDS_TRIAGE,
+      ...(rule.add.includes(WAITING) ? [] : [WAITING]),
+      ...(rule.remove ?? []),
+    ]);
     await add(rule.add);
     if (rule.close && issue.state === "open")
       await github.rest.issues.update({
