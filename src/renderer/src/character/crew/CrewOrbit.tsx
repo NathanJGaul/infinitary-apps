@@ -405,13 +405,19 @@ export function CrewOrbit({
     const center = next ?? frame.rest;
     paintedCenter.current = center;
     if (viewRef.current) viewRef.current.scale = center.scale;
+    const parent = wrap.parentElement;
     if (next) {
       writeStyle(wrap, "--crew-camera-scale", String(next.scale));
       writeStyle(wrap, "--crew-camera-x", `${next.x - innerWidth / 2}px`);
-      writeStyle(wrap, "--crew-camera-y", `${next.y - frame.rest.y}px`);
+      if (parent) {
+        writeStyle(parent, "--stage-lift-duration", "0s");
+        writeStyle(parent, "--crew-camera-top", `${next.y}px`);
+      }
     } else if (wrap.style.getPropertyValue("--crew-camera-scale")) {
-      for (const suffix of ["scale", "x", "y"])
-        wrap.style.removeProperty(`--crew-camera-${suffix}`);
+      wrap.style.removeProperty("--crew-camera-scale");
+      wrap.style.removeProperty("--crew-camera-x");
+      parent?.style.removeProperty("--crew-camera-top");
+      parent?.style.removeProperty("--stage-lift-duration");
     }
   }, []);
   const chooseCamera = useCallback(
@@ -1094,16 +1100,21 @@ export function CrewOrbit({
       });
       if (wrapNow) {
         const parent = wrapNow.parentElement?.getBoundingClientRect();
-        const y = parent ? parent.top + parent.height / 2 : viewportHeight / 2;
+        const intent = cameraIntent.current;
         const halfHeight = Math.max(extent / 2, frame.scene?.halfHeight ?? 0);
         const roomHeight = Math.max(0, viewportHeight - CREW_FIT.reservePx);
+        // The moved room keeps its vertical origin; only the viewport changes its height.
+        const top = intent
+          ? intent.room.top
+          : (parent ? parent.top + parent.height / 2 : viewportHeight / 2) - roomHeight / 2;
+        const y = top + roomHeight / 2;
         const next: CameraFrame = {
           rest: { x: viewportWidth / 2 + offset, y, scale: fit },
           room: {
             left: glide.rails.left,
             right: viewportWidth - glide.rails.right,
-            top: y - roomHeight / 2,
-            bottom: y + roomHeight / 2,
+            top,
+            bottom: top + roomHeight,
           },
           scene: {
             left: -Math.max(150, glide.reach.left),
@@ -1115,8 +1126,7 @@ export function CrewOrbit({
         const previous = cameraFrame.current;
         cameraFrame.current = next;
         const current = camera.current;
-        const intent = cameraIntent.current;
-        // A temporary room bound, including a card's rail fold, must not replace the user's view.
+        // Rebounding during a resize or panel glide must not discard the chosen scene point.
         if (intent && previous && !sameRoom(previous.room, next.room)) {
           applyCamera(keepCameraPoint(next, intent.camera, intent.room));
         } else if (current) applyCamera(current);
@@ -1433,7 +1443,7 @@ export function CrewOrbit({
           "--crew-reach-right": "0px",
           "--crew-rest-scale": frameSceneScaleCss(sceneHeightFitCss(undefined, extent)),
           "--crew-fit-scale": "var(--crew-camera-scale, var(--crew-rest-scale))",
-          translate: `var(--crew-camera-x, ${FRAME_SCENE_OFFSET_CSS}) var(--crew-camera-y, 0px)`,
+          translate: `var(--crew-camera-x, ${FRAME_SCENE_OFFSET_CSS})`,
         } as React.CSSProperties
       }
     >
