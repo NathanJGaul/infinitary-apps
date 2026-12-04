@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { type ElectronApplication, expect, type Locator, type Page } from "@playwright/test";
 import { atRest } from "./layout";
+import { readInMain } from "./mainProcess";
 import { SHOWN_ENTRY } from "./stack";
 import { pressKey, typeInto } from "./windowKeys";
 
@@ -265,14 +266,18 @@ export async function pasteOnView(view: Locator, text: string): Promise<void> {
  * built-in engine would give it.
  */
 export function windowCount(app: ElectronApplication): Promise<number> {
-  return app.evaluate(({ BrowserWindow }) => {
-    const engines = (globalThis as Record<symbol, Set<{ pages: () => unknown[] }> | undefined>)[
-      Symbol.for("infinitary.taskBrowser.chromeEngines")
-    ];
-    let chromePages = 0;
-    for (const engine of engines ?? []) chromePages += engine.pages().length;
-    return BrowserWindow.getAllWindows().length + chromePages;
-  });
+  // It only reads, so `readInMain` may ask again when a busy main process loses
+  // its answer to a garbage collection.
+  return readInMain(() =>
+    app.evaluate(({ BrowserWindow }) => {
+      const engines = (globalThis as Record<symbol, Set<{ pages: () => unknown[] }> | undefined>)[
+        Symbol.for("infinitary.taskBrowser.chromeEngines")
+      ];
+      let chromePages = 0;
+      for (const engine of engines ?? []) chromePages += engine.pages().length;
+      return BrowserWindow.getAllWindows().length + chromePages;
+    }),
+  );
 }
 
 /**

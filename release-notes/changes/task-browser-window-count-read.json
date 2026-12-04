@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "task-browser-window-count-read",
+      "reason": "The task browser journeys' window count asks the app again when its answer is lost to a garbage collection, as the other read-only journey helpers do; only the tests change."
+    }
+  ]
+}
