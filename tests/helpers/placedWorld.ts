@@ -570,7 +570,7 @@ export async function world(
         let host: SessionHost | undefined;
         const jobs = options.jobs
           ? new JobManager({
-              rows: tasks.jobRows,
+              rows: tasks.jobRowStore,
               onChange: () => host?.jobsChanged(),
               onExit: (exit) => host?.jobExit(exit),
               belowUi: false,

@@ -23,6 +23,11 @@ import { keepsThere } from "../routing/computerPool";
 import type { PiModelRef } from "../routing/routingEngine";
 import { crewRunbookText } from "../runbooks/runbooks";
 import { summaryCompaction } from "../session/compaction";
+import {
+  type ConversationFacts,
+  conversationWorking,
+  keepsClient,
+} from "../session/conversationRules";
 import { OpenReads } from "../session/openReads";
 import {
   LOCAL_MACHINE_ID,
@@ -962,7 +967,6 @@ export class CrewSessions {
       turnStartedAt: this.core.now(),
       quietLevel: 0,
       wallClockEscalated: false,
-      clientTasks: new Map(),
       openCalls: new Map(),
       unreadSteers: [],
       queuedSteers: [],
@@ -1455,7 +1459,7 @@ export class CrewSessions {
         undeliveredRows,
       );
     }
-    this.releaseSession(task);
+    this.releaseSession(task, true);
     this.core.tasks.delete(task.id);
     this.core.settling.locks.turnEnded(task.id);
     this.core.options.personal?.endLiveTask(task.id);
@@ -1506,7 +1510,7 @@ export class CrewSessions {
     runtime.turn.request("settle");
     return (async () => {
       await runtime.session?.abort().catch(() => {});
-      this.releaseSession(runtime);
+      this.releaseSession(runtime, true);
       this.core.tasks.delete(taskId);
     })();
   }
@@ -1520,15 +1524,15 @@ export class CrewSessions {
    * Only usage: the task is closing, and its state, feed and cards are not
    * the settling turn's to change. A turn that already settled was recorded
    * by the task's own subscriber and emits nothing more, so nothing is
-   * counted twice.
+   * counted twice. `ended` says the task itself stops or closes here.
    */
-  releaseSession(runtime: TaskRuntime): void {
+  releaseSession(runtime: TaskRuntime, ended = false): void {
     this.core.turns.turnOver(runtime.id);
-    this.disposeSession(runtime);
+    this.disposeSession(runtime, ended);
   }
 
   /** The session goes; a turn it is still settling is owed to the usage ledger (`releaseSession`). */
-  private disposeSession(runtime: TaskRuntime): void {
+  private disposeSession(runtime: TaskRuntime, ended = false): void {
     const session = runtime.session;
     // A copy replaced by an update waits for every client to be gone, so
     // each conversation is written down before the new copy reads it.
@@ -1550,6 +1554,13 @@ export class CrewSessions {
     }
     const following = runtime.unsubscribe?.();
     runtime.unsubscribe = undefined;
+    // Its follower is gone, so the client's own end is never heard here: as
+    // that end does (`CrewToolHooks.clientEnded`), a task that goes on is
+    // told its client's background tasks ended, and one that stops or
+    // closes has nobody waiting, so their rows go (`JobEnds`). A quit marked
+    // them first (`CrewSupervisor.disposeAll`).
+    if (ended || runtime.turn.closing) this.core.jobEnds.clientClosed(runtime.id);
+    else this.core.jobEnds.clientEnded(runtime.id);
     if (following) {
       const released = following.finally(() => this.releasing.delete(released));
       this.releasing.add(released);
@@ -1566,12 +1577,17 @@ export class CrewSessions {
     const runtime = this.core.tasks.get(taskId);
     if (this.core.moves.isMoving(taskId)) return true;
     if (!runtime) return false;
-    return (
-      runtime.turn.busy ||
-      !runtime.session ||
-      runtime.session.isStreaming() ||
-      runtime.clientTasks.size > 0
-    );
+    return conversationWorking(this.facts(runtime));
+  }
+
+  /** What the home knows of a crewmate's conversation now; a runtime with no session is still opening one. */
+  private facts(runtime: TaskRuntime): ConversationFacts {
+    return {
+      opening: !runtime.session,
+      turn: runtime.turn.busy,
+      streaming: runtime.session?.isStreaming() === true,
+      clientTasks: this.core.jobEnds.clientTasks(runtime.id).size,
+    };
   }
 
   /**
@@ -1612,10 +1628,16 @@ export class CrewSessions {
     if (!session || runtime.clientLetGo || runtime.backend !== "claude") return false;
     if (now - Math.max(runtime.lastEventAt, runtime.turnEndedAt ?? 0) < IDLE_CLIENT_MS)
       return false;
-    if (this.conversationBusy(runtime.id) || (runtime.clientJobs ?? 0) > 0) return false;
+    if (this.core.moves.isMoving(runtime.id)) return false;
     const options = this.core.options;
-    if (options.hasRunningJobs?.(runtime.id) === true) return false;
-    return options.inbox.deliverable(runtime.id, INBOX_ATTEMPT_MAX).length === 0;
+    return !keepsClient(
+      {
+        ...this.facts(runtime),
+        jobs: (runtime.clientJobs ?? 0) + (options.hasRunningJobs?.(runtime.id) === true ? 1 : 0),
+        waiting: options.inbox.deliverable(runtime.id, INBOX_ATTEMPT_MAX).length,
+      },
+      true,
+    );
   }
 
   /** A live crewmate holds its conversation's files. */

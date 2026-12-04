@@ -8,8 +8,10 @@ import { plantProgram, writeLoginShellStub } from "../loginShellStub";
 import { renderWake } from "../orchestrator/wakes";
 import { initOverflowDir } from "../overflow";
 import { windowsBash } from "../pi/windowsBash";
+import { JobEnds } from "../session/conversationRules";
 import { openInMemoryDatabase } from "../storage/db";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "../storage/inboxStore";
+import { JobStore } from "../storage/jobStore";
 import { type JobExit, JobManager, jobExitWake, NO_GIT_BASH } from "./jobManager";
 
 // A command JobManager runs below the UI carries the real utility clamp and
@@ -255,7 +257,8 @@ describe("JobManager (R2: the exit is the wake)", () => {
     expect(exits[0]).toMatchObject({ ownerId: "t1", exitCode: 0 });
     expect(exits[0]?.tail).toContain("finished");
     expect(jobs.hasRunningJobs("t1")).toBe(false);
-    expect(db.prepare("SELECT COUNT(*) as n FROM jobs").get()).toEqual({ n: 0 });
+    // The exit keeps its row until its hearer lets it go (`JobEnds.exited`).
+    expect(db.prepare("SELECT exit FROM jobs").all()).toHaveLength(1);
   });
 
   // INF-531: on a loaded Mac a task command's answer came back after Pi's
@@ -379,19 +382,36 @@ describe("JobManager (R2: the exit is the wake)", () => {
     expect(exits[0]).toMatchObject({ ownerId: "t1", exitCode: 0, durationMs: 90_000 });
   });
 
-  it("reports jobs a quit interrupted, once, from the durable rows", async () => {
+  it("tells a job the last run left running, once, from the durable rows", async () => {
     const { db } = manager();
     db.prepare("INSERT INTO jobs (id, owner_id, command, started_at) VALUES (?, ?, ?, ?)").run(
       "j1",
       "t9",
       "make build",
-      Date.now(),
+      1_000,
     );
-    const fresh = new JobManager({ db, onExit: vi.fn() });
-    expect(fresh.reportInterrupted()).toEqual([
-      { ownerId: "t9", command: "make build", stoppedByQuit: false },
+    const told: JobExit[] = [];
+    const ends = new JobEnds({
+      store: new JobStore(db),
+      tell: (end) => {
+        told.push(end);
+        return "kept";
+      },
+      now: () => 5_000,
+    });
+    ends.recover();
+    ends.recover();
+    expect(told).toEqual([
+      {
+        jobId: "j1",
+        ownerId: "t9",
+        command: "make build",
+        exitCode: null,
+        durationMs: 0,
+        tail: "",
+        interrupted: "crash",
+      },
     ]);
-    expect(fresh.reportInterrupted()).toEqual([]);
   });
 
   // INF-377 F1: a command that finishes within the cap never became a job,
@@ -399,13 +419,15 @@ describe("JobManager (R2: the exit is the wake)", () => {
   // used to read its task's jobs file and delete or rewrite it.
   it("keeps a row only for a command that became a job", async () => {
     const calls: string[] = [];
+    const exits: JobExit[] = [];
     const jobs = new JobManager({
       rows: {
-        add: (job) => calls.push(`add ${job.command}`),
-        remove: (id) => calls.push(`remove ${id}`),
-        markStoppedByQuit: (id) => calls.push(`mark ${id}`),
+        rows: () => [],
+        keep: (job) => void calls.push(`keep ${job.command}`),
+        forget: (id) => void calls.push(`forget ${id}`),
+        markStopped: (id) => void calls.push(`mark ${id}`),
       },
-      onExit: () => {},
+      onExit: (exit) => void exits.push(exit),
     });
     expect(await jobs.run({ ownerId: "t1", command: "echo quick", cwd: "/tmp" })).toMatchObject({
       kind: "done",
@@ -419,7 +441,9 @@ describe("JobManager (R2: the exit is the wake)", () => {
       background: true,
     });
     if (outcome.kind !== "job") throw new Error("expected a job");
-    await expect.poll(() => calls).toEqual(["add true", `remove ${outcome.jobId}`]);
+    // The exit keeps its row for its hearer to let go (`JobEnds.exited`).
+    await expect.poll(() => exits).toHaveLength(1);
+    expect(calls).toEqual(["keep true"]);
   });
 
   it("caps captured output at the tail", async () => {

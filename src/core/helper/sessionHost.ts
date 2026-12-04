@@ -29,7 +29,11 @@ import {
 import { WORK_RELEASE_ORDER, WORK_SAVE_ORDER } from "@shared/workUpdate";
 import type { CrewmateBrowser } from "../browser/taskBrowsers";
 import { contractChange, listsChange } from "../connection/contractChanges";
-import { HomeLinkStoppedError, WorkRequestAbortedError } from "../devices/homeLink";
+import {
+  HomeLinkStoppedError,
+  HomeRefusalError,
+  WorkRequestAbortedError,
+} from "../devices/homeLink";
 import type { TaskFiles } from "../files/taskFiles";
 import { hostEnv } from "../hostEnv";
 import {
@@ -44,7 +48,6 @@ import {
 } from "../integrations";
 import type { JobExit } from "../jobs/jobManager";
 import {
-  CREWMATE_RETRIES,
   crewmateContractStamp,
   crewmateResume,
   crewmateResumeToken,
@@ -55,11 +58,19 @@ import type { SecretsCatalog, SecretsCommand } from "../secrets/requests";
 import { type SelfSourceReader, sourceContext } from "../selfSource/resolve";
 import { serveAnswerFiles } from "../session/answerFiles";
 import { SESSION_COMPACTION } from "../session/compaction";
+import {
+  type ConversationFacts,
+  CREWMATE_RETRIES,
+  conversationBusy,
+  conversationWorking,
+  JobEnds,
+  keepsClient,
+  type Told,
+} from "../session/conversationRules";
 import { followCompletions } from "../session/followCompletions";
 import { OpenReads } from "../session/openReads";
 import type { PersonalVersion } from "../session/personalSet";
 import {
-  type ClientBackgroundTask,
   LOCAL_MACHINE_ID,
   type ModelSession,
   type SessionBackend,
@@ -78,7 +89,7 @@ import { changeRecoveryCheck, sameNames } from "../session/workRecovery";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
 import { type CommitName, withCommitName } from "../workspace/commitName";
 import { keepOrdered, type PersonalCopy } from "./personalCopy";
-import type { PlacedJob, PlacedTaskState, PlacedTasks } from "./placedTasks";
+import type { PlacedTaskState, PlacedTasks } from "./placedTasks";
 import { SecretUsesThere } from "./secretUses";
 import {
   filesCommand,
@@ -294,13 +305,6 @@ type Held = {
   jobs: number | undefined;
   /** The job that count last named, so a change of its longest-running job is sent too. */
   jobId: string | undefined;
-  /**
-   * The background tasks the open conversation's own client runs now (a
-   * Claude conversation's), each by its row in the task's job rows, so an
-   * end of the client that takes them with it is told: now, or at the next
-   * start when it is this computer's stop.
-   */
-  clientTasks: Map<string, PlacedJob>;
   /** The app's own reads the open conversation has open, which the home's quiet check may answer (INF-2603). */
   readonly openReads: OpenReads;
   /**
@@ -382,14 +386,22 @@ export class SessionHost {
   /** What a working copy's order asks of this host (`workingCopyOrder`). */
   private readonly copyHost: WorkingCopyHost<Held>;
   private writeTimer: NodeJS.Immediate | undefined;
+  /** Every job's end this computer's tasks wait on, and each open Claude client's background tasks. */
+  private readonly jobEnds: JobEnds;
 
   constructor(private readonly options: SessionHostOptions) {
     this.now = options.now ?? Date.now;
     this.log = options.log ?? ((line) => console.warn(`[session-host] ${line}`));
+    this.jobEnds = new JobEnds({
+      store: options.tasks.jobRowStore,
+      tell: (end) => this.tellJobEnd(end),
+      now: () => this.now(),
+      log: (line) => this.log(line),
+    });
     this.updates = new UpdateSaves({
       held: this.held,
       stopped: () => this.stopped,
-      busy: (held) => this.busy(held),
+      busy: (held) => conversationBusy(this.facts(held)),
       writeOut: (held) => this.writeOut(held),
       flushed: (held) => this.flushed(held),
       log: (line) => this.log(line),
@@ -400,7 +412,7 @@ export class SessionHost {
       tasks: options.tasks,
       hold: (task) => this.hold(task),
       remember: (held, orderId, answer) => this.remember(held, orderId, answer),
-      busy: (held) => this.busy(held),
+      busy: (held) => conversationBusy(this.facts(held)),
       releaseConversation: (held) => this.releaseConversation(held),
     };
     // A turn left running by a quit, or a crash, ended then: say so first.
@@ -416,10 +428,10 @@ export class SessionHost {
         this.writeOut(held);
       }
       this.interruptContinuation(held);
-      // No conversation is open yet, so no job of this run is: each row is
-      // a job the last run's end cut off, or an exit the home had not answered.
-      for (const job of options.tasks.jobs(task)) this.tellJobEnd(held, job);
     }
+    // No conversation is open yet, so no job of this run is: each row is a
+    // job the last run's end cut off, or an end the home had not answered.
+    this.jobEnds.recover();
   }
 
   /** Answers one order the home asked (src/shared/work.ts), or throws why not. */
@@ -470,113 +482,43 @@ export class SessionHost {
   }
 
   /**
-   * The background tasks the conversation's own client runs now (a Claude
-   * conversation's), as its client lists them: each new one gets a row,
-   * and one the client no longer lists loses its row, since the client
-   * tells its own model how it ended. A row the last run left is told at
-   * this start and never touched here.
-   */
-  private keepClientTasks(held: Held, tasks: readonly ClientBackgroundTask[]): void {
-    const live = new Set(tasks.map((task) => task.id));
-    for (const id of held.clientTasks.keys()) {
-      if (live.has(id)) continue;
-      held.clientTasks.delete(id);
-      this.options.tasks.forgetJob(held.task, id);
-    }
-    if (held.state.closed) return;
-    for (const task of tasks) {
-      if (held.clientTasks.has(task.id)) continue;
-      const row: PlacedJob = { id: task.id, command: task.description, startedAt: this.now() };
-      held.clientTasks.set(task.id, row);
-      this.options.tasks.keepJob(held.task, row);
-    }
-  }
-
-  /**
-   * The conversation's client ended while this computer runs on - the home
-   * let go of it (its quit does), a moved contract reopened it, or it
-   * stopped by itself - and each background task it still listed ended with
-   * it (INF-405). Its row keeps that end until the home answers, and the
-   * home is told now, once, so its crewmate never waits on the task.
-   */
-  private clientEnded(held: Held): void {
-    for (const row of held.clientTasks.values()) {
-      const job: PlacedJob = {
-        ...row,
-        exit: {
-          exitCode: null,
-          durationMs: Math.max(0, this.now() - row.startedAt),
-          tail: "",
-          interrupted: "client",
-        },
-      };
-      this.options.tasks.keepJob(held.task, job);
-      this.tellJobEnd(held, job);
-    }
-    held.clientTasks.clear();
-  }
-
-  /**
    * A background job a crewmate's shell started here ended: its home hears
-   * it as a wake. Its row keeps the exit until the home answers, so a stop
-   * before then tells it at the next start.
+   * it as a wake (`JobEnds`).
    */
   jobExit(exit: JobExit): void {
-    const held = this.held.get(exit.ownerId);
-    if (!held || held.state.closed) return;
-    const job: PlacedJob = {
-      id: exit.jobId,
-      command: exit.command,
-      startedAt: this.now() - exit.durationMs,
-      exit: { exitCode: exit.exitCode, durationMs: exit.durationMs, tail: exit.tail },
-    };
-    this.options.tasks.keepJob(held.task, job);
-    this.tellJobEnd(held, job);
+    this.jobEnds.exited(exit);
   }
 
   /**
-   * Tells the home a job's end, the one its crewmate waits for, once: its
-   * exit, or - for a job the last run here left running - that it never
-   * exited, because that run's stop killed it or the run ended without one,
-   * or because the Claude client it ran in ended first. It goes under the
-   * job's own call id, and its row goes only once the home answers, so a
-   * stop before then asks again at the next start and the home answers that
-   * from what it kept. A home known to be older hears a client's end
-   * without why (`CLIENT_JOB_ENDS_SINCE`), as an exit by signal.
+   * Tells the home a job's end, the one its crewmate waits for, under the
+   * job's own call id, which the home keeps once (`JobEnds`). A closed or
+   * removed conversation has nobody waiting. A home known to be older hears
+   * a client's end without why (`CLIENT_JOB_ENDS_SINCE`), as an exit by
+   * signal.
    */
-  private tellJobEnd(held: Held, job: PlacedJob): void {
-    const forget = () => {
-      if (!held.removed) this.options.tasks.forgetJob(held.task, job.id);
-    };
-    // A closed conversation has nobody waiting.
-    if (held.state.closed) {
-      forget();
-      return;
-    }
+  private tellJobEnd(end: JobExit): Told | Promise<Told> {
+    const held = this.held.get(end.ownerId);
+    if (!held || held.removed || held.state.closed) return "refused";
     const home = this.options.homeVersion?.() ?? null;
-    const { interrupted, ...exit } = job.exit ?? {
-      exitCode: null,
-      durationMs: Math.max(0, (job.stoppedAt ?? job.startedAt) - job.startedAt),
-      tail: "",
-      interrupted: job.stoppedAt === undefined ? ("crash" as const) : ("quit" as const),
-    };
+    const { interrupted, ownerId: _owner, ...exit } = end;
     const older = interrupted === "client" && home !== null && !hearsClientJobEnds(home);
     // A job's end is its own request: it carries no tool's cancellation,
     // so a tool that started the job cannot withdraw the end.
-    void this.call(held, "inf:work:job-exit", {
-      callId: `job:${job.id}`,
-      exit: {
-        jobId: job.id,
-        command: job.command,
-        ...exit,
-        ...(interrupted && !older ? { interrupted } : {}),
+    return this.call(held, "inf:work:job-exit", {
+      callId: `job:${end.jobId}`,
+      exit: { ...exit, ...(interrupted && !older ? { interrupted } : {}) },
+    }).then(
+      (): Told => "kept",
+      (error: unknown): Told => {
+        // Only the home's own refusal lets the row go. Anything else is
+        // unanswered - this computer stops, or the request's deadline
+        // withdrew it (`withDeadline` rewraps both) - and its row stays for
+        // the next start.
+        if (this.stopped || !(error instanceof HomeRefusalError)) return "later";
+        this.log(`a job's end was refused: ${messageOf(error)}`);
+        return "refused";
       },
-    }).then(forget, (error: unknown) => {
-      // Stopping first: its row stays for the next start.
-      if (this.stopped) return;
-      this.log(`a job's end was refused: ${messageOf(error)}`);
-      forget();
-    });
+    );
   }
 
   /**
@@ -612,9 +554,7 @@ export class SessionHost {
       held.unsubscribe = null;
       // The client's background tasks end with it: their rows say this stop
       // killed them, for the next start to tell.
-      for (const id of held.clientTasks.keys())
-        this.options.tasks.jobRows.markStoppedByQuit(id, held.task, this.now());
-      held.clientTasks.clear();
+      this.jobEnds.clientStopping(held.task);
       if (held.session) sessions.push(held.session);
       held.session = null;
       this.writeOut(held);
@@ -733,7 +673,7 @@ export class SessionHost {
         if (!held.session) return { ok: true, letGo: true };
         // A conversation in a turn, or carrying on by itself, keeps its client;
         // the idle form also keeps one whose client runs background work.
-        if (detach.idle ? this.working(held) : this.busy(held)) {
+        if (keepsClient(this.facts(held), detach.idle === true)) {
           answer = { ok: true, letGo: false };
           break;
         }
@@ -867,11 +807,14 @@ export class SessionHost {
       // and a new one opens, and one still in a turn opens nothing yet, so
       // the home asks again (`fresh-open.md`).
       if (spec.fresh && !reattach) {
-        if (this.busy(held))
+        if (conversationBusy(this.facts(held)))
           throw new Error(
             "This task's conversation is still in a turn here, so its new one opens once that ends.",
           );
-      } else if (this.busy(held) || !this.contractMoved(held, spec, sourceFacts, !reattach)) {
+      } else if (
+        conversationBusy(this.facts(held)) ||
+        !this.contractMoved(held, spec, sourceFacts, !reattach)
+      ) {
         this.recordJobs(held, true);
         return this.stateOf(held);
       }
@@ -1032,7 +975,10 @@ export class SessionHost {
             // Work was admitted on this home's major, which includes folds:
             // its crewmate's directions go again.
             if (event.type === "context_compacted") {
-              this.record(held, { type: "context_compacted" });
+              this.record(held, {
+                type: "context_compacted",
+                ...(event.turn ? { turn: event.turn } : {}),
+              });
               return;
             }
             // A cut-off is a fact about the account that served the turn: this
@@ -1049,8 +995,8 @@ export class SessionHost {
               // The home hears the count, as before; the tasks stay here.
               this.record(held, { type: "background_work_changed", count: event.count });
               // A client that ended (`count` unknown) took what it ran with it.
-              if (event.count === undefined) this.clientEnded(held);
-              else this.keepClientTasks(held, event.tasks ?? []);
+              if (event.count === undefined) this.jobEnds.clientEnded(held.task);
+              else if (!held.state.closed) this.jobEnds.clientNamed(held.task, event.tasks);
               return;
             }
             this.record(held, event);
@@ -1145,7 +1091,7 @@ export class SessionHost {
     // Files from outside in its hand-over folder go first, whatever its conversation is doing.
     for (const file of asked.files ?? [])
       await rm(join(folders.temp, HANDOVER_IN_DIR_NAME, file), { force: true });
-    if (this.working(held)) return { status: "waiting", files: [] };
+    if (conversationWorking(this.facts(held))) return { status: "waiting", files: [] };
     const rule = dueRule(asked.kinds);
     const token = held.session ? crewmateResumeToken(held.session.resume()) : undefined;
     const claude = this.options.claudeConfigDirs?.();
@@ -1161,7 +1107,7 @@ export class SessionHost {
     }
     if (due.length === 0) return { status: "unchanged", files: [] };
     // A turn may have started while the files were read.
-    if (this.working(held)) return { status: "waiting", files: [] };
+    if (conversationWorking(this.facts(held))) return { status: "waiting", files: [] };
     const session = held.session;
     const reopen =
       session && held.spec
@@ -1204,24 +1150,21 @@ export class SessionHost {
   }
 
   /**
-   * Whether the conversation is working, as its live session says
-   * (INF-2332): the session follows Claude's or Pi's own start and stop
-   * signals, so it answers for a prompt's turn and for a turn the crewmate
-   * carries on by itself alike. A prompt's turn this computer started counts
-   * from its start until its end is written (`running`), which covers the
-   * moment between the session settling and that end; an opening counts,
-   * since what it opens is not known yet. No other note decides it.
+   * What this computer knows of the conversation now, for the rules both
+   * sides share (`conversationBusy`). Its live session follows Claude's or
+   * Pi's own start and stop signals (INF-2332), so it answers for a
+   * prompt's turn and for a turn the crewmate carries on by itself alike. A
+   * prompt's turn this computer started counts from its start until its end
+   * is written (`running`), which covers the moment between the session
+   * settling and that end.
    */
-  private busy(held: Held): boolean {
-    return (
-      held.opening !== null ||
-      held.state.running !== undefined ||
-      held.session?.isStreaming() === true
-    );
-  }
-
-  private working(held: Held): boolean {
-    return this.busy(held) || held.clientTasks.size > 0;
+  private facts(held: Held): ConversationFacts {
+    return {
+      opening: held.opening !== null,
+      turn: held.state.running !== undefined,
+      streaming: held.session?.isStreaming() === true,
+      clientTasks: this.jobEnds.clientTasks(held.task).size,
+    };
   }
 
   private async releaseConversation(held: Held): Promise<void> {
@@ -1236,7 +1179,7 @@ export class SessionHost {
     held.renewal = undefined;
     held.backend = null;
     if (!session) return;
-    this.clientEnded(held);
+    this.jobEnds.clientEnded(held.task);
     session.dispose();
     await session.closed().catch(() => undefined);
     held.releasePersonal?.();
@@ -1351,7 +1294,7 @@ export class SessionHost {
     held.session = null;
     this.options.killJobs?.(held.task);
     // Its client's background tasks end with it, and nobody waits on them.
-    this.keepClientTasks(held, []);
+    this.jobEnds.clientClosed(held.task);
     // Its browser goes with it, copying a saved sign-in back as any stop
     // does, and its commands answer nothing more.
     this.options.commands?.close(held.task);
@@ -1581,7 +1524,6 @@ export class SessionHost {
       backend: null,
       jobs: undefined,
       jobId: undefined,
-      clientTasks: new Map(),
       // Marked by event number: the home names reads by the events it has taken.
       openReads: new OpenReads(this.now, () => held.state.seq),
       waits: new AbortController(),
@@ -1658,7 +1600,7 @@ export class SessionHost {
     const records = held.unwritten;
     held.unwritten = [];
     try {
-      this.options.tasks.append(held.task, records);
+      this.options.tasks.keepEvents(held.task, records);
     } catch (error) {
       this.log(`could not keep ${held.task}'s events: ${messageOf(error)}`);
     }

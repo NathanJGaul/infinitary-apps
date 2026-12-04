@@ -16,7 +16,7 @@ import { ForgeSignInStore } from "./forge/signIns";
 import { type Core, startCore } from "./index";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
 import { openDatabase } from "./storage/db";
-import { type InterruptedJob, JobStore } from "./storage/jobStore";
+import { JobStore } from "./storage/jobStore";
 import { FIRSTMATE_USAGE_TASK_ID, UsageStore } from "./storage/usageStore";
 import { seedTask } from "./tasks/seedTask";
 import { TaskService } from "./tasks/taskService";
@@ -143,9 +143,9 @@ describe("the app wiring's own answers, through the booted core", () => {
       status: "completed",
     });
     const jobs = new JobStore(db);
-    jobs.add({ id: "job-1", ownerId: "firstmate", command: "pnpm dev", startedAt: 1 });
-    jobs.markStoppedByQuit("job-1");
-    jobs.add({ id: "job-2", ownerId: "build-task", command: LONG_COMMAND, startedAt: 2 });
+    jobs.keep({ id: "job-1", ownerId: "firstmate", command: "pnpm dev", startedAt: 1 });
+    jobs.markStopped("job-1", "firstmate", 3);
+    jobs.keep({ id: "job-2", ownerId: "build-task", command: LONG_COMMAND, startedAt: 2 });
     const usage = new UsageStore(db);
     for (const provider of [CUSTOM_PROVIDER, "anthropic", "nobody-knows"])
       usage.record({
@@ -215,14 +215,15 @@ describe("the app wiring's own answers, through the booted core", () => {
     // The words are bootRecovery.test.ts's; this holds that the wiring says each
     // stranded job once, under its task's title and on its task's record.
     const titleOf = (id: string) => (id === "build-task" ? "Speed up the build" : undefined);
-    const note = (job: InterruptedJob) => interruptedJobNote(job, titleOf).text;
+    const note = (job: Parameters<typeof interruptedJobNote>[0]) =>
+      interruptedJobNote(job, titleOf).text;
     expect(said).toEqual([
       {
-        text: note({ ownerId: "build-task", command: LONG_COMMAND, stoppedByQuit: false }),
+        text: note({ ownerId: "build-task", command: LONG_COMMAND, interrupted: "crash" }),
         taskKey: key,
       },
       {
-        text: note({ ownerId: "firstmate", command: "pnpm dev", stoppedByQuit: true }),
+        text: note({ ownerId: "firstmate", command: "pnpm dev", interrupted: "quit" }),
         taskKey: null,
       },
     ]);

@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "claude-bypass-notice-there",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "The permission bypass notice names the computer whose Claude Code policy turns it off",
+      "body": "When a Claude Code policy on another of your computers turns off permission bypass for the Claude crewmates there, the notice now names that computer and says how to keep Claude on it. Before, no notice went up when the policy was on another of your computers.",
+      "picture": {
+        "dark": "claude-bypass-notice-there-dark.webp",
+        "light": "claude-bypass-notice-there-light.webp",
+        "alt": "A note titled A Claude Code policy turns off permission bypass, saying a policy on Studio Mac mini turns off permission bypass for the Claude crewmates there, and how to keep Claude on Studio Mac mini."
+      },
+      "noDocsSite": "No docs site page covers Claude Code policies or permission bypass.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

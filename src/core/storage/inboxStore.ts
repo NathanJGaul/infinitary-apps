@@ -319,6 +319,10 @@ function placeholders(ids: readonly unknown[]): string {
   return ids.map(() => "?").join(", ");
 }
 
+/** A cut turn's rows: pending again, the attempt given back, the cut counted (`resetInFlight`). */
+// i18n-exempt: SQL, never shown
+const CUT = "delivered_at = NULL, attempts = MAX(attempts - 1, 0), cuts = cuts + 1";
+
 export class InboxStore {
   private readonly serviceRecipients = new Set([FIRSTMATE_RECIPIENT, SUPERVISION_RECIPIENT]);
 
@@ -431,6 +435,17 @@ export class InboxStore {
         .run(taskId, body.once, this.now());
       return this.enqueue(taskId, body);
     });
+  }
+
+  /**
+   * A wake a lane hears once per fact whoever tells it again (a background
+   * job's end, `JobEnds`): its once-name about the lane and its row, in one
+   * transaction. Answers null when the name was spent already.
+   */
+  enqueueOnce(recipient: string, body: TypedWake & { once: string }): number | null {
+    return this.transaction(() =>
+      this.recordOnce(recipient, body.once) ? this.enqueue(recipient, body) : null,
+    );
   }
 
   /**
@@ -938,11 +953,24 @@ export class InboxStore {
     this.changed();
     const kept = keep.length > 0 ? ` AND recipient NOT IN (${placeholders(keep)})` : "";
     return this.db
-      .prepare(
-        `UPDATE inbox SET delivered_at = NULL, attempts = MAX(attempts - 1, 0), cuts = cuts + 1
-         WHERE delivered_at IS NOT NULL${kept}`,
-      )
+      .prepare(`UPDATE inbox SET ${CUT} WHERE delivered_at IS NOT NULL${kept}`)
       .run(...keep).changes;
+  }
+
+  /**
+   * A turn the stop or crash of the computer that ran it cut, while this
+   * process ran on (a conversation held on another computer): its rows go
+   * back by the boot sweep's own rule (`resetInFlight`).
+   */
+  releaseCut(ids: number[]): void {
+    this.changed();
+    if (ids.length === 0) return;
+    this.db
+      .prepare(
+        // i18n-exempt: SQL, never shown
+        `UPDATE inbox SET ${CUT} WHERE delivered_at IS NOT NULL AND id IN (${placeholders(ids)})`,
+      )
+      .run(...ids);
   }
 
   spent(recipient: string, maxAttempts: number): InboxRow[] {

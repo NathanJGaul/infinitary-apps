@@ -180,12 +180,6 @@ export type TaskRuntime = {
   clientJobsSince?: number;
   /** The longest-running job of that work, when its runner names it (a computer's Pi shell). */
   clientJob?: BackgroundJobName;
-  /**
-   * The background tasks this Mac's Claude client runs for the crewmate, by
-   * id, each with what the model said it is and when it was first seen: the
-   * ones a client end, or the quit, cuts off (`follow`, `disposeAll`).
-   */
-  clientTasks: Map<string, { description: string; since: number }>;
   currentTurnText: string;
   /** The last completed turn's text - the report shown on the task card. */
   lastCompleteText: string;
@@ -349,6 +343,8 @@ export type TaskRuntime = {
   lastTurnRefused?: { category?: string };
   /** `lastTurnError` is a Claude Code policy that turned permission bypass off, as the backend typed it. */
   lastTurnBypassWithheld?: true;
+  /** `lastTurnError` is the stop or crash of the computer that ran the turn (`turn_failed`'s `cut`). */
+  lastTurnCut?: true;
   /**
    * This conversation is the one fresh conversation a context-limit failure
    * opened (`CrewTurns.recoverContext`), and no turn in it has ended clean

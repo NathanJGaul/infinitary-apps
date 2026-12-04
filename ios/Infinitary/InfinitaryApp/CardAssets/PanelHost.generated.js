@@ -21584,6 +21584,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `A Claude Code policy on this computer, or from your Claude organization, turns off permission bypass. Infinitary allows its own tools, so your first mate keeps working unless the policy accepts only its own permission rules.`;
   }
+  function cardClaudeBypassBodyThere(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `سياسة Claude Code على ${computer}، أو من مؤسستك في Claude، توقف تجاوز الأذونات لأفراد الطاقم على Claude هناك.`;
+      case "de":
+        return `Eine Claude-Code-Richtlinie auf ${computer} oder aus deiner Claude-Organisation schaltet das Umgehen von Berechtigungen für die Claude-Crewmitglieder dort aus.`;
+      case "es":
+        return `Una política de Claude Code en ${computer}, o de tu organización de Claude, desactiva la omisión de permisos para los tripulantes de Claude de allí.`;
+      case "fr":
+        return `Une politique Claude Code sur ${computer}, ou venant de votre organisation Claude, désactive le contournement des autorisations pour les équipiers Claude qui y travaillent.`;
+      case "ja":
+        return `${computer} 上、または Claude の組織から適用された Claude Code のポリシーが、そこにいる Claude の乗組員の権限のバイパスをオフにしています。`;
+      case "ko":
+        return `${computer} 또는 Claude 조직에서 적용한 Claude Code 정책이 그곳의 Claude 선원에 대해 권한 우회를 끄고 있습니다.`;
+      case "pt-BR":
+        return `Uma política do Claude Code em ${computer}, ou da sua organização no Claude, desativa o bypass de permissões para os tripulantes do Claude de lá.`;
+      case "zh-Hans":
+        return `${computer} 上或你的 Claude 组织设置的一项 Claude Code 策略，为那里的 Claude 船员关闭了权限绕过。`;
+      case "zh-Hant":
+        return `${computer} 上或你的 Claude 組織設定的一項 Claude Code 政策，為那裡的 Claude 船員關閉了權限繞過。`;
+      case "en-XA":
+        return `[Å Çļáûðé Çöðé þöļîçý öñ ${computer}, öŕ ƒŕöɱ ýöûŕ Çļáûðé öŕĝáñîžáţîöñ, ţûŕñš öƒƒ þéŕɱîššîöñ ƀýþášš ƒöŕ ţĥé Çļáûðé çŕéŵɱáţéš ţĥéŕé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A Claude Code policy on ‬${computer}‮, or from your Claude organization, turns off permission bypass for the Claude crewmates there.‬`;
+    }
+    return `A Claude Code policy on ${computer}, or from your Claude organization, turns off permission bypass for the Claude crewmates there.`;
+  }
   function cardClaudeBypassCrew() {
     switch (currentLanguage()) {
       case "ar":
@@ -21610,6 +21638,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Claude crewmates cannot run commands or edit files under it, so their tasks stop and your first mate tells you which.‬`;
     }
     return `Claude crewmates cannot run commands or edit files under it, so their tasks stop and your first mate tells you which.`;
+  }
+  function cardClaudeBypassSomeComputer() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حاسوب آخر من حواسيبك`;
+      case "de":
+        return `ein anderer deiner Computer`;
+      case "es":
+        return `otra de tus computadoras`;
+      case "fr":
+        return `un autre de vos ordinateurs`;
+      case "ja":
+        return `お使いの別のコンピューター`;
+      case "ko":
+        return `다른 컴퓨터`;
+      case "pt-BR":
+        return `outro dos seus computadores`;
+      case "zh-Hans":
+        return `你的另一台电脑`;
+      case "zh-Hant":
+        return `你的另一台電腦`;
+      case "en-XA":
+        return `[áñöţĥéŕ öƒ ýöûŕ çöɱþûţéŕš ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮another of your computers‬`;
+    }
+    return `another of your computers`;
   }
   function cardClaudeBypassTitle() {
     switch (currentLanguage()) {
@@ -21665,6 +21720,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮To keep Claude, ask the policy's administrator to allow permission bypass, or at least ‬${rule}‮ for your first mate. Otherwise, choose a model that is not Claude for your first mate and crew in Settings.‬`;
     }
     return `To keep Claude, ask the policy's administrator to allow permission bypass, or at least ${rule} for your first mate. Otherwise, choose a model that is not Claude for your first mate and crew in Settings.`;
+  }
+  function cardClaudeBypassWaysThere(input2) {
+    const computer = input2.computer;
+    switch (currentLanguage()) {
+      case "ar":
+        return `للاستمرار مع Claude هناك، اطلب من مسؤول السياسة السماح بتجاوز الأذونات على ${computer}. وإلا فاختر في الإعدادات نموذجًا غير Claude للطاقم على ${computer}.`;
+      case "de":
+        return `Um dort bei Claude zu bleiben, bitte den Administrator der Richtlinie, das Umgehen von Berechtigungen auf ${computer} zu erlauben. Andernfalls wähle in den Einstellungen für die Crew auf ${computer} ein Modell, das nicht Claude ist.`;
+      case "es":
+        return `Para seguir con Claude allí, pide al administrador de la política que permita la omisión de permisos en ${computer}. Si no, elige en Configuración un modelo que no sea Claude para la tripulación de ${computer}.`;
+      case "fr":
+        return `Pour y garder Claude, demandez à l’administrateur de la politique d’autoriser le contournement des autorisations sur ${computer}. Sinon, choisissez dans les Réglages un modèle autre que Claude pour l’équipage sur ${computer}.`;
+      case "ja":
+        return `そこで Claude を使い続けるには、ポリシーの管理者に ${computer} での権限のバイパスを許可してもらってください。それが難しい場合は、設定で ${computer} の乗組員に Claude 以外のモデルを選んでください。`;
+      case "ko":
+        return `그곳에서 Claude를 계속 사용하려면 정책 관리자에게 ${computer}에서 권한 우회를 허용해 달라고 요청하세요. 그렇지 않으면 설정에서 ${computer}의 선원에게 Claude가 아닌 모델을 선택하세요.`;
+      case "pt-BR":
+        return `Para continuar com o Claude lá, peça ao administrador da política que permita o bypass de permissões em ${computer}. Se não, escolha em Ajustes um modelo que não seja o Claude para a tripulação de ${computer}.`;
+      case "zh-Hans":
+        return `如需在那里继续使用 Claude，请让该策略的管理员在 ${computer} 上允许权限绕过。否则，请在设置中为 ${computer} 上的船员选择非 Claude 的模型。`;
+      case "zh-Hant":
+        return `若要在那裡繼續使用 Claude，請該政策的管理員在 ${computer} 上允許權限繞過。否則，請在設定中為 ${computer} 上的船員選擇非 Claude 的模型。`;
+      case "en-XA":
+        return `[Ţö ķééþ Çļáûðé ţĥéŕé, ášķ ţĥé þöļîçý'š áðɱîñîšţŕáţöŕ ţö áļļöŵ þéŕɱîššîöñ ƀýþášš öñ ${computer}. Öţĥéŕŵîšé, çĥööšé á ɱöðéļ ţĥáţ îš ñöţ Çļáûðé ƒöŕ ţĥé çŕéŵ öñ ${computer} îñ Šéţţîñĝš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮To keep Claude there, ask the policy's administrator to allow permission bypass on ‬${computer}‮. Otherwise, choose a model that is not Claude for the crew on ‬${computer}‮ in Settings.‬`;
+    }
+    return `To keep Claude there, ask the policy's administrator to allow permission bypass on ${computer}. Otherwise, choose a model that is not Claude for the crew on ${computer} in Settings.`;
   }
   function cardClaudeOwnFolderBody(input2) {
     const account = input2.account;
@@ -144207,9 +144290,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     cardCarriedWithChoice,
     cardClaudeAccountRemoved,
     cardClaudeBypassBody,
+    cardClaudeBypassBodyThere,
     cardClaudeBypassCrew,
+    cardClaudeBypassSomeComputer,
     cardClaudeBypassTitle,
     cardClaudeBypassWays,
+    cardClaudeBypassWaysThere,
     cardClaudeOwnFolderBody,
     cardClaudeOwnFolderBodyThere,
     cardClaudeOwnFolderKeeps,
@@ -148864,9 +148950,12 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "cardCarriedWithChoice": ["count", "items"],
     "cardClaudeAccountRemoved": [],
     "cardClaudeBypassBody": [],
+    "cardClaudeBypassBodyThere": ["computer"],
     "cardClaudeBypassCrew": [],
+    "cardClaudeBypassSomeComputer": [],
     "cardClaudeBypassTitle": [],
     "cardClaudeBypassWays": ["rule"],
+    "cardClaudeBypassWaysThere": ["computer"],
     "cardClaudeOwnFolderBody": ["account"],
     "cardClaudeOwnFolderBodyThere": ["account", "where"],
     "cardClaudeOwnFolderKeeps": ["account"],
@@ -164739,6 +164828,13 @@ ${FRAME_KEYBOARD_SCRIPT}
      * policy that turns bypass off"). Absent on an older side.
      */
     bypassWithheld: literal(true).optional(),
+    /**
+     * The computer that ran the turn stopped or crashed before it ended, as
+     * the home's own quit cuts one: no provider failed it, so its messages go
+     * again with their attempt given back (`InboxStore.releaseCut`). Set by
+     * the home on a conversation held on another computer (`cut-turn.md`).
+     */
+    cut: literal(true).optional(),
     /**
      * The Firstmate's seat paused on this cut-off: its pause line and card
      * speak for the failure. Absent when the cut-off paused nothing (a

@@ -589,9 +589,12 @@
 "cardCaptainStepsLead" = "Etapas que só você pode fazer";
 "cardClaudeAccountRemoved" = "A conta foi removida";
 "cardClaudeBypassBody" = "Uma política do Claude Code neste computador, ou da sua organização no Claude, desativa o bypass de permissões. O Infinitary permite as próprias ferramentas, então seu imediato continua trabalhando, a menos que a política aceite só as próprias regras de permissão.";
+"cardClaudeBypassBodyThere" = "Uma política do Claude Code em %1$@, ou da sua organização no Claude, desativa o bypass de permissões para os tripulantes do Claude de lá.";
 "cardClaudeBypassCrew" = "Com ela, os tripulantes do Claude não podem executar comandos nem editar arquivos, então as tarefas deles param e seu imediato diz quais são.";
+"cardClaudeBypassSomeComputer" = "outro dos seus computadores";
 "cardClaudeBypassTitle" = "Uma política do Claude Code desativa o bypass de permissões";
 "cardClaudeBypassWays" = "Para continuar com o Claude, peça ao administrador da política que permita o bypass de permissões, ou pelo menos %1$@ para seu imediato. Se não, escolha em Ajustes um modelo que não seja o Claude para seu imediato e a tripulação.";
+"cardClaudeBypassWaysThere" = "Para continuar com o Claude lá, peça ao administrador da política que permita o bypass de permissões em %1$@. Se não, escolha em Ajustes um modelo que não seja o Claude para a tripulação de %1$@.";
 "cardClaudeOwnFolderBody" = "Cada conta do Claude agora tem sua própria pasta do Claude Code, então várias podem ficar conectadas ao mesmo tempo. %1$@ ainda usa o login do Claude do seu Terminal.";
 "cardClaudeOwnFolderBodyThere" = "Cada conta do Claude agora tem a própria pasta do Claude Code, então várias podem ficar conectadas ao mesmo tempo. %1$@ %2$@ ainda usa o login do Claude que o Terminal desse computador usa.";
 "cardClaudeOwnFolderKeeps" = "Entre uma vez e %1$@ passa para a própria pasta. O login do Claude do seu Terminal continua como está.";

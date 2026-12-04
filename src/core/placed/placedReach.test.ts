@@ -30,7 +30,7 @@ import { PlacedTasks } from "../helper/placedTasks";
 import { crewmateRenewedNote } from "../orchestrator/crewSession";
 import { UNHEARD_END_NOTE } from "../orchestrator/crewTurns";
 import { QUIET_CARD_MS } from "../orchestrator/crewWatch";
-import { renderWake } from "../orchestrator/wakes";
+import { RESTART_REPLAY_NOTE, renderWake } from "../orchestrator/wakes";
 import { crewmatePlacedDir } from "../paths";
 import { CREWMATE_TOOLS } from "../pi/crewmateTaskTools";
 import { answeredReadText } from "../session/openReads";
@@ -1209,7 +1209,10 @@ describe("a task that runs on a computer that runs work", () => {
     expect(said(api.requests.at(-1))).toContain("Fix the header too.");
   });
 
-  it("fails a turn the computer's restart cut off, and its lane runs the words there again", async () => {
+  // INF-8661's disagreement 19, settled by INF-8738: the computer's restart
+  // cuts the turn as this Mac's own quit cuts one, so its brief goes again
+  // with its attempt given back and the restart said, and no provider failed.
+  it("cuts a turn the computer's restart stopped, as this Mac's quit does, and its lane runs the words there again", async () => {
     const at = await world();
     const never = gate();
     model([{ held: never.held, text: "Never said." }, { text: "Picked the footer up again." }]);
@@ -1219,12 +1222,11 @@ describe("a task that runs on a computer that runs work", () => {
 
     await at.restartComputer();
     const home = at.home();
-    // That turn failed here, saying why; its brief waits on the lane for the honest retry.
     await expect.poll(() => home.tasks.get("t-computer")?.activity).toBe("idle");
-    // The Firstmate hears it as the honest retry's first failure, in words a person reads.
-    expect(home.wakes.map((wake) => wake.facts?.kind)).toContain("outage-failed");
-    expect(JSON.stringify(home.wakes)).toContain("Mac mini quit before this turn finished");
+    expect(home.wakes.map((wake) => wake.facts?.kind)).not.toContain("outage-failed");
+    const [row] = home.inbox.allFor("t-computer");
     expect(home.inbox.allFor("t-computer")).toHaveLength(1);
+    expect(row).toMatchObject({ attempts: 0, cuts: 1, failures: 0 });
 
     never.open();
     ahead = 10 * 60_000;
@@ -1233,6 +1235,7 @@ describe("a task that runs on a computer that runs work", () => {
       .poll(() => home.tasks.get("t-computer")?.outcome)
       .toBe("Picked the footer up again.");
     expect(api.requests.length - requests).toBe(2);
+    expect(said(api.requests.at(-1))).toContain(RESTART_REPLAY_NOTE);
     expect(said(api.requests.at(-1))).toContain("Fix the footer.");
   });
 

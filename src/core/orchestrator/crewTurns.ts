@@ -695,7 +695,11 @@ export class CrewTurns {
       (paused.computer !== undefined
         ? task.lastTurnError !== undefined
         : paused.unstarted === true);
-    const providerError = paused ? undefined : task.lastTurnError;
+    // A stop or crash of the computer that ran the turn cut it, as the
+    // home's own quit does: no provider failed it, and it reported nothing.
+    const cut = !paused && task.lastTurnCut === true;
+    task.lastTurnCut = undefined;
+    const providerError = paused || cut ? undefined : task.lastTurnError;
     let cutOff = paused ? undefined : task.lastTurnCutOff;
     // A turn the model's context limit failed is no outage: the same
     // conversation fails the same way however long the retry waits, and
@@ -722,7 +726,7 @@ export class CrewTurns {
     task.lastTurnRefused = undefined;
     task.lastTurnBypassWithheld = undefined;
     const recoverContext = overflowed && !task.contextRecovered;
-    if (!providerError && !paused) task.contextRecovered = undefined;
+    if (!providerError && !paused && !cut) task.contextRecovered = undefined;
     if (overflowed && !recoverContext) task.contextSpent = true;
     // A cut-off is a fact about the account, not only this turn: it stands
     // there until a fact changes (docs/quota.md "Typed cut-offs"). A turn on
@@ -741,11 +745,12 @@ export class CrewTurns {
     }
     const { text: finalText, headline } = closingWords(this.core.options.tasks.get(task.id), task);
     // A paused turn's last words are where it stopped, never its report.
-    const candidate = providerError
-      ? undefined
-      : paused
-        ? task.explicitReport
-        : (task.explicitReport ?? finalText);
+    const candidate =
+      providerError || cut
+        ? undefined
+        : paused
+          ? task.explicitReport
+          : (task.explicitReport ?? finalText);
     // The tool's own headline belongs to the tool's report, never to a
     // final text that stood in for it.
     const candidateSummary = task.explicitReport !== undefined ? task.explicitSummary : headline;
@@ -831,6 +836,10 @@ export class CrewTurns {
         this.core.watch.releaseTooLong(inFlight, tooLong);
       } else if (providerError) {
         this.core.options.inbox.release(inFlight);
+      } else if (cut) {
+        // As the home's own quit: each goes again, its attempt given back
+        // and the cut said (`resetInFlight`).
+        this.core.options.inbox.releaseCut(inFlight);
       } else if (cutByUpdate) {
         // Cut before it ended there: its words go again, due once its
         // computer is back, with no attempt spent.
@@ -868,14 +877,14 @@ export class CrewTurns {
             ...(stuck ? { stuck: true as const } : {}),
           }
         : undefined;
-    if (!providerError && !paused && outage.failures > 0)
+    if (!providerError && !paused && !cut && outage.failures > 0)
       this.core.ladder.endOutage(task, outage.failures, outage.since);
     // A refusal is told once per account and words (docs/inbox.md, "The
     // same refusal on one account"); a turn that went through ends that.
     // A model's typed refusal belongs to its conversation, never the
     // account, so only a refusal read from its words counts here.
     const account = this.core.ladder.accountOf(task.id);
-    if (account && !providerError && !paused) this.accountRefusals.answered(account);
+    if (account && !providerError && !paused && !cut) this.accountRefusals.answered(account);
     const accountRefusal =
       account &&
       providerError !== undefined &&
@@ -934,7 +943,7 @@ export class CrewTurns {
       // A declared wait places the captain gate before the sort reads it.
       if (declared?.wait) this.core.ladder.syncCaptainGate(task.id, this.core.now());
     }
-    if (!providerError && !cutByUpdate && consumed.length) {
+    if (!providerError && !cutByUpdate && !cut && consumed.length) {
       const missing = this.core.options.inbox.transaction(() => {
         // The ordered remote event lane supplies the same completed-turn
         // boundary. An interrupted, paused or failed turn proves no miss.

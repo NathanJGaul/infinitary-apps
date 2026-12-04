@@ -20,6 +20,7 @@ import { resolveFirstmateCardId } from "../pi/cardTool";
 import { CREWMATE_TOOLS } from "../pi/crewmateTaskTools";
 import type { PlacedHost } from "../placed/crewMachines";
 import { CrewPrograms, ProgramRunner } from "../program/programRunner";
+import { JobEnds, memoryJobRows } from "../session/conversationRules";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import { bindTools, type EmittedCardInput } from "../session/tools";
 import type { DuplicateResult } from "../storage/cardStore";
@@ -166,6 +167,8 @@ export class CrewSupervisor {
   readonly facts: CrewFacts;
   /** What a crewmate's session calls back into: its tools' hooks and its session events. */
   readonly toolHooks: CrewToolHooks;
+  /** Every background job's end the crew waits on, and each Claude client's background tasks. */
+  readonly jobEnds: JobEnds;
   /** The app is quitting: a turn that settles now is not the crew's to act on. */
   private disposed = false;
   private readonly now: () => number;
@@ -204,9 +207,17 @@ export class CrewSupervisor {
     // one may already read a crew fact through them, as the card stack's
     // settle facts do. The leaf owners are read through the core once built.
     const supervisor = this;
+    this.jobEnds =
+      options.jobEnds ??
+      new JobEnds({
+        store: memoryJobRows(),
+        tell: (end) => this.watch.deliverJobEnd(end),
+        now: this.now,
+      });
     const core: CrewCore = {
       options,
       tasks: this.tasks,
+      jobEnds: this.jobEnds,
       now: this.now,
       disposed: () => this.disposed,
       hooks: () => this.hooks,
@@ -454,6 +465,7 @@ export class CrewSupervisor {
       isPersonalTask: (taskId) => this.facts.isPersonalTask(taskId),
       queuedShape: (record) => this.starts.queuedShape(record),
       clientJobStart: (taskId) => this.starts.clientJobStart(taskId),
+      clientTaskCount: (taskId) => this.jobEnds.clientTasks(taskId).size,
       modelName: (model) => this.turns.modelName(model),
       beingUpdated: (deviceId) => this.updates.isUpdating(deviceId),
       laneHeld: (taskId) => this.facts.laneHeld(taskId),
@@ -694,7 +706,7 @@ export class CrewSupervisor {
       placement: this.placement,
       reviews: this.reviews,
       runtime: (taskId) => this.tasks.get(taskId),
-      releaseSession: (runtime) => this.sessions.releaseSession(runtime),
+      releaseSession: (runtime, ended) => this.sessions.releaseSession(runtime, ended),
       forgetRuntime: (taskId) => {
         this.tasks.delete(taskId);
       },
@@ -1454,7 +1466,7 @@ export class CrewSupervisor {
       if (runtime) {
         runtime.turn.request("cancel");
         await runtime.session?.abort().catch(() => {});
-        this.sessions.releaseSession(runtime);
+        this.sessions.releaseSession(runtime, true);
         this.tasks.delete(record.id);
       }
       await rm(join(this.options.paths.crewmatesDir, record.id), {
@@ -1544,13 +1556,10 @@ export class CrewSupervisor {
     this.programs.dispose();
     this.watch.stopWatchdog();
     for (const task of this.tasks.values()) {
-      // A Claude client's background tasks end with it here: each waits on
-      // the crewmate's lane as its `[job]` turn, which the next start's
-      // sweep delivers once (`sweepInbox`).
-      if (!task.turn.closing)
-        for (const [id, run] of task.clientTasks)
-          this.options.inbox.enqueue(task.id, this.toolHooks.clientTaskEnd(task, id, run, "quit"));
-      task.clientTasks.clear();
+      // A Claude client's background tasks end with it here: their rows say
+      // this quit stopped them, and the next start tells each once (`JobEnds`).
+      if (task.turn.closing) this.jobEnds.clientClosed(task.id);
+      else this.jobEnds.clientStopping(task.id);
       // A turn this quit cuts here with no lane row to deliver again - a
       // Claude client's own continuation - is carried on by the next
       // start's sweep; a turn's rows go again on their own (`resetInFlight`).

@@ -589,9 +589,12 @@
 "cardCaptainStepsLead" = "Schritte, die nur du erledigen kannst";
 "cardClaudeAccountRemoved" = "Das Konto wurde entfernt";
 "cardClaudeBypassBody" = "Eine Claude-Code-Richtlinie auf diesem Computer oder aus deiner Claude-Organisation schaltet das Umgehen von Berechtigungen aus. Infinitary erlaubt seine eigenen Werkzeuge, daher arbeitet dein erster Offizier weiter, außer die Richtlinie akzeptiert nur ihre eigenen Berechtigungsregeln.";
+"cardClaudeBypassBodyThere" = "Eine Claude-Code-Richtlinie auf %1$@ oder aus deiner Claude-Organisation schaltet das Umgehen von Berechtigungen für die Claude-Crewmitglieder dort aus.";
 "cardClaudeBypassCrew" = "Unter ihr können Claude-Crewmitglieder keine Befehle ausführen und keine Dateien bearbeiten, daher halten ihre Aufgaben an und dein erster Offizier sagt dir, welche.";
+"cardClaudeBypassSomeComputer" = "ein anderer deiner Computer";
 "cardClaudeBypassTitle" = "Eine Claude-Code-Richtlinie schaltet das Umgehen von Berechtigungen aus";
 "cardClaudeBypassWays" = "Um bei Claude zu bleiben, bitte den Administrator der Richtlinie, das Umgehen von Berechtigungen zu erlauben, oder zumindest %1$@ für deinen ersten Offizier. Andernfalls wähle in den Einstellungen für deinen ersten Offizier und die Crew ein Modell, das nicht Claude ist.";
+"cardClaudeBypassWaysThere" = "Um dort bei Claude zu bleiben, bitte den Administrator der Richtlinie, das Umgehen von Berechtigungen auf %1$@ zu erlauben. Andernfalls wähle in den Einstellungen für die Crew auf %1$@ ein Modell, das nicht Claude ist.";
 "cardClaudeOwnFolderBody" = "Jedes Claude-Konto hat jetzt seinen eigenen Claude-Code-Ordner, daher können mehrere gleichzeitig verbunden sein. %1$@ nutzt noch die Claude-Anmeldung deines Terminals.";
 "cardClaudeOwnFolderBodyThere" = "Jedes Claude-Konto hat jetzt seinen eigenen Claude-Code-Ordner, daher können mehrere gleichzeitig verbunden sein. %1$@ %2$@ nutzt noch die Claude-Anmeldung des Terminals dieses Computers.";
 "cardClaudeOwnFolderKeeps" = "Melde dich einmal an, dann zieht %1$@ in seinen eigenen Ordner. Die Claude-Anmeldung deines Terminals bleibt, wie sie ist.";

@@ -1,5 +1,4 @@
 import {
-  appendFileSync,
   closeSync,
   existsSync,
   fstatSync,
@@ -32,9 +31,10 @@ import {
 } from "@shared/work";
 import { z } from "zod";
 import { writePiece } from "../files/pieces";
-import type { JobRows } from "../jobs/jobManager";
 import { KeyedTurns } from "../keyedTurns";
 import { rm } from "../plainFs";
+import type { JobRowStore } from "../session/conversationRules";
+import { AppendLog } from "../storage/appendLog";
 import { receiveEvidenceFile } from "../tasks/evidenceFile";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
 import { APP_KEPT_PARTS, removeTaskLeftovers } from "../tasks/taskLeftovers";
@@ -278,71 +278,43 @@ export class PlacedTasks {
     renameSync(temporary, join(root, "state.json"));
   }
 
+  /** The events after `kept` in the task's outbox, oldest first. */
   outbox(task: string, kept: number): PlacedEventRecord[] {
-    let text: string;
-    try {
-      text = readFileSync(join(this.folders(task).root, "outbox.jsonl"), "utf8");
-    } catch {
-      return [];
-    }
-    const records: PlacedEventRecord[] = [];
-    for (const line of text.split("\n")) {
-      if (!line) continue;
-      try {
-        const record = placedEventRecordSchema.parse(JSON.parse(line));
-        if (record.seq > kept) records.push(record);
-      } catch {
-        // A line a quit cut short is the last one; the turn it ended says so.
-      }
-    }
-    return records;
+    return this.log(task, "outbox.jsonl").read((value) => {
+      const record = placedEventRecordSchema.safeParse(value);
+      return record.success && record.data.seq > kept ? record.data : undefined;
+    });
   }
 
-  append(task: string, records: readonly PlacedEventRecord[]): void {
+  /** Each event kept before it is sent, synced, so a stop never loses one the home was not told. */
+  keepEvents(task: string, records: readonly PlacedEventRecord[]): void {
     if (records.length === 0) return;
-    appendFileSync(
-      join(this.root(task), "outbox.jsonl"),
-      records.map((record) => `${JSON.stringify(record)}\n`).join(""),
-      { mode: 0o600 },
-    );
+    this.root(task);
+    this.log(task, "outbox.jsonl").append(records);
   }
 
   trim(task: string, kept: number): void {
-    const root = this.folders(task).root;
-    const left = this.outbox(task, kept);
-    const temporary = join(root, "outbox.jsonl.next");
-    writeFileSync(temporary, left.map((record) => `${JSON.stringify(record)}\n`).join(""), {
-      mode: 0o600,
-    });
-    renameSync(temporary, join(root, "outbox.jsonl"));
+    this.root(task);
+    this.log(task, "outbox.jsonl").rewrite(this.outbox(task, kept));
   }
 
   orders(task: string): Map<string, unknown> {
     const applied = new Map<string, unknown>();
-    let text: string;
-    try {
-      text = readFileSync(join(this.folders(task).root, "orders.jsonl"), "utf8");
-    } catch {
-      return applied;
-    }
-    for (const line of text.split("\n")) {
-      if (!line) continue;
-      try {
-        const order = orderLineSchema.parse(JSON.parse(line));
-        applied.set(order.orderId, order.answer);
-      } catch {
-        // As for the outbox.
-      }
-    }
+    for (const order of this.log(task, "orders.jsonl").read((value) => {
+      const line = orderLineSchema.safeParse(value);
+      return line.success ? line.data : undefined;
+    }))
+      applied.set(order.orderId, order.answer);
     return applied;
   }
 
   applied(task: string, orderId: string, answer: unknown): void {
-    appendFileSync(
-      join(this.root(task), "orders.jsonl"),
-      `${JSON.stringify({ orderId, answer })}\n`,
-      { mode: 0o600 },
-    );
+    this.root(task);
+    this.log(task, "orders.jsonl").append([{ orderId, answer }]);
+  }
+
+  private log(task: string, name: "outbox.jsonl" | "orders.jsonl"): AppendLog {
+    return new AppendLog(join(this.folders(task).root, name));
   }
 
   /** A verified card picture's copy, by the id the card names it by. */
@@ -443,29 +415,34 @@ export class PlacedTasks {
   }
 
   /**
-   * The background jobs a task's shell runs here, as `JobManager` keeps them
-   * (`JobRows`): a row while a job runs, gone when it exits or its owner
-   * stops it, and marked when this computer's stop kills it. A row that
-   * cannot be kept only leaves the next start less to say; the job runs on.
+   * The background jobs this computer's tasks run (`JobRowStore`), each in
+   * its task's own `jobs.json`: a shell job's row from its start, and a
+   * Claude client's background task's from when the client named it, until
+   * its home answered its end (`JobEnds`). A row that cannot be kept only
+   * leaves the next start less to say; the job runs on.
    */
-  readonly jobRows: JobRows = {
-    add: (job) =>
-      this.keepJobs(job.ownerId, (jobs) => [
-        ...jobs,
-        { id: job.id, command: job.command, startedAt: job.startedAt },
-      ]),
-    remove: (id, ownerId) => this.keepJobs(ownerId, (jobs) => jobs.filter((job) => job.id !== id)),
-    markStoppedByQuit: (id, ownerId, at) =>
+  readonly jobRowStore: JobRowStore = {
+    rows: () =>
+      this.list().flatMap((task) =>
+        this.jobs(task).map(({ id, command, startedAt, stoppedAt, exit }) => ({
+          id,
+          ownerId: task,
+          command,
+          startedAt,
+          ...(stoppedAt !== undefined ? { stoppedAt } : {}),
+          ...(exit ? { exit } : {}),
+        })),
+      ),
+    keep: ({ ownerId, ...row }) =>
+      this.keepJobs(ownerId, (jobs) => [...jobs.filter((job) => job.id !== row.id), row]),
+    forget: (id, ownerId) => this.keepJobs(ownerId, (jobs) => jobs.filter((job) => job.id !== id)),
+    markStopped: (id, ownerId, at) =>
       this.keepJobs(ownerId, (jobs) =>
         jobs.map((job) => (job.id === id ? { ...job, stoppedAt: at } : job)),
       ),
   };
 
-  /**
-   * The task's job rows. At a start, before its conversation opens, each is
-   * a job the last run's end cut off, or an exit its home had not answered
-   * yet (`SessionHost`).
-   */
+  /** The task's job rows (`jobRowStore`). */
   jobs(task: string): PlacedJob[] {
     let raw: unknown;
     try {
@@ -478,15 +455,6 @@ export class PlacedTasks {
       const job = placedJobSchema.safeParse(row);
       return job.success ? [job.data] : [];
     });
-  }
-
-  keepJob(task: string, row: PlacedJob): void {
-    this.keepJobs(task, (jobs) => [...jobs.filter((job) => job.id !== row.id), row]);
-  }
-
-  /** The home has heard of this job: its row goes. */
-  forgetJob(task: string, id: string): void {
-    this.keepJobs(task, (jobs) => jobs.filter((job) => job.id !== id));
   }
 
   /** Written whole, then moved into place, and never into a folder that is gone. */

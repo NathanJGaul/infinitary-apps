@@ -332,9 +332,14 @@ export const placedEventSchema = z.union([
     z.object({ type: z.literal("turn_closed"), text: z.string().optional() }),
     /**
      * The conversation folded its context (major 15): sent
-     * only to a home on the current work major.
+     * only to a home on the current work major. `turn` says whether the
+     * turn goes on after it, as the home's own session says it
+     * (`fold-turn.md`); a computer without that change sends none.
      */
-    z.object({ type: z.literal("context_compacted") }),
+    z.object({
+      type: z.literal("context_compacted"),
+      turn: z.enum(["goes-on", "unknown"]).optional(),
+    }),
     z.object({ type: z.literal("request_started") }),
     inputReadEventSchema,
     z.object({ type: z.literal("continuation_started") }),
@@ -578,10 +583,12 @@ export const workRequests = {
    * Claude client ran there comes only so, by the id its model was given,
    * with its description as the command; from protocol 9.2
    * (`CLIENT_JOB_ENDS_SINCE`), `client` when the client ended with it while
-   * that computer ran on.
+   * that computer ran on. It repeats safely: the home keeps each job's end
+   * once by its id, so an end asked again after a cut-off wakes nobody twice.
    */
   "inf:work:job-exit": {
     effect: "change",
+    repeats: "safe",
     request: asked({
       exit: z.object({
         jobId: z.string().min(1).max(64),

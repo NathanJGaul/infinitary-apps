@@ -24,6 +24,7 @@ import {
 import { CONTRACT_CHANGES } from "../connection/contractChanges";
 import { answersDir, savedAnswerText } from "../session/answerFiles";
 import { compactionNow, SESSION_COMPACTION } from "../session/compaction";
+import type { ConversationFacts } from "../session/conversationRules";
 import type { SessionSpec } from "../session/session";
 import { PlacedTasks } from "./placedTasks";
 import { PLACED_REQUEST_WAIT_MS } from "./toolWait";
@@ -241,7 +242,10 @@ describe("a conversation held on a computer that runs work", () => {
       ]);
       await at.ended(2);
       const folds = at.home.events.filter(({ event }) => event.type === "context_compacted");
-      expect(folds.map(({ event }) => event)).toEqual([{ type: "context_compacted" }]);
+      // Claude's session cannot say whether the turn goes on (`fold-turn.md`).
+      expect(folds.map(({ event }) => event)).toEqual([
+        { type: "context_compacted", turn: "unknown" },
+      ]);
     },
   );
   // Protected Secrets includes the preceding first-release capability on the new work major.
@@ -520,8 +524,10 @@ describe("a conversation held on a computer that runs work", () => {
       { orderId: `open:${TASK}:2`, task: TASK, spec: at.spec },
     ]);
     expect(same.state?.resume).toBe(first.state.resume);
-    const host = at.host() as unknown as { busy(held: unknown): boolean };
-    const busy = vi.spyOn(host, "busy").mockReturnValue(true);
+    const host = at.host() as unknown as { facts(held: unknown): ConversationFacts };
+    const busy = vi
+      .spyOn(host, "facts")
+      .mockReturnValue({ opening: false, turn: true, streaming: false, clientTasks: 0 });
     await expect(
       at.order("inf:session:open", [
         { orderId: `open:${TASK}:3`, task: TASK, spec: { ...at.spec, fresh: true } },

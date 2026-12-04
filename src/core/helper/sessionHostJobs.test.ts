@@ -1,6 +1,6 @@
 import type { PlacedSpec } from "@shared/work";
 import { Type } from "typebox";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { scriptedClaudeWorld } from "../../../tests/helpers/scriptedClaudeContract";
 import {
   api,
@@ -13,6 +13,7 @@ import type { ClientBackgroundTask } from "../session/session";
 import { crewmateTool } from "../session/tools";
 import { PlacedTasks } from "./placedTasks";
 import type { SessionHost } from "./sessionHost";
+import { PLACED_REQUEST_WAIT_MS } from "./toolWait";
 
 sessionHostHooks();
 
@@ -173,6 +174,34 @@ describe("a conversation held on a computer that runs work", () => {
     }
   });
 
+  // INF-8738: only the home's own refusal lets a job's row go; an end the
+  // request's deadline withdrew unanswered keeps its row for the next start.
+  it("keeps a job's row when the request's deadline withdraws its end unanswered", async () => {
+    const at = await placed();
+    await at.open();
+    const told = at.home.hold("inf:work:job-exit");
+    const tasks = new PlacedTasks(at.dataDir);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+    try {
+      at.host().jobExit({
+        jobId: "job2",
+        ownerId: TASK,
+        command: "pnpm build",
+        exitCode: 0,
+        durationMs: 4000,
+        tail: "built",
+      });
+      await told.reached;
+      await vi.advanceTimersByTimeAsync(PLACED_REQUEST_WAIT_MS);
+    } finally {
+      vi.useRealTimers();
+    }
+    // A forgotten row would be gone by the time the withdrawn request settles.
+    await new Promise((go) => setImmediate(go));
+    expect(tasks.jobs(TASK)).toMatchObject([{ id: "job2", exit: { exitCode: 0, tail: "built" } }]);
+    told.open();
+  });
+
   // INF-367: a restart here tells the home of each background job's end it
   // had not told, once, so the crewmate never waits for an exit that cannot
   // arrive.
@@ -185,9 +214,9 @@ describe("a conversation held on a computer that runs work", () => {
     // the one it kills, and an end without its stop leaves the other as is.
     const tasks = new PlacedTasks(at.dataDir);
     const startedAt = Date.now() - 20 * 60_000;
-    tasks.jobRows.add({ id: "45d291d9", ownerId: TASK, command: "pnpm test:ios", startedAt });
-    tasks.jobRows.add({ id: "5e1f0c2a", ownerId: TASK, command: "pnpm build", startedAt });
-    tasks.jobRows.markStoppedByQuit("45d291d9", TASK, startedAt + 12 * 60_000);
+    tasks.jobRowStore.keep({ id: "45d291d9", ownerId: TASK, command: "pnpm test:ios", startedAt });
+    tasks.jobRowStore.keep({ id: "5e1f0c2a", ownerId: TASK, command: "pnpm build", startedAt });
+    tasks.jobRowStore.markStopped("45d291d9", TASK, startedAt + 12 * 60_000);
     // A third job exits now, and the home is slow to answer.
     at.host().jobExit({
       jobId: "7c3a9e10",

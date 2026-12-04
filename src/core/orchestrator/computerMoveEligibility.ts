@@ -43,6 +43,8 @@ type EligibilityHost = {
   runtime(taskId: string): TaskRuntime | undefined;
   isPersonalTask(taskId: string): boolean;
   clientJobStart(taskId: string): number | undefined;
+  /** The background tasks the task's Claude client runs on this Mac now. */
+  clientTaskCount(taskId: string): number;
   modelName(model: { provider: string; id: string }): string;
   beingUpdated(deviceId: string): boolean;
   waitsOnAwaySource(record: TaskRecord): boolean;
@@ -250,7 +252,7 @@ export class ComputerMoveEligibility {
     if (
       this.options.hasRunningJobs?.(taskId) === true ||
       this.host.clientJobStart(taskId) !== undefined ||
-      (runtime?.clientTasks.size ?? 0) > 0
+      this.host.clientTaskCount(taskId) > 0
     )
       blockers.push("the commands it started finish");
     if (record.pendingSettle) blockers.push("its merge is settled");

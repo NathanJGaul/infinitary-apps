@@ -55,7 +55,10 @@ export const LEDGER: Ledger = {
     "src/core/orchestrator/crewSessions.ts": [merges("restart-rules", 23)],
     "src/core/orchestrator/crewSteer.ts": [merges("restart-rules", 2), stands("owns", "a file kept for a message is copied to the computer that runs the task", 2)],
     "src/core/orchestrator/crewSupervisor.ts": [merges("restart-rules", 2)],
-    "src/core/orchestrator/crewToolHooks.ts": [merges("tool-table", 11)],
+    "src/core/orchestrator/crewToolHooks.ts": [
+      merges("tool-table", 11),
+      stands("one record", "the first mate runs only at the home, so a policy met there names the first mate, and one met on another computer names that computer", 1),
+    ],
     "src/core/orchestrator/crewTurns.ts": [merges("restart-rules", 3), merges("account-choice", 3)],
     "src/core/orchestrator/crewUpdates.ts": [
       stands("one record", "each computer saves the turns that run on it; the home's crew picks its own turns from the task record it holds", 3),
@@ -223,23 +226,9 @@ export const LEDGER: Ledger = {
     },
 
     // Conversations and tools.
-    "client-background-tasks": {
-      merges: "restart-rules",
-      sides: [
-        { path: "src/core/orchestrator/crewToolHooks.ts", name: "keepClientTasks" },
-        { path: "src/core/helper/sessionHost.ts", name: "keepClientTasks" },
-      ],
-    },
-    "stranded-jobs": {
-      merges: "restart-rules",
-      sides: [
-        { path: "src/core/bootRecovery.ts", name: "interruptedJobNote" },
-        { path: "src/core/storage/jobStore.ts", name: "takeInterrupted" },
-        { path: "src/core/helper/placedTasks.ts", name: "markStoppedByQuit" },
-      ],
-    },
     "cut-turn": {
-      merges: "restart-rules",
+      stands: "link",
+      why: "each computer marks the turn its own stop cut, and the home reads another computer's cut from that turn's end; one counting rule puts the rows back on both paths",
       sides: [
         { path: "src/core/storage/inboxStore.ts", name: "resetInFlight" },
         { path: "src/core/storage/taskRecords.ts", name: "interruptLeftRunning" },
@@ -248,7 +237,8 @@ export const LEDGER: Ledger = {
       ],
     },
     "busy-and-idle-let-go": {
-      merges: "restart-rules",
+      stands: "link",
+      why: "both computers answer busy and the idle let-go by one rule over their own facts; the home's copy of a conversation elsewhere knows only the events that crossed",
       sides: [
         { path: "src/core/orchestrator/crewSessions.ts", name: "conversationBusy" },
         { path: "src/core/placed/placedSession.ts", name: "isStreaming" },
@@ -256,7 +246,8 @@ export const LEDGER: Ledger = {
       ],
     },
     "outside-data-pass": {
-      merges: "restart-rules",
+      stands: "one record",
+      why: "the home keeps when each conversation was last read, so only it narrows the read; a computer that runs work answers one order of a task at a time, so nothing reopens it mid-pass",
       sides: [
         { path: "src/core/integrations/savedOutsideData.ts", name: "visit" },
         { path: "src/core/helper/sessionHost.ts", name: "deleteOutside" },
@@ -267,13 +258,6 @@ export const LEDGER: Ledger = {
       sides: [
         { path: "src/core/orchestrator/crewToolHooks.ts", name: "follow" },
         { path: "src/core/helper/sessionHost.ts", name: "held.unsubscribe = await followCompletions(" },
-      ],
-    },
-    "jsonl-ledgers": {
-      merges: "restart-rules",
-      sides: [
-        { path: "src/core/placed/placedLedger.ts", name: "PlacedLedger" },
-        { path: "src/core/helper/placedTasks.ts", name: "append" },
       ],
     },
     "session-spec": {
@@ -407,6 +391,8 @@ export const LEDGER: Ledger = {
   },
 
   nameOnly: {
+    "src/core/placed/placedLedger.ts PlacedLedger":
+      "the home's record of the calls a conversation on another computer made; Ledger is the release notes' catalog",
     "src/core/standby/takeOver.ts TakeOverHere":
       "a standby taking over the home on this computer; folderMove's TakeOver moves the data folder",
     "src/core/tasks/leftBehind.ts LeftBehindHere": "this computer's record of what finished tasks left; LeftBehind is the shape it holds",
