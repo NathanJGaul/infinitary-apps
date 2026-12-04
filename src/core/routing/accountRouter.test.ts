@@ -7,7 +7,6 @@ import { type AccountPool, AccountSelector } from "./accountRouter";
 import type { PlacedWorkData } from "./placedWork";
 import { type ProjectTasks, projectSides, waitingApart } from "./projectSide";
 
-/** This Mac's project-side reader over its own accounts, as `homeRouting` composes it. */
 /** The home's plan-side reader (`startHomeRouting`) over this pool, with no other computer. */
 function homeSides(tasks: ProjectTasks, pool: AccountPool) {
   const sides = projectSides(
