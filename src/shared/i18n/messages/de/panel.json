@@ -40,6 +40,7 @@
   "panelChangeKeptJobCheck": "Behaltenen Auftrag prüfen",
   "panelChangeLanguage": "Sprache",
   "panelChangeModelPins": "Welches Modell jede Art von Aufgabe nutzt",
+  "panelChangeModelsCheck": "Nach neuen Modellen suchen",
   "panelChangeNoDelete": "Ein Panel löscht nie etwas von dir. Nichts wurde geändert.",
   "panelChangeNotAsked": "Nur dein eigener Klick oder Tastendruck in diesem Panel ändert eine Einstellung. Nichts wurde geändert.",
   "panelChangeNotGranted": "Dieses Panel darf {setting} nicht ändern. Nichts wurde geändert.",

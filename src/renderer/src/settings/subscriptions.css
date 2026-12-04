@@ -112,6 +112,29 @@
   color: var(--danger);
 }
 
+/* Check for new models' line under its row (docs/model-lists.md, "Checking
+   one account now"): indented to the account's name, as the row's own facts
+   read, and only a failure takes a warning color. */
+.fm-subs-model-check {
+  padding-block: 0 9px;
+  padding-inline: calc(var(--space-4) + 6px + 14px + 112px + 14px) var(--space-4);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--fg-3);
+  overflow-wrap: anywhere;
+}
+
+.fm-subs-model-check:is(
+  [data-outcome="busy"],
+  [data-outcome="signed-out"],
+  [data-outcome="timed-out"],
+  [data-outcome="missing"],
+  [data-outcome="failed"],
+  [data-outcome="refused"]
+) {
+  color: var(--warn);
+}
+
 .fm-subs-verdict {
   font-family: var(--font-mono);
   font-size: var(--text-xs);
@@ -148,6 +171,9 @@
 /* A cramped column: dot · identity · kebab, the meter flow underneath, and
    the provider name joins the label ("Codex · Personal"). */
 @container (max-width: 640px) {
+  .fm-subs-model-check {
+    padding-inline-start: calc(var(--space-4) + 6px + 14px);
+  }
   .fm-subs-row {
     grid-template-columns: 6px minmax(0, 1fr) 28px;
     grid-template-areas:

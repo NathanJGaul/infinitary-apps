@@ -48930,6 +48930,43 @@
         ]
       }
     },
+    "inf:models:check": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "checked",
+              "busy",
+              "signed-out",
+              "timed-out",
+              "missing",
+              "failed",
+              "none"
+            ]
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      }
+    },
     "inf:quota:models": {
       "effect": "read",
       "reach": "views",
@@ -98704,6 +98741,7 @@
                       "automation-pause-all",
                       "update-channel",
                       "update-check",
+                      "models-check",
                       "inbox-link",
                       "decision-use-off",
                       "private-site-remove",
@@ -99384,6 +99422,7 @@
                       "automation-pause-all",
                       "update-channel",
                       "update-check",
+                      "models-check",
                       "inbox-link",
                       "decision-use-off",
                       "private-site-remove",
@@ -127084,6 +127123,7 @@
                       "automation-pause-all",
                       "update-channel",
                       "update-check",
+                      "models-check",
                       "inbox-link",
                       "decision-use-off",
                       "private-site-remove",
@@ -127764,6 +127804,7 @@
                       "automation-pause-all",
                       "update-channel",
                       "update-check",
+                      "models-check",
                       "inbox-link",
                       "decision-use-off",
                       "private-site-remove",

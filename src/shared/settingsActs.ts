@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { AccountView } from "./accounts";
 import type { ActionLine } from "./actions";
 import type { DecisionsView } from "./decisions";
 import { offersRestart, restartRoute } from "./deviceActs";
@@ -8,6 +9,7 @@ import { type DeviceView, deviceRunsWork, deviceWords } from "./devices";
 import * as m from "./i18n/messages.generated";
 import type { IntegrationsView } from "./integrations";
 import type { KeptJobsView, KeptJobView } from "./keptJobs";
+import type { ModelCheck } from "./modelCheck";
 import type { PersonalSnapshot } from "./personal/manifest";
 import type { PrivateSiteChange, PrivateSitesView } from "./privateSites";
 import type { SecretsView } from "./secrets";
@@ -106,6 +108,33 @@ export const settingsActs = {
         : v.available
           ? `checked for updates: ${v.latest} is ready`
           : "checked for updates: up to date",
+  },
+  "models-check": {
+    area: "intelligence",
+    tier: "asked",
+    change: "inf:models:check",
+    current: "inf:accounts:list",
+    value: z.strictObject({ accountId: idSchema }),
+    // i18n-exempt: served to the first mate, a model, never shown
+    line: "Check one account for new models now, as its row's Check for new models does, when asked: reads that account's model list with no model turn and answers how it ended (checked, busy, signed-out, timed-out, missing, failed, or none when the account offers no check).",
+    toRequest: (v) => [v.accountId],
+    readValue: (current) => ({
+      accounts: (current as AccountView[]).map((a) => ({
+        id: a.id,
+        providerId: a.providerId,
+        label: a.label,
+      })),
+    }),
+    // An account that offers no check found nothing to do, so it leaves no line.
+    trailOf: (args, result, before) => {
+      const { outcome } = result as ModelCheck;
+      if (outcome === "none") return null;
+      const account = (before as AccountView[] | undefined)?.find((a) => a.id === args[0]);
+      return { account: account?.label ?? args[0], outcome };
+    },
+    answers: (result) => ({ outcome: (result as ModelCheck).outcome }),
+    // i18n-exempt: an operation's saved title, written in English like every catalog line's done
+    done: (v) => `checked ${v.account} for new models: ${v.outcome}`,
   },
   "inbox-link": {
     area: "integrations",

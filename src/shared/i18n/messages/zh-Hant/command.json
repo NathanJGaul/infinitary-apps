@@ -105,6 +105,8 @@
   "commandMessageScrollCardUpWords": "向上翻頁，上一頁",
   "commandMessageTakeBack": "撤回你的上一則訊息",
   "commandMessageTakeBackWords": "撤回, 復原, 取消傳送, 訊息",
+  "commandModelsCheck": "檢查新模型",
+  "commandModelsCheckWords": "模型, 重新整理, 新, 列表, 訂閱, 帳號",
   "commandMoveDown": "向下移動",
   "commandMoveDownWords": "方向鍵, 下, 下一個",
   "commandMoveFirst": "移到開頭",

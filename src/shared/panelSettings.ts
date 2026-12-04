@@ -169,6 +169,7 @@ export const PANEL_SETTINGS: Record<ActionName, PanelSetting> = {
   "key-reminders": { unreadable: "later" },
   "update-channel": { unreadable: "home" },
   "update-check": { unreadable: "act" },
+  "models-check": { unreadable: "act" },
   "inbox-link": { unreadable: "act" },
   "panel-retry": { unreadable: "act" },
   "panel-ask-again": { unreadable: "act" },

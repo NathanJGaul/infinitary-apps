@@ -2,6 +2,7 @@ import type { AppCostLimitView, CostLimit } from "@shared/costLimit";
 import type { DeviceChip, DeviceInvite, DeviceInviteRequest, DeviceSystem } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
 import type { ForgeChangesView } from "@shared/forges";
+import type { ModelCheckOutcome } from "@shared/modelCheck";
 import type { PanelRemoveAnswer } from "@shared/personal/panelRemoval";
 import type { ProviderView } from "@shared/providers";
 import type { QuotaSnapshotView } from "@shared/quota";
@@ -422,6 +423,12 @@ export type CoreServices = {
    * never awaited (docs/model-lists.md). Absent reads nothing.
    */
   allowanceOpened?: () => Promise<QuotaSnapshotView | undefined>;
+  /**
+   * Check for new models on one of this Mac's account rows: its model list
+   * read now, Antigravity's through the offer check, answering how it ended
+   * (docs/model-lists.md, "Checking one account now"). Absent checks nothing.
+   */
+  checkModels?: (accountId: string) => Promise<ModelCheckOutcome>;
   settings: SettingsStore;
   /**
    * The Notifications switch changed (Settings -> General): a phone

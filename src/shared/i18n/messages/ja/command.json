@@ -105,6 +105,8 @@
   "commandMessageScrollCardUpWords": "ページアップ、前の画面",
   "commandMessageTakeBack": "最後のメッセージを取り消す",
   "commandMessageTakeBackWords": "取り消し, 元に戻す, 送信取消, メッセージ",
+  "commandModelsCheck": "新しいモデルを確認",
+  "commandModelsCheckWords": "モデル, 更新, 新しい, 一覧, サブスクリプション, アカウント",
   "commandMoveDown": "下へ移動",
   "commandMoveDownWords": "矢印, 下, 次",
   "commandMoveFirst": "先頭へ移動",

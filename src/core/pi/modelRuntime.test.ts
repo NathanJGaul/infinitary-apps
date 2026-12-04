@@ -10,6 +10,7 @@ import {
   createModelRuntime,
   MODEL_REFRESH_TIMEOUT_MS,
   modelLookup,
+  refreshCatalogInBackground,
 } from "./modelRuntime";
 
 /**
@@ -171,6 +172,40 @@ describe("createModelRuntime", () => {
     const unreachable = await startCatalog(({ hang }) => hang());
     const next = await createModelRuntime({ ...store, catalogBaseUrl: unreachable });
     expect(staticGrokIds(next)).toContain("grok-9.9");
+  });
+
+  // INF-8664's approved plan, part 3, and the captain's answer on its
+  // review: a person's Check for new models asks pi.dev now, even inside
+  // Pi's own 4-hour window, and says whether the catalog landed.
+  it("asks pi.dev again inside Pi's window only when forced, and says whether it landed", async () => {
+    let served = [{ id: "grok-9.9", name: "Grok 9.9", api: "openai-responses" }];
+    let failing = false;
+    let asked = 0;
+    const catalogBaseUrl = await startCatalog(({ status }) => {
+      asked += 1;
+      if (failing) return status(500, "down");
+      status(200, JSON.stringify(served), {
+        "last-modified": new Date(Date.now() + 60_000).toUTCString(),
+      });
+    });
+    const { runtime, refreshed } = await createWithRefresh({ ...signedInStore(), catalogBaseUrl });
+    await refreshed;
+    expect(asked).toBe(1);
+    served = [...served, { id: "grok-9.10", name: "Grok 9.10", api: "openai-responses" }];
+
+    // Inside the window an ordinary refresh asks nothing.
+    await refreshCatalogInBackground(runtime);
+    expect(asked).toBe(1);
+    expect(staticGrokIds(runtime)).not.toContain("grok-9.10");
+
+    expect(await refreshCatalogInBackground(runtime, undefined, { force: true })).toBe(true);
+    expect(asked).toBe(2);
+    expect(staticGrokIds(runtime)).toContain("grok-9.10");
+
+    failing = true;
+    // Pi retries a failing catalog request on its own before it gives up.
+    expect(await refreshCatalogInBackground(runtime, undefined, { force: true })).toBe(false);
+    expect(asked).toBeGreaterThan(2);
   });
 
   it("returns at once, with the bundled list, while the fetch never answers", async () => {

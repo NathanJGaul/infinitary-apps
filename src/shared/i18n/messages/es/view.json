@@ -30,6 +30,7 @@
   "viewHomeUpdateStarting": "Iniciando la actualización en {name}.",
   "viewHomeUpdateTryAgain": "Volver a intentar",
   "viewHomeUpdateWaitingFor": "Esperando a que {tasks} termine lo que está ejecutando.",
+  "viewModelCheckUpdateThere": "Actualiza Infinitary en {mac} antes de buscar modelos nuevos aquí.",
   "viewPillNewer": "{name} tiene una versión más reciente de Infinitary. Actualiza Infinitary en esta computadora para hacer cambios.",
   "viewPillNewerHears": "{name} tiene un Infinitary más reciente. Tu primer oficial sigue escuchando tus mensajes, y los botones vuelven cuando se actualice Infinitary en esta computadora.",
   "viewPillOlderHears": "{name} tiene un Infinitary más antiguo. Tu primer oficial sigue escuchando tus mensajes, y los botones vuelven cuando se actualice Infinitary allí.",

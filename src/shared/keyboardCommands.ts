@@ -1332,6 +1332,22 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandAllowanceRecheckWords());
     },
   },
+  // Check for new models on every account of this Mac's that has a free read,
+  // as each row's menu item does, opening Subscriptions so each row says how
+  // its check ended (docs/model-lists.md, "Checking one account now"). No default key.
+  "models.check": {
+    get label() {
+      return m.commandModelsCheck();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "view",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandModelsCheckWords());
+    },
+  },
   // Devices, with the first computer whose update's save passed its limit and
   // let it go chosen and focus on its Update now (docs/devices.md, "Saving work before an
   // update"); chosen by name, and only where Devices shows.
