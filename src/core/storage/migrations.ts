@@ -1676,7 +1676,6 @@ export const MIGRATIONS: readonly Migration[] = [
   // A repository's settings from its own files (docs/project-files.md); its own comment says what and how to undo it.
   addProjectFileSettingsColumn,
   addNotesCarried,
-  // A job row's stop time and kept end; its own comment says what and how to undo it.
   addJobEnds,
 ];
 
