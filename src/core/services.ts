@@ -510,9 +510,8 @@ export async function createServices(
       ? { deltaTrigger: { rows: standIns.taskDeltaRows, bytes: BOARD_DELTA_TRIGGER.bytes } }
       : {}),
   });
-  // Background jobs (R2): the end is the wake, told once (`JobEnds`) from
-  // the job's row. Telling is late-bound because the agent and supervisor
-  // are built below; boot recovery tells the rows the last run left.
+  // Background jobs (R2): the end is the wake, told once (`JobEnds`) from its row;
+  // late-bound, as the agent and supervisor are built below.
   let tellJobEnd: (end: JobExit) => Told = () => "later";
   const jobRows = new JobStore(db);
   const jobEnds = new JobEnds({
@@ -1408,17 +1407,15 @@ export async function createServices(
     // not a decision: one feed line, never a wake (WI-13).
     if (end.interrupted === "quit" || end.interrupted === "crash")
       broadcastEvent(interruptedJobNote(end, (id) => tasks.get(id)?.title));
-    // The `[fm-op]` label stays: it is the wording the Firstmate's prompt
-    // names for host operations and only the model is served it (Observe,
-    // a dev-only surface, is the one place a person can read it). Origin
-    // is the `agent` stamp, never the label.
+    // The `[fm-op]` label stays: the Firstmate's prompt names it for host operations
+    // and only the model is served it (Observe, a dev-only surface, is the one place
+    // a person reads it). Origin is the `agent` stamp, never the label.
     else firstmate.notifyOp(jobExitWake(end, "firstmate"), "agent");
     return "kept";
   };
-  // Boot recovery (bootRecovery.ts): safe mode is said once, each job's
-  // end the last run left reaches its owner once, then the cut-off, inbox
-  // and idle sweeps run, and wakes parked on the retired supervision lane
-  // go to the first mate.
+  // Boot recovery (bootRecovery.ts): safe mode is said once, each job's end the
+  // last run left reaches its owner once, then the cut-off, inbox and idle sweeps
+  // run, and wakes parked on the retired supervision lane go to the first mate.
   if (!options.paused)
     recoverAtBoot({
       enteredSafeMode,
