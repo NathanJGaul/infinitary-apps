@@ -7,11 +7,12 @@ import type { Card, ChoiceCarriedRecord } from "@shared/cards";
 import { plainProblem, type TypedFailure } from "@shared/plainProblem";
 import { opensPullRequest } from "@shared/repos";
 import type { TaskDeliveryMode } from "@shared/tasks";
+import { retireClosedCopy } from "../computers/copyClose";
 import { mergingClose } from "../storage/changeProjection";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
-import { keptWorkWords, type TaskWorkspace } from "../workspace/workspaceService";
+import type { TaskWorkspace } from "../workspace/workspaceService";
 import { answersByShape, type ClosingPlace } from "./askEnding";
 import type { AnswerTaskClosedPayload } from "./captainWakes";
 import { escapeCardText } from "./cardText";
@@ -485,7 +486,7 @@ export class TaskClosing {
       // Every close keeps a copy whose work cannot be saved (INF-3169's one
       // drop); only dropping the closed task again removes it.
       const { retiring } = step("close-worktree", () => ({
-        retiring: this.retireWorktreeOf(closed, { force: close.removeKept === true }),
+        retiring: this.retireClosedCopyOf(closed, { force: close.removeKept === true }),
       }));
       await retiring;
     }
@@ -666,7 +667,7 @@ export class TaskClosing {
     // A close's sweep of what the task left running goes first (docs/leftover-programs.md).
     await this.host.leftovers?.settled(taskId);
     try {
-      return await this.retireWorktreeOf(record, options);
+      return await this.retireClosedCopyOf(record, options);
     } catch (caught) {
       // The save succeeded or was not needed, but removing the tree failed:
       // the next boot's hygiene pass tries again.
@@ -676,14 +677,12 @@ export class TaskClosing {
   }
 
   /**
-   * The one retirement of a record's worktree. An ANSWER task's worktree
-   * (Task B) was a laboratory the brief said would be discarded, so it
-   * goes with nothing saved; every other goes through the save first. The
-   * timeline says what happened: a save as a quiet line (the ref itself
-   * stays in the event's data, never in words a surface shows), a failed
-   * save as a feed line - a kept tree is never silent again.
+   * A closed record's working copy at the home goes by the rule every
+   * computer's does (`retireClosedCopy`): what never merged is saved first,
+   * an answer task's work included, and a copy whose save fails stays and
+   * the feed says so, unless `force`, the person's own discard, removes it.
    */
-  private async retireWorktreeOf(
+  private async retireClosedCopyOf(
     record: TaskRecord,
     options: { keepAlways?: boolean; force?: boolean; noteKept?: boolean } = {},
   ): Promise<"removed" | "kept" | "none"> {
@@ -691,44 +690,23 @@ export class TaskClosing {
     // retires its copy there, at reconnect if necessary. A remote path must
     // never be inspected here or marked removed before that owner confirms it.
     if (record.deviceId) return record.workspaceState === "present" ? "kept" : "none";
-    const taskId = record.id;
     const workspace = workspaceOf(record);
-    const stillPresent = () => this.host.tasks.get(taskId)?.workspaceState === "present";
-    if (this.host.deliverableOf(record) === "answer") {
-      await this.host.workspace.removeTaskWorktree(workspace);
-      this.host.tasks.placement.markWorkspaceRemoved(taskId);
-      return "removed";
-    }
-    const retired = await this.host.workspace.retireTaskWorktree(
-      workspace,
-      options.keepAlways ? { keepAlways: true } : {},
+    const closed = await retireClosedCopy(
+      this.host.tasks,
+      record.id,
+      () =>
+        this.host.workspace.retireTaskWorktree(
+          workspace,
+          options.keepAlways ? { keepAlways: true } : {},
+        ),
+      {
+        ...(options.force
+          ? { discard: () => this.host.workspace.removeTaskWorktree(workspace) }
+          : {}),
+        ...(options.noteKept === false ? { noteKept: false } : {}),
+      },
     );
-    if (retired.outcome === "kept") {
-      if (options.force) {
-        await this.host.workspace.removeTaskWorktree(workspace);
-        this.host.tasks.placement.markWorkspaceRemoved(taskId);
-        return "removed";
-      }
-      // Git was awaited: a concurrent close may have removed it meanwhile.
-      if (!stillPresent()) return "none";
-      if (options.noteKept !== false) {
-        this.host.tasks.note(
-          taskId,
-          "working copy kept - its work could not be saved first; discard to remove it",
-          { news: true, feed: true, data: { kept: true, reason: retired.reason } },
-        );
-      }
-      return "kept";
-    }
-    if (stillPresent()) this.host.tasks.placement.markWorkspaceRemoved(taskId);
-    if (retired.kept) {
-      this.host.tasks.note(
-        taskId,
-        `working copy removed - ${keptWorkWords(retired.kept)} saved first`,
-        { news: false, data: { saved: retired.kept } },
-      );
-    }
-    return "removed";
+    return closed.outcome;
   }
 
   /**

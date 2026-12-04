@@ -458,10 +458,12 @@ describe("the working copies a computer that runs work keeps", () => {
     await git(dir, ["checkout", "--quiet", "--detach", main]);
     writeFileSync(join(dir, "notes.txt"), "what the review found\n");
     const checkedOut = await commitAll(dir, "docs: note what the review found");
+    // Both commits count, the branch's and the checkout's: the one reading
+    // of unmerged work (docs/helper.md, "Its working copies").
     expect(await copies.status(task)).toEqual({
       present: true,
       dirty: false,
-      unlandedCommits: 1,
+      unlandedCommits: 2,
       origin,
       checkedOut: { branch: null, head: checkedOut, dirty: false },
     });
@@ -634,6 +636,32 @@ describe("the working copies a computer that runs work keeps", () => {
     expect(readFileSync(join(copies.dir("t-plain"), "only-copy.txt"), "utf8")).toBe("work");
     expect(await copies.keep("t-absent")).toEqual({ kept: null });
     await copies.retire("t-absent", null);
+  });
+
+  // An empty folder a task left goes on every computer, as the home's own
+  // leftover rule removes one (docs/helper.md, "One rule on every computer").
+  it("removes an empty folder a task left, and reads it as no working copy", async () => {
+    const { copies } = computer();
+    mkdirSync(copies.dir("t-empty"), { recursive: true });
+    expect(await copies.status("t-empty")).toEqual({
+      present: false,
+      dirty: false,
+      unlandedCommits: 0,
+    });
+    expect(existsSync(copies.dir("t-empty"))).toBe(false);
+  });
+
+  // An empty remote gets one stated answer, which on a computer that runs
+  // work is a refusal in words (docs/helper.md, "One rule on every computer").
+  it("refuses a working copy of a project whose origin holds no commits yet, and keeps no clone", async () => {
+    const root = scratchDir("infinitary-copies-empty-");
+    const origin = join(root, "origin.git");
+    await git(root, ["init", "--quiet", "--bare", "--initial-branch=main", origin]);
+    const { dataDir, copies } = computer();
+    await expect(copies.prepare("t-unborn", { origin })).rejects.toThrow(
+      "The project's origin holds no commits yet.",
+    );
+    expect(readdirSync(join(dataDir, "repos"))).toEqual([]);
   });
 
   it("retires a working copy that holds nothing unmerged with nothing kept, and parks it warm for the next task", async () => {

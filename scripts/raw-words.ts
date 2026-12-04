@@ -377,6 +377,8 @@ export const RAW_WORDS_LEDGER: Readonly<Record<string, number>> = {
   "src/core/claude/claudeRollingSession.ts": 8,
   "src/core/claude/claudeSessionRecord.ts": 5,
   "src/core/claude/session.ts": 1,
+  // Split out of taskClose.ts and placedCopies.ts: the close notes both wrote.
+  "src/core/computers/copyClose.ts": 3,
   "src/core/connection/connection.ts": 50,
   "src/core/decisions/cardReader.ts": 18,
   "src/core/decisions/correctionCases.ts": 12,

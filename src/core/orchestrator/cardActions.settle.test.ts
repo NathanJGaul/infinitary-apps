@@ -374,6 +374,26 @@ describe("CrewSupervisor", () => {
     );
   });
 
+  // An answer task's working copy is saved before it goes, as every task's
+  // is, never discarded unsaved (docs/helper.md, "One rule on every computer").
+  it("saves an answer task's work before its working copy goes, as every close does", async () => {
+    const { supervisor, tasks, workspace } = setup(fakeCrewmate());
+    seedTask(tasks, {
+      id: "asked",
+      title: "Research the footer",
+      status: "idle",
+      worktreeDir: "/asked",
+      shape: { kind: "research", deliverable: "answer" },
+    });
+    await supervisor.settling.settle.settleTask("asked", "discard", true);
+    await vi.waitFor(() =>
+      expect(workspace.retireTaskWorktree).toHaveBeenCalledWith(
+        expect.objectContaining({ taskId: "asked", cwd: "/asked" }),
+        expect.anything(),
+      ),
+    );
+  });
+
   it("stays quiet on contention, which settles nothing and has no outcome to report", async () => {
     const operation = deferred<{ dirty: boolean; unlandedCommits: number }>();
     const { supervisor, tasks, workspace, ops } = setup(fakeCrewmate());

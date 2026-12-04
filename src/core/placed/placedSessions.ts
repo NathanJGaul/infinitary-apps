@@ -303,6 +303,8 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
       closeThere: (deviceId, task, orderId) => this.closes.closeThere(deviceId, task, orderId),
       awayCopyKept: (taskId) => this.host?.awayCopyKept?.(taskId),
       copyRecordThere: (deviceId, task) => this.copyRecordThere(deviceId, task),
+      heldThere: async (deviceId) =>
+        (await this.readRoster(deviceId)).tasks.map((entry) => entry.task),
     });
     this.accounts = new PlacedAccounts({
       ...options,

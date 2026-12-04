@@ -31,7 +31,7 @@ import { claudeReportingDeps } from "./claude/claudeCostPolicy";
 import { defaultClaudeConfigDir } from "./claude/claudeQuota";
 import { createClaudeSessionFactory } from "./claude/session";
 import { type SavedResets, signOutCodexHome } from "./codex/savedResets";
-import { computerPortOf } from "./computers/computers";
+import { computerPortOf, homeCopiesOf, homeCopyKeeper } from "./computers/computers";
 import type { CoreServices } from "./coreServices";
 import { CORRECTION_CASES, CORRECTION_QUESTIONS } from "./decisions/correctionConsumer";
 import { startHomeDecisions } from "./decisions/homeDecisions";
@@ -154,7 +154,6 @@ import { usageReportRoutes } from "./usageReport/usageConnection";
 import { adoptBundledGit } from "./workspace/bundledGit";
 import { RepoRegistry } from "./workspace/repoRegistry";
 import { readProjectSshHosts, readSshHostNames, sshHostName } from "./workspace/sshHostName";
-import { WorkspaceService } from "./workspace/workspaceService";
 
 /**
  * The core composition root (daemon study D1,
@@ -258,7 +257,7 @@ export async function createServices(
     appPath: host.app.appDir,
   });
   const namingRule = () => runbooks.naming();
-  const workspace = new WorkspaceService(paths, { namingRule, knownHosts });
+  const workspace = homeCopyKeeper(paths, namingRule, knownHosts);
   const settings = new SettingsStore(db, desktopConventions(host.app.platform).dictationKey);
   const pluginRecords = new PluginRecords(db);
   const runbooks = new Runbooks(
@@ -1522,8 +1521,9 @@ export async function createServices(
       upkeep: { served, settings, slots, firstmate, sessions: supervisor.sessions, emit },
       firstRun: () => firstLaunch.firstRun,
       now: ticker.now,
+      copies: homeCopiesOf(tasks, workspace),
     },
-    { signIns: deviceSignIns, reachOf, changesOf: (id) => workDevices.version(id)?.changes },
+    { signIns: deviceSignIns, reachOf, versions: workDevices, copies: placed.copies },
   );
   const credits = startHomeCredits({
     homeQuota,

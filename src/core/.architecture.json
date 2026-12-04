@@ -461,12 +461,47 @@
     {
       "from": "helper",
       "to": "computers",
-      "why": "builds its sign-ins report"
+      "why": "builds its sign-ins report and refuses to remove unkept work"
     },
     {
       "from": "computers",
       "to": "shared",
       "why": "reads sign-in and device shapes"
+    },
+    {
+      "from": "computers",
+      "to": "workspace",
+      "why": "builds the home's copy keeper, reads unmerged work and keeps, takes and removes the home's copies"
+    },
+    {
+      "from": "workspace",
+      "to": "computers",
+      "why": "retires a closed task's copy by the one rule"
+    },
+    {
+      "from": "computers",
+      "to": "tasks",
+      "why": "keeps a closed copy's record in step"
+    },
+    {
+      "from": "computers",
+      "to": "storage",
+      "why": "finds a task's copy from its record"
+    },
+    {
+      "from": "computers",
+      "to": "placed",
+      "why": "reads a computer's hello and sends copy orders there"
+    },
+    {
+      "from": "orchestrator",
+      "to": "computers",
+      "why": "retires a closed task's copy"
+    },
+    {
+      "from": "placed",
+      "to": "computers",
+      "why": "retires copies there by the one rule"
     },
     {
       "from": "axi",

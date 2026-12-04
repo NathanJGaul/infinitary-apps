@@ -649,8 +649,8 @@ export function handOffShape(
 
 /**
  * The hidden ref a task's unlanded work was saved on when its working
- * copy went, read off the timeline's save note (`retireWorktreeOf`); none
- * when nothing was saved - an answer task, or work that was all in.
+ * copy went, read off the timeline's save note (`retireClosedCopy`); none
+ * when nothing was saved, its work all merged.
  */
 function keptRefOf(tasks: TaskService, taskId: string): string | undefined {
   const saves = tasks

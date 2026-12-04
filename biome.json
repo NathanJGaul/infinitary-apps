@@ -543,6 +543,8 @@
         "!src/core/knowledge/knowledgeSources.integration.test.ts",
         "!src/core/workspace/changeLines.test.ts",
         "!src/core/workspace/workspaceService.test.ts",
+        "!src/core/workspace/clone.test.ts",
+        "!src/core/computers/copies.bounded.test.ts",
         "!src/core/workspace/naming.test.ts",
         "!tests/naming-replacement.test.ts",
         "!tests/catalog-merges.test.ts",

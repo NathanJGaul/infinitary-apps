@@ -65,6 +65,7 @@ import {
 } from "../storage/projectStore";
 import type { SettingsStore } from "../storage/settingsStore";
 import { prepared } from "../storage/statements";
+import { cloneProject } from "./clone";
 import { APP_GIT_IDENTITY, git, isGitRepo } from "./git";
 import { composedName } from "./naming";
 import {
@@ -155,6 +156,9 @@ type Row = {
 
 /** Where a new repository goes: a task key of its own, or the existing project it joins by key. */
 type Into = { key?: string | undefined; project?: string | undefined };
+
+/** A large project over a slow line clones in this; a remote that never answers does not hold the setup forever. */
+const CLONE_TIMEOUT_MS = 60 * 60 * 1000;
 
 const ROW_COLUMNS =
   "id, name, path, setup_kind, kind, origin, forge_kind, forge_host, delivery, autonomy, rigor, runs_on, placement_requirements_json, scope, contribution_json, batch_json, no_checks_json, batch_gap_minutes, contributor_disclosure, file_settings_json";
@@ -1292,12 +1296,10 @@ export class RepoRegistry {
     }
     const repoName = this.uniqueName(name ?? nameFromOrigin(origin), parent);
     const target = join(parent, repoName);
-    // "--" so an origin starting with "-" can never be read as a git option.
-    await git(parent, ["clone", "--", origin, repoName]);
+    const cloned = await cloneProject(origin, target, { bare: false, timeoutMs: CLONE_TIMEOUT_MS });
     this.linkFromFleetRoot(parent, repoName);
-    // An empty remote clones with an unborn HEAD; seed it like init so task
-    // worktrees can branch.
-    const createdInitialCommit = await this.ensureInitialCommit(target);
+    // An empty remote's answer here: seed it like init so task worktrees can branch.
+    const createdInitialCommit = cloned.empty && (await this.ensureInitialCommit(target));
     const repo = await this.insertReading({
       name: repoName,
       path: target,

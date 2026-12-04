@@ -936,10 +936,28 @@ Its parts sit beside it in `src/core/placed/`: what the crew reads of the comput
 
 A task runs in a working copy of its own on the computer that runs it, made from where its project lives with the app's own git there, and its work comes to the home over the connection, never through where the project lives.
 
+**One rule on every computer.**
+The home's own working copies and each computer's that runs work go by the same code:
+
+- **What a copy holds that never merged** has one reading (`unmergedWork`, `src/core/workspace/unmergedWork.ts`): its uncommitted edits, tracked or untracked, and the commits of its checkout and of its task branch that are on neither the main line nor in the commit its work was kept in.
+  The home's close, a discard's warning, `inf:working-copy:status` and `retire`, the leftover rules and uninstalling a computer that runs work all read it there (`holdsUnmergedWork`).
+- **Removing a copy** at a task's close or in a leftover pass has one rule (`retireCopy`, `src/core/computers/copies.ts`), over the copies side of the computer port (`ComputerCopiesSide`: list, status, keep, take, retire): what never merged is saved as one commit where the copy is, that commit is brought to the home's repository, and only then is the copy removed, by a side that checks first it holds nothing beyond the kept commit (`refuseUnkeptWork`).
+  A save that fails, a copy holding work the save did not, or a kept commit with no repository at the home keeps the copy as it was.
+  The home's side answers by direct calls (`homeCopies`, `src/core/computers/homeCopies.ts`); another computer's by orders over the connection (`PlacedCopies.copiesOn`).
+  The other removals keep their own owners and do not go through it: a person's discard, a start that failed before the task ran, a purge and a project's move.
+- **A closed task's copy** goes by that rule wherever it is, and the record follows the same way (`retireClosedCopy`, `src/core/computers/copyClose.ts`): removed with a quiet note naming what was saved first, or kept with a feed line at the home; a copy on another computer that is kept is tried again the next time that computer is back.
+  An answer task's work is saved first like any other task's.
+- **An empty folder** a task left, such as one a failed `worktree add` leaves, holds nothing and is removed on either computer.
+- **The copy keeper** (`WorkspaceService`) is built on each computer by one function (`copyKeeper`, `src/core/workspace/copyKeeper.ts`) whose naming rule, known hosts, pool of warm copies and fetch timeout are each required.
+  A computer that runs work states no naming rule: the naming runbook lives at the home, and a commit made there is a kept save the home reads, never a change it publishes.
+- **The clone** of a project is one routine (`cloneProject`, `src/core/workspace/clone.ts`): it takes the default branch `origin` declares, every remote step bound by a timeout with no terminal prompt.
+  The home's clone is git's own `git clone`, holding every branch and tag with its default branch checked out and tracking `origin`, bound by an hour; a computer that runs work's is bare and holds the default branch alone, bound by two minutes.
+  An `origin` with no branch at all answers empty: the home seeds its first commit, as for a new project, on the branch `origin` names and already tracking it, and a computer that runs work refuses in words, "The project's origin holds no commits yet."
+
 **On the computer** (`WorkingCopies`, `src/core/helper/workingCopies.ts`, the one writer of `repos/`, `worktrees/`, `worktree-pool/`, `worktree-trash/`, `default-workspace/`, `bundles/` and `artifacts/`):
 
 - **The clone.**
-  A project is cloned here once, the first time the home gives this computer a task in it: a bare repository in `repos/`, named for its origin, that fetches only the default branch `origin` declares.
+  A project is cloned here once, the first time the home gives this computer a task in it: a bare repository in `repos/`, named for its origin, that fetches only the default branch `origin` declares (above, "The clone").
   It is made under a temporary name and takes its own only once whole, so a failed clone leaves nothing behind.
   A later task in the project uses it only while the clone's saved `origin` is the project's address exactly, read as saved and never as this computer's git rewrites it (`url.<base>.insteadOf`), so a computer whose git fetches SSH addresses over HTTPS keeps using its clone of a project added by its SSH address.
   Its git answers GitHub with this computer's own sign-in in `forges/` when it has one (above, "Running"); a GitHub refusal reads as GitHub's sign-in being needed (`forgeAuthRequired`), and git never waits on a terminal.

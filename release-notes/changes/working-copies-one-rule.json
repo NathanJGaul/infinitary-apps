@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "working-copies-one-rule",
+      "kind": "fix",
+      "area": "devices",
+      "title": "A task's work is saved before its working copy goes, on every computer",
+      "body": "Your Mac and each computer that runs work now keep and remove a task's working copy by the same rule. A research or question task's edits are saved when it closes, as every other task's are. Commits a crewmate made on another branch or a detached checkout count as unmerged work on every computer, so they are saved too. An empty folder a task left behind is removed on other computers as it is on your Mac. Starting a task on another computer in a project that holds no commits yet now says so in plain words, and a clone that stops answering no longer waits forever.",
+      "noPicture": "This changes what is saved and removed behind the scenes, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -4,6 +4,7 @@ import type { ProviderView } from "@shared/providers";
 import type { QuotaSnapshotView, RoutingSettings } from "@shared/quota";
 import type { AccountVault } from "../pi/accountVault";
 import type { AccountChange, Computer } from "./computers";
+import type { ComputerCopiesSide } from "./copies";
 import { computerForgesOf, type ServedLists, servedLists, signInsReport } from "./signInsReport";
 
 /**
@@ -44,6 +45,8 @@ export type HomeComputerOptions = {
   /** Read at each change: the first-run gate starts after the port does. */
   firstRun: () => { reconcile: () => unknown };
   now: () => number;
+  /** Its own working copies (`homeCopies`). */
+  copies: ComputerCopiesSide;
 };
 
 /** The home through the computer port (`./computers.ts`): its own store, called directly. */
@@ -69,6 +72,7 @@ export function homeComputer(options: HomeComputerOptions): Computer {
       fresh: said,
       set: (change) => setHere(options, change),
     },
+    copies: options.copies,
   };
 }
 

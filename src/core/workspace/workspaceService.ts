@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
@@ -12,6 +12,8 @@ import { forgeOf } from "@shared/forge";
 import type { ProjectFileChange, ProjectSettingChange } from "@shared/projectFiles";
 import { cutText } from "@shared/textCut";
 import type { NamingRule } from "../../shared/runbooks";
+import { retireCopy } from "../computers/copies";
+import { homeCopies } from "../computers/homeCopies";
 import { hostEnv } from "../hostEnv";
 import type { AppPaths } from "../paths";
 import { projectFolderChanges } from "../projectFiles/readFolder";
@@ -42,6 +44,14 @@ import {
   taskBranches,
   taskOfBranch,
 } from "./taskBranches";
+import {
+  assertCheckoutRoot,
+  countCommits,
+  type UnmergedWork,
+  unmergedWork,
+  workTips,
+  worktreeTree,
+} from "./unmergedWork";
 import { WorktreePool, type WorktreePoolOptions } from "./worktreePool";
 
 const execFileAsync = promisify(execFile);
@@ -1123,47 +1133,30 @@ export class WorkspaceService {
   }
 
   /**
-   * What a discard would destroy: uncommitted edits in the worktree plus
-   * branch commits not reachable from the repo's checked-out HEAD or its
-   * tracked integration refs (`trackedIntegrationRefs`). A missing worktree or branch counts as
-   * nothing to lose - there is nothing left to protect, and discard must
-   * still be able to clean up the bookkeeping.
+   * What removing the worktree would lose, by the one reading every
+   * computer uses (`unmergedWork`): edits the kept commit does not hold,
+   * and commits of its checkout and its branch that neither landed (its
+   * repository's checked-out HEAD or a tracked integration ref,
+   * `trackedIntegrationRefs`) nor are in `kept`. Without `strict`, a
+   * missing worktree or branch counts as nothing to lose, so a discard can
+   * still clean up the bookkeeping.
    */
   async taskWorkStatus(
     workspace: TaskWorkspace,
-    options: { strict?: boolean } = {},
-  ): Promise<{
-    dirty: boolean;
-    unlandedCommits: number;
-  }> {
-    let dirty = false;
-    let unlandedCommits = 0;
+    options: { strict?: boolean; kept?: string | null } = {},
+  ): Promise<UnmergedWork> {
+    let mainLine: string[];
     try {
-      // No folder is no working copy here: `git -C ""` would read the
-      // process's own folder instead.
-      if (!workspace.cwd) throw new Error(`The task has no working copy on ${HERE.this}.`);
-      dirty = (await git(workspace.cwd, ["status", "--porcelain"])) !== "";
-    } catch (caught) {
-      // Discard can clean up a missing tree; a verified release cannot infer
-      // that missing means safe to close.
-      if (options.strict) throw caught;
-    }
-    try {
-      const integrationRefs = await trackedIntegrationRefs(workspace);
-      const count = await git(workspace.repoDir, [
-        "rev-list",
-        "--count",
-        workspace.branch,
-        "--not",
-        "HEAD",
-        ...integrationRefs,
-      ]);
-      unlandedCommits = Number.parseInt(count, 10) || 0;
+      mainLine = await trackedIntegrationRefs(workspace);
     } catch (caught) {
       if (options.strict) throw caught;
-      // Branch already gone.
+      // Nobody can say what merged: only the folder's edits are read.
+      return {
+        ...(await unmergedWork({ ...workspace, branch: "" }, [], options)),
+        unlandedCommits: 0,
+      };
     }
-    return { dirty, unlandedCommits };
+    return unmergedWork(workspace, ["HEAD", ...mainLine], options);
   }
 
   /**
@@ -1176,23 +1169,29 @@ export class WorkspaceService {
    * needed; it never decides whether the tree goes, because a squash-merged
    * pull request reads as unlanded to ancestry forever.
    *
-   * The one exception: when the save itself fails, the tree stays exactly
-   * as it was and the outcome says why - never a removal on a guess.
+   * The one exception: when the save itself fails, or the tree holds work
+   * the save does not (`retireCopy`, the rule every computer's copies go
+   * by), the tree stays exactly as it was and the outcome says why - never
+   * a removal on a guess.
    */
   async retireTaskWorktree(
     workspace: TaskWorkspace,
     options: { keepAlways?: boolean } = {},
   ): Promise<WorktreeRetirement> {
-    let kept: KeptWork | null;
-    try {
-      kept = await this.keepUnlandedWork(workspace, options);
-    } catch (caught) {
-      const reason = gitFailure(caught);
-      console.warn(`[workspace] kept ${workspace.cwd}: its work could not be saved: ${reason}`);
-      return { outcome: "kept", reason };
-    }
-    await this.removeTaskWorktree(workspace);
-    return { outcome: "removed", kept };
+    const retired = await retireCopy(
+      homeCopies(this, async () => workspace),
+      workspace.taskId,
+      // Its own kept ref is in its own repository already.
+      { ...options, home: async () => workspace.repoDir || workspace.cwd },
+    );
+    if (retired.outcome === "removed") return retired;
+    const reason =
+      retired.outcome === "kept"
+        ? retired.reason
+        : // i18n-exempt: a reason for the log and the caller's own record, never drawn
+          "nowhere to keep its work";
+    console.warn(`[workspace] kept ${workspace.cwd}: its work could not be saved: ${reason}`);
+    return { outcome: "kept", reason };
   }
 
   /**
@@ -1213,7 +1212,7 @@ export class WorkspaceService {
     options: { keepAlways?: boolean } = {},
   ): Promise<KeptWork | null> {
     const { cwd, repoDir, branch, taskId } = workspace;
-    const tips = await this.workTips(workspace);
+    const tips = await workTips(workspace);
     const tip = tips[0];
     const dirty =
       cwd && existsSync(cwd) ? (await git(cwd, ["status", "--porcelain"])) !== "" : false;
@@ -1222,21 +1221,9 @@ export class WorkspaceService {
     const unlandedCommits = await countCommits(repoDir, tips, ["HEAD", ...integrationRefs]);
     if (!dirty && unlandedCommits === 0 && !options.keepAlways) return null;
 
-    let tree = await git(repoDir, ["rev-parse", `${tip}^{tree}`]);
-    if (dirty) {
-      const index = resolve(
-        cwd,
-        await git(cwd, ["rev-parse", "--git-path", "infinitary-kept-index"]),
-      );
-      const env = { GIT_INDEX_FILE: index };
-      try {
-        await git(cwd, ["read-tree", tip], { env });
-        await git(cwd, ["add", "-A"], { env });
-        tree = await git(cwd, ["write-tree"], { env });
-      } finally {
-        await rm(index, { force: true });
-      }
-    }
+    const tree = dirty
+      ? await worktreeTree(cwd, tip)
+      : await git(repoDir, ["rev-parse", `${tip}^{tree}`]);
     const ref = keptRefFor(taskId);
     let earlier = "";
     // An earlier save, under Firstmate 3000's name too, stays an ancestor.
@@ -1277,37 +1264,6 @@ export class WorkspaceService {
     ]);
     await git(repoDir, ["update-ref", "-m", `keep task ${taskId}`, ref, sha]);
     return { ref, sha, dirty, unlandedCommits };
-  }
-
-  /**
-   * The commits a worktree's checkout and branch hold that neither landed
-   * nor are in `kept`: what removing it would lose once `kept` holds its
-   * work. Throws when a tree still on disk cannot be read as a checkout.
-   */
-  async unkeptCommits(workspace: TaskWorkspace, kept: string | null): Promise<number> {
-    const tips = await this.workTips(workspace);
-    if (tips.length === 0) return 0;
-    const integrationRefs = await trackedIntegrationRefs(workspace);
-    return countCommits(workspace.repoDir, tips, [
-      ...(kept ? [kept] : []),
-      "HEAD",
-      ...integrationRefs,
-    ]);
-  }
-
-  /**
-   * The commits a worktree's work stands on: its checkout's while the tree
-   * is on disk, first, and its branch's head when that differs.
-   */
-  private async workTips(workspace: TaskWorkspace): Promise<string[]> {
-    const { cwd, repoDir, branch } = workspace;
-    const branchTip = branch ? await this.branchHead(repoDir, branch) : null;
-    let tip = branchTip;
-    if (cwd && existsSync(cwd)) {
-      await assertCheckoutRoot(cwd);
-      tip = await git(cwd, ["rev-parse", "--verify", "HEAD^{commit}"]);
-    }
-    return [...new Set([tip, branchTip].filter((sha): sha is string => Boolean(sha)))];
   }
 
   /**
@@ -1549,18 +1505,6 @@ async function deleteTree(dir: string): Promise<void> {
 }
 
 /**
- * Refuses a directory that is not the root of its own checkout: `git -C`
- * walks up to any enclosing repository, and reading THAT repository's
- * status would say nothing about this tree.
- */
-async function assertCheckoutRoot(cwd: string): Promise<void> {
-  const top = await git(cwd, ["rev-parse", "--show-toplevel"]);
-  if (realpathSync(top) !== realpathSync(cwd)) {
-    throw new Error(`${cwd} is not a checkout of its own`);
-  }
-}
-
-/**
  * The ref a review diff is measured from: the default branch read in place
  * of `origin`'s when one is named (`routedReviewBase`), else `origin`'s
  * fetched default branch, else the local one.
@@ -1701,11 +1645,6 @@ async function branchExists(repo: string, branch: string): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-async function countCommits(repoDir: string, from: string[], not: string[]): Promise<number> {
-  const count = await git(repoDir, ["rev-list", "--count", ...from, "--not", ...not]);
-  return Number.parseInt(count, 10) || 0;
 }
 
 /**

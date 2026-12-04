@@ -88,7 +88,9 @@ export const LEDGER: Ledger = {
     "src/core/orchestrator/startSettle.ts": [
       stands("link", "a start on another computer waits for that computer and its sign-in over the connection", 8),
     ],
-    "src/core/orchestrator/taskClose.ts": [merges("working-copies", 1)],
+    "src/core/orchestrator/taskClose.ts": [
+      stands("link", "a closed task's copy on another computer is retired by the same rule once that computer is in reach, so the home never reads a path there", 1),
+    ],
     "src/core/orchestrator/taskMoves.ts": [merges("computer-port", 1), stands("link", MOVES, 21)],
     "src/core/orchestrator/taskPlacement.ts": [
       merges("account-choice", 4),
@@ -343,41 +345,20 @@ export const LEDGER: Ledger = {
     },
 
     // Working copies and task files.
-    "holds-unmerged-work": {
-      merges: "working-copies",
-      sides: [
-        { path: "src/core/workspace/workspaceService.ts", name: "taskWorkStatus" },
-        { path: "src/core/helper/workingCopies.ts", name: "This task's working copy holds unmerged work the home has not kept." },
-        { path: "src/core/helper/cleanUp.ts", name: "status.present && (status.dirty || status.unlandedCommits > 0)" },
-      ],
-    },
-    "retire-at-close": {
-      merges: "working-copies",
-      sides: [
-        { path: "src/core/orchestrator/taskClose.ts", name: "retireWorktreeOf" },
-        { path: "src/core/placed/placedCopies.ts", name: "retire" },
-        { path: "src/core/helper/workingCopies.ts", name: "retire" },
-      ],
-    },
     "leftover-copy": {
-      merges: "working-copies",
+      stands: "owns",
+      why: "the rule that saves and removes a leftover copy is written once (retireCopy); each side finds the copies its own computer holds, the home by its folders and records, another computer by its roster and the copies a move left there",
       sides: [
         { path: "src/core/orchestrator/crewWatch.ts", name: "retireOrphanWorktrees" },
         { path: "src/core/placed/placedCopies.ts", name: "retireLeftover" },
       ],
     },
     "fork-push-check": {
-      merges: "working-copies",
+      stands: "link",
+      why: "the home matches a contribution's origin to its project; a computer that runs work checks a fork's push address it receives over the connection before its git is told to push there",
       sides: [
         { path: "src/shared/contributions.ts", name: "contributionOriginMatches" },
         { path: "src/core/helper/workingCopies.ts", name: "checkPushOrigin" },
-      ],
-    },
-    "clone-routine": {
-      merges: "working-copies",
-      sides: [
-        { path: "src/core/workspace/repoRegistry.ts", name: "clone" },
-        { path: "src/core/helper/workingCopies.ts", name: "clone" },
       ],
     },
     "git-hosts": {
