@@ -264,7 +264,8 @@ describe("a closed task's working files kept longer", () => {
     expect(reopened.view().goes.forever).toBe(0);
     await reopened.removeAll();
     await workspace.deletionsSettled();
-    expect(existsSync(paths.keptFilesDir)).toBe(false);
+    // Every task's kept folder went; the index stays, listing none.
+    expect(readdirSync(paths.keptFilesDir)).toEqual(["index.json"]);
     expect(reopened.view()).toMatchObject({ tasks: 0, bytes: 0 });
     expect(readdirSync(paths.worktreeTrashDir)).toEqual([]);
   });

@@ -43,7 +43,7 @@ Until it is made, Infinitary's work is read where it is, in Firstmate 3000's fol
 | `left.json` | The home that removed it, which `status` says while the removal has not finished or unmerged work is kept; it goes once nothing is kept |
 | `running.lock` | The process that works from the folder now |
 | `tasks/<task>/` | One crewmate conversation the home opened here (below), written by `PlacedTasks` (`src/core/helper/placedTasks.ts`), the one writer of `tasks/` |
-| `kept-files/<task key>/` | A closed task's working files kept apart while its home keeps them longer than a week, with `index.json` and each task's `.kept.json`, written by `KeptFilesThere` (`src/core/helper/keptFilesThere.ts`), its one writer (below, "Kept working files") |
+| `kept-files/<task key>/` | A closed task's working files kept apart while its home keeps them longer than a week, with `index.json` and each task's `.kept.json`, written by `KeptFilesStore` (`src/core/tasks/keptFilesStore.ts`), its one writer (below, "Kept working files") |
 | `repos/` | One bare clone per project the home gave it work in, from where the project lives (below, "Its working copies") |
 | `worktrees/<task>/` | One task's working copy, on the task's branch (below, "Its working copies") |
 | `worktree-pool/`, `worktree-trash/` | Warm working copies between tasks, and retired ones being deleted, as the home keeps its own |
@@ -1777,7 +1777,7 @@ The contract version must support those declarations; the existing same-major wo
 
 ### Kept working files
 
-While the home keeps a closed task's working files longer than a week (`docs/task-retention.md`, "Keeping working files longer"), its `inf:session:clean-temp` and `inf:session:clean-files` orders carry a `keep`, and this computer moves what they would delete into `kept-files/<task key>/` in its work folder instead, outside the task's folder (`KeptFilesThere`, `src/core/helper/keptFilesThere.ts`).
+While the home keeps a closed task's working files longer than a week (`docs/task-retention.md`, "Keeping working files longer"), its `inf:session:clean-temp` and `inf:session:clean-files` orders carry a `keep`, and this computer moves what they would delete into `kept-files/<task key>/` in its work folder instead, outside the task's folder (`KeptFilesStore`, `src/core/tasks/keptFilesStore.ts`, the same owner the home's own kept files use).
 The folder and each task's folder in it are owner-only, and each task's folder holds the note the home writes, `ABOUT THESE FILES.txt`, in the language this computer's app speaks.
 Before a move it deletes the hand-over files the `keep` names, the long tool answers in `temp/answers/`, and what the app derives in the task's folder, `jobs.json` included; the task folder's own parts never move.
 It keeps `index.json`, each kept task's close, bytes and when the home's clock first kept them, beside each task's `.kept.json`; both writers in its process read and write the index from disk in one step, holding nothing between calls.

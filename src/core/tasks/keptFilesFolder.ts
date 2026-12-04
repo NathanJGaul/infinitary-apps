@@ -16,10 +16,9 @@ import { NEVER_KEPT_PARTS, sizeOf, trashParts } from "./taskLeftovers";
 import { OLDER_TEMP_MARKER_NAME, TEMP_DIR_NAME, TEMP_MARKER_NAME } from "./taskTemp";
 
 /**
- * The Kept working files folder's layout, the same on the first mate's
- * computer (`KeptWorkingFiles`) and on a computer that runs work
- * (`KeptFilesThere`; docs/task-retention.md, "Keeping working files
- * longer"): one owner-only folder per task key beside a note saying the
+ * The Kept working files folder's layout, which its one owner on every
+ * computer, `KeptFilesStore`, writes (docs/task-retention.md, "Keeping
+ * working files longer"): one owner-only folder per task key beside a note saying the
  * files are not the task's record, each with its `.kept.json` entry, and an
  * `index.json` listing every entry so a reader never walks the folder.
  */
@@ -37,9 +36,10 @@ export const keptEntrySchema = z.object({
   closedAt: z.number(),
   bytes: z.number().nonnegative(),
   /**
-   * On a computer that runs work: the home's clock when the first of these
-   * files moved here since the person's last Remove, which a later Remove
-   * compares with (`keptBy`). Absent on the first mate's computer.
+   * The home's clock when the first of these files moved here since the
+   * person's last Remove, which a later Remove compares with (`keptBy`).
+   * Absent from entries the first mate's computer kept before it recorded
+   * any Remove's time.
    */
   keptAt: z.number().optional(),
 });

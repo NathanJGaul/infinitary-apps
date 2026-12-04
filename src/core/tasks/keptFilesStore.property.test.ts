@@ -5,19 +5,19 @@ import { PROTOCOL_VERSION } from "@shared/ipc";
 import { KEPT_FILES_LENGTHS, KEPT_FILES_MS, type KeptFilesLength } from "@shared/keptFiles";
 import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { PlacedTasks } from "../helper/placedTasks";
 import { OutsideReads } from "../integrations/outsideReads";
 import { appPathsFor } from "../paths";
 import { openInMemoryDatabase } from "../storage/db";
-import { ClosedTaskFiles } from "../tasks/closedTaskFiles";
-import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
-import { tempRemovalOf } from "../tasks/homeTaskFiles";
-import { KEPT_FILES_THERE, KeptFilesElsewhere } from "../tasks/keptFilesElsewhere";
-import { KeptWorkingFiles } from "../tasks/keptWorkingFiles";
-import { seedTask } from "../tasks/seedTask";
-import { TaskService } from "../tasks/taskService";
-import { TaskTempFiles, TEMP_DIR_NAME } from "../tasks/taskTemp";
 import { WorkspaceService } from "../workspace/workspaceService";
-import { PlacedTasks } from "./placedTasks";
+import { ClosedTaskFiles } from "./closedTaskFiles";
+import { HANDOVER_IN_DIR_NAME } from "./handoverFiles";
+import { tempRemovalOf } from "./homeTaskFiles";
+import { KEPT_FILES_THERE, KeptFilesElsewhere } from "./keptFilesElsewhere";
+import { KeptWorkingFiles } from "./keptWorkingFiles";
+import { seedTask } from "./seedTask";
+import { TaskService } from "./taskService";
+import { TaskTempFiles, TEMP_DIR_NAME } from "./taskTemp";
 
 /**
  * The keep rules of INF-8658's approved plan, part 2 (docs/task-retention.md,
@@ -25,7 +25,7 @@ import { PlacedTasks } from "./placedTasks";
  * and lists `kept-files-there`, checked over seeded random histories of
  * closes, passing time, changed choices and Remove. Each step runs the
  * home's real passes, whose orders reach the computer's real `PlacedTasks`
- * and `KeptFilesThere` over scratch folders on both sides:
+ * and `KeptFilesStore` over scratch folders on both sides:
  *
  * 1. A closed task's working file there is never deleted before its close
  *    plus the length the person had chosen at some pass since (a week at

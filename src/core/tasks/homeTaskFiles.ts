@@ -1,7 +1,6 @@
 import { type DeviceView, deviceRunsWork } from "@shared/devices";
 import {
   KEPT_FILES_LENGTHS,
-  KEPT_FILES_MS,
   type KeptFilesComputers,
   type KeptFilesLength,
   type KeptFilesView,
@@ -15,6 +14,7 @@ import type { SettingsStore } from "../storage/settingsStore";
 import type { WorkspaceService } from "../workspace/workspaceService";
 import { ClosedTaskFiles, type ClosedTaskFilesOptions } from "./closedTaskFiles";
 import { KeptFilesElsewhere } from "./keptFilesElsewhere";
+import { keptGoes } from "./keptFilesStore";
 import { KeptWorkingFiles, type KeptWorkingFilesOptions } from "./keptWorkingFiles";
 import type { LeftoverPrograms } from "./leftoverPrograms";
 import { TaskTempFiles, type TaskTempFilesOptions, type TempRemoval } from "./taskTemp";
@@ -175,15 +175,9 @@ export function startHomeTaskFiles({
   // kept on other computers, so a shorter choice says all that goes.
   const view = (): KeptFilesView => {
     const here = kept.view();
-    const now = ticker.now();
     const there = [...elsewhere.heldBy().values()].flat();
-    const goes = Object.fromEntries(
-      KEPT_FILES_LENGTHS.map((length) => [
-        length,
-        here.goes[length] +
-          there.filter((task) => task.closedAt + KEPT_FILES_MS[length] <= now).length,
-      ]),
-    ) as KeptFilesView["goes"];
+    const goes = keptGoes(there, ticker.now());
+    for (const length of KEPT_FILES_LENGTHS) goes[length] += here.goes[length];
     return { ...here, goes };
   };
   return {

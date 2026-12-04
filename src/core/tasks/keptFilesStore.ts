@@ -1,8 +1,14 @@
 import { join } from "node:path";
+import { fileSizeWords } from "@shared/attachments";
+import { said, saidLine } from "@shared/i18n/said";
 import {
+  KEPT_FILES_LENGTHS,
+  KEPT_FILES_MS,
   KEPT_FILES_ORDER,
   type KeptFilesKeep,
-  type KeptFilesThere as KeptTaskThere,
+  type KeptFilesLength,
+  type KeptFilesThere,
+  type KeptFilesView,
   keptFilesOrders,
 } from "@shared/keptFiles";
 import { lstat } from "../plainFs";
@@ -11,41 +17,44 @@ import {
   keepParts,
   keepTempFolder,
   keptFolderName,
+  keptRoot,
   keptTaskFolder,
   readKeptIndex,
   writeKeptEntry,
   writeKeptIndex,
-} from "../tasks/keptFilesFolder";
-import { trashParts } from "../tasks/taskLeftovers";
+} from "./keptFilesFolder";
+import { trashParts } from "./taskLeftovers";
+import type { TaskService } from "./taskService";
 
-/** What this computer derives in a task's folder besides the home's own: its background jobs' rows. */
+/** What a computer that runs work derives in a task's folder besides `NEVER_KEPT_PARTS`: its background jobs' rows. */
 const DERIVED_HERE: ReadonlySet<string> = new Set(["jobs.json"]);
 
+/** The kept-files order's request (`inf:computer:kept-files`). */
+export type KeptFilesRequest = { closedBy: number | null; keptBy?: number };
+
 /**
- * Kept working files on a computer that runs work (docs/helper.md, "Kept
- * working files"; docs/task-retention.md, "Keeping working files longer"):
- * while its home keeps a closed task's working files longer than a week,
- * the cleanup orders that would delete them here carry a `keep`, and the
- * files move instead into this computer's own `kept-files/<task key>/`,
- * outside the task's folder, beside the same note the home writes. They
- * leave only on the home's `inf:computer:kept-files` order, which carries
- * the home's own clock, never on this computer's.
+ * Kept working files on one computer, the same owner on the first mate's
+ * computer and on each computer that runs work (docs/task-retention.md,
+ * "Keeping working files longer"; docs/helper.md, "Kept working files").
+ * While the person keeps a closed task's working files longer than a week,
+ * the moments that would delete them hand them here with a `keep` instead,
+ * and they move into `kept-files/<task key>/`, outside the task's folder,
+ * beside a note saying they are not the task's record. They leave only on a
+ * pass the home orders with its own clock (`pass`): the home runs it here
+ * for its own files and sends it as `inf:computer:kept-files` to the others,
+ * so one rule ends kept files everywhere.
  *
- * The folder may have two writers in one process - the helper's own orders
- * and the conversations' - so each change reads the index from disk and
+ * The folder may have two writers in one process - a computer's own orders
+ * and its conversations' - so each change reads the index from disk and
  * writes it back in the same turn of the event loop, and nothing is held in
  * memory between calls.
  */
-export class KeptFilesThere {
-  readonly dir: string;
-
+export class KeptFilesStore {
   constructor(
-    dataDir: string,
+    readonly dir: string,
     private readonly trashDir: string,
     private readonly deleteInBackground: (dir: string) => void,
-  ) {
-    this.dir = join(dataDir, "kept-files");
-  }
+  ) {}
 
   /** Moves a closed task's leftovers apart instead of deleting them (`inf:session:clean-files`). */
   async keepLeftovers(
@@ -90,18 +99,27 @@ export class KeptFilesThere {
    * whose close is at or before `closedBy`, or that were kept at or before
    * `keptBy`, go to the trash and are deleted; answers what stays and what went.
    */
-  async pass(args: unknown) {
+  async pass(args: unknown): Promise<{ tasks: KeptFilesThere[]; removed: KeptFilesThere[] }> {
     const [{ closedBy, keptBy }] = keptFilesOrders[KEPT_FILES_ORDER].request.parse(args);
     const ended = [...readKeptIndex(this.dir).values()].filter((entry) =>
       endedBy(entry, closedBy, keptBy),
     );
-    const removed: KeptTaskThere[] = [];
+    const removed: KeptFilesThere[] = [];
     for (const entry of ended) {
       const bytes = await this.removeOne(entry);
       removed.push({ ...answerOf(entry), bytes: bytes || entry.bytes });
     }
-    const tasks = [...readKeptIndex(this.dir).values()].map(answerOf);
-    return { tasks, removed };
+    return { tasks: this.list(), removed };
+  }
+
+  /** Each task whose files are kept here, in the order's answer shape. */
+  list(): KeptFilesThere[] {
+    return [...readKeptIndex(this.dir).values()].map(answerOf);
+  }
+
+  /** The Kept working files folder, made owner-only when it is not there yet. */
+  folder(): string {
+    return keptRoot(this.dir);
   }
 
   /** A Remove the home heard since these files' first move here: what was kept before it goes first. */
@@ -158,14 +176,60 @@ export class KeptFilesThere {
 
 function endedBy(entry: KeptEntry, closedBy: number | null, keptBy: number | undefined): boolean {
   if (closedBy !== null && entry.closedAt <= closedBy) return true;
-  return keptBy !== undefined && entry.keptAt !== undefined && entry.keptAt <= keptBy;
+  // An entry with no keptAt was kept on the first mate's computer before any
+  // Remove was recorded, so every recorded Remove came after it.
+  return keptBy !== undefined && (entry.keptAt ?? 0) <= keptBy;
 }
 
-function answerOf(entry: KeptEntry): KeptTaskThere {
+function answerOf(entry: KeptEntry): KeptFilesThere {
   return {
     task: entry.taskId,
     key: entry.key,
     closedAt: entry.closedAt,
     bytes: Math.round(entry.bytes),
   };
+}
+
+/** The one pass every computer runs, on the home's clock: what the chosen time and the last Remove end. */
+export function keptFilesRequest(
+  length: KeptFilesLength,
+  now: number,
+  keptBy: number | undefined,
+): KeptFilesRequest {
+  const ms = KEPT_FILES_MS[length];
+  return {
+    closedBy: Number.isFinite(ms) ? now - ms : null,
+    ...(keptBy !== undefined ? { keptBy } : {}),
+  };
+}
+
+/** How many kept tasks each length would end now, over any computers' answers. */
+export function keptGoes(tasks: readonly KeptFilesThere[], now: number): KeptFilesView["goes"] {
+  return Object.fromEntries(
+    KEPT_FILES_LENGTHS.map((length) => [
+      length,
+      tasks.filter((task) => task.closedAt + KEPT_FILES_MS[length] <= now).length,
+    ]),
+  ) as KeptFilesView["goes"];
+}
+
+/** A quiet timeline note on each task whose kept files a pass deleted, naming the computer when not this one. */
+export function noteKeptRemoved(
+  tasks: Pick<TaskService, "get" | "note">,
+  removed: readonly KeptFilesThere[],
+  where: { deviceId?: string } = {},
+): void {
+  for (const gone of removed) {
+    if (!tasks.get(gone.task)) continue;
+    const line = saidLine(said("taskKeptRemoved", { size: fileSizeWords(gone.bytes) }));
+    tasks.note(gone.task, line.text, {
+      news: false,
+      data: {
+        said: line.said,
+        keptRemoved: gone.closedAt,
+        bytes: gone.bytes,
+        ...where,
+      },
+    });
+  }
 }

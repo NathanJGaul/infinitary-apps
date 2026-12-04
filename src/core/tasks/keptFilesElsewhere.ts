@@ -1,7 +1,4 @@
-import { fileSizeWords } from "@shared/attachments";
-import { said, saidLine } from "@shared/i18n/said";
 import {
-  KEPT_FILES_MS,
   KEPT_FILES_ORDER,
   type KeptFilesLength,
   type KeptFilesThere,
@@ -9,6 +6,7 @@ import {
 } from "@shared/keptFiles";
 import { contractChange, listsChange } from "../connection/contractChanges";
 import type { WorkDevices } from "../placed/workDevices";
+import { keptFilesRequest, noteKeptRemoved } from "./keptFilesStore";
 import type { TaskService } from "./taskService";
 
 /** Computers that keep a closed task's working files there (`kept-files-there.md`). */
@@ -103,24 +101,16 @@ export class KeptFilesElsewhere {
   }
 
   private async passOn(deviceId: string): Promise<void> {
-    const ms = KEPT_FILES_MS[this.options.length()];
-    const keptBy = this.options.removals.last();
-    const request = {
-      closedBy: Number.isFinite(ms) ? this.options.now() - ms : null,
-      ...(keptBy !== undefined ? { keptBy } : {}),
-    };
+    const request = keptFilesRequest(
+      this.options.length(),
+      this.options.now(),
+      this.options.removals.last(),
+    );
     const answer = keptFilesOrders[KEPT_FILES_ORDER].response.parse(
       await this.options.work.ask(deviceId, KEPT_FILES_ORDER, [request]),
     );
     this.held.set(deviceId, answer.tasks);
     this.save();
-    for (const gone of answer.removed) {
-      if (!this.options.tasks.get(gone.task)) continue;
-      const line = saidLine(said("taskKeptRemoved", { size: fileSizeWords(gone.bytes) }));
-      this.options.tasks.note(gone.task, line.text, {
-        news: false,
-        data: { said: line.said, keptRemoved: gone.closedAt, bytes: gone.bytes, deviceId },
-      });
-    }
+    noteKeptRemoved(this.options.tasks, answer.removed, { deviceId });
   }
 }

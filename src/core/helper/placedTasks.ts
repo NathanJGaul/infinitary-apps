@@ -38,10 +38,10 @@ import { KeyedTurns } from "../keyedTurns";
 import { rm } from "../plainFs";
 import { receiveEvidenceFile } from "../tasks/evidenceFile";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
+import { KeptFilesStore } from "../tasks/keptFilesStore";
 import { APP_KEPT_PARTS, leftoverNames, removeTaskLeftovers } from "../tasks/taskLeftovers";
 import { provisionTaskTemp, removeOwnedTempFolder } from "../tasks/taskTemp";
 import { sha256Of } from "../workspace/bundles";
-import { KeptFilesThere } from "./keptFilesThere";
 import { migrateConversations } from "./migrateConversations";
 
 /**
@@ -139,8 +139,8 @@ const PLACED_KEPT_PARTS: ReadonlySet<string> = new Set([
 export class PlacedTasks {
   readonly tasksDir: string;
   private readonly trashDir: string;
-  /** Kept working files here, outside every task's folder (`KeptFilesThere`). */
-  readonly kept: KeptFilesThere;
+  /** Kept working files here, outside every task's folder (`KeptFilesStore`). */
+  readonly kept: KeptFilesStore;
   private readonly sourceTransfers = new KeyedTurns();
 
   /**
@@ -154,7 +154,7 @@ export class PlacedTasks {
   ) {
     this.tasksDir = join(dataDir, "tasks");
     this.trashDir = join(dataDir, "worktree-trash");
-    this.kept = new KeptFilesThere(dataDir, this.trashDir, (dir) => {
+    this.kept = new KeptFilesStore(join(dataDir, "kept-files"), this.trashDir, (dir) => {
       void rm(dir, { recursive: true, force: true }).catch(() => undefined);
     });
     migrateConversations(dataDir);
