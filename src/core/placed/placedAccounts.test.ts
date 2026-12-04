@@ -31,6 +31,7 @@ import {
   parseInvokeRequest,
 } from "../../shared/ipc";
 import { type AccountBackend, statusFromHealth } from "../accounts/accountBackend";
+import { ownAllowance } from "../accounts/ownAccounts";
 import { claudeAvailableModels } from "../claude/claudeModels";
 import { CLAUDE_CONTROL_PROFILE } from "../claude/claudeQueryCore";
 import { resetStoreLeasesForTest } from "../claude/claudeStoreLease";
@@ -45,6 +46,7 @@ import { PlacedTasks } from "../helper/placedTasks";
 import { type HelperRun, startHelper } from "../helper/run";
 import { SessionHost } from "../helper/sessionHost";
 import { WorkingCopies } from "../helper/workingCopies";
+import { absentKeychain } from "../host";
 import { jobExitWake } from "../jobs/jobManager";
 import { CrewSupervisor } from "../orchestrator/crewSupervisor";
 import type { AccountAttachment } from "../orchestrator/crewSupervisorOptions";
@@ -421,6 +423,23 @@ async function world(options: {
   const deviceId = joined.grant.deviceId;
   computer = await options.computerVault(dataDir);
   const own = computer;
+  // Its cut-off record, as `startComputerAccounts` builds it: never asking,
+  // and with no allowance read here yet.
+  const allowance = ownAllowance(
+    {
+      vault: own.vault,
+      served: { retryDeferred: async () => {} } as never,
+      readAccount: async () => {},
+    },
+    {
+      access: async () => undefined,
+      configDir: () => join(dataDir, "claude-config"),
+      keychain: absentKeychain,
+      mayAsk: false,
+    },
+  );
+  const noteCutOff = (accountId: string, cutOff: CutOff) =>
+    allowance.noteCutOff(accountId, cutOff, null);
   const bound: { described?: string | undefined; resolved?: string | undefined }[] = [];
   let run: HelperRun | undefined;
   const started = startHelper({
@@ -440,7 +459,7 @@ async function world(options: {
           return resolved;
         },
         accounts: ownAccounts(
-          async () => own,
+          async () => ({ noteCutOff }),
           () => {},
         ),
         log: () => {},

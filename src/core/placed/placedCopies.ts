@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { closeSync, existsSync, mkdirSync, openSync, readSync, statSync, writeSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readSync, rmSync, statSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { speaksInfinitaryNames } from "@shared/contractFeatures";
@@ -22,6 +22,8 @@ import { type ComputerCopiesSide, retireCopy } from "../computers/copies";
 import { retireClosedCopy } from "../computers/copyClose";
 import { DeviceOutOfReachError } from "../connection/connection";
 import { ComputerBehindError, contractChange, listsChange } from "../connection/contractChanges";
+import { writePiece } from "../files/pieces";
+import { KeyedTurns } from "../keyedTurns";
 import { type AppPaths, crewmatePlacedDir } from "../paths";
 import { TaskService } from "../tasks/taskService";
 import { ARTIFACTS_FOLDER, artifactPath, OLDER_ARTIFACTS_FOLDER } from "../workspace/artifacts";
@@ -121,13 +123,13 @@ export class PreparationFailed extends Error {}
 
 export class PlacedCopies {
   /** One bring-home or retirement per task at a time, in order. */
-  private readonly chains = new Map<string, Promise<unknown>>();
+  private readonly chains = new KeyedTurns();
   /**
    * One landing or read of the task's refs here at a time (`landing`):
    * git writes a ref before this Mac records what came with it, so a read
    * between the two would name the new commit without when it came.
    */
-  private readonly landings = new Map<string, Promise<unknown>>();
+  private readonly landings = new KeyedTurns();
   private stopping = false;
   /** Tasks whose working copy there is retired, so a second retirement says nothing twice. */
   private readonly retiredThere = new Set<string>();
@@ -1164,23 +1166,15 @@ export class PlacedCopies {
     file: string,
   ): Promise<void> {
     mkdirSync(dir, { recursive: true });
-    const handle = openSync(file, "w", 0o600);
-    try {
-      let offset = 0;
-      while (offset < size) {
-        const piece = await this.ask(deviceId, "inf:working-copy:read", [
-          { task: taskId, ref, offset },
-        ]);
-        const bytes = Buffer.from(piece.data, "base64");
-        if (piece.size !== size || piece.offset !== offset || bytes.length === 0)
-          throw new Error("The bundle changed there while it was being read.");
-        let written = 0;
-        while (written < bytes.length)
-          written += writeSync(handle, bytes, written, bytes.length - written, offset + written);
-        offset += bytes.length;
-      }
-    } finally {
-      closeSync(handle);
+    rmSync(file, { force: true });
+    let held = 0;
+    while (held < size) {
+      const piece = await this.ask(deviceId, "inf:working-copy:read", [
+        { task: taskId, ref, offset: held },
+      ]);
+      if (piece.size !== size || piece.offset !== held || piece.data.length === 0)
+        throw new Error("The bundle changed there while it was being read.");
+      ({ held } = await writePiece(file, piece, "bundle"));
     }
   }
 
@@ -1325,12 +1319,12 @@ export class PlacedCopies {
   /** Seal the queues and wait for every admitted operation before SQLite closes. */
   async stop(): Promise<void> {
     this.stopping = true;
-    await Promise.all(this.chains.values());
+    await this.chains.idle();
   }
 
   private serial<T>(key: string, run: () => Promise<T>): Promise<T> {
     if (this.stopping) return Promise.reject(new Error("This computer is stopping."));
-    return inTurn(this.chains, key, run);
+    return this.chains.run(key, run);
   }
 
   /**
@@ -1338,23 +1332,8 @@ export class PlacedCopies {
    * read waits at most for one ref write and its record.
    */
   private landing<T>(taskId: string, run: () => Promise<T>): Promise<T> {
-    return inTurn(this.landings, taskId, run);
+    return this.landings.run(taskId, run);
   }
-}
-
-/** Runs `run` after everything queued under `key`, whether it settled or failed. */
-function inTurn<T>(
-  chains: Map<string, Promise<unknown>>,
-  key: string,
-  run: () => Promise<T>,
-): Promise<T> {
-  const next = (chains.get(key) ?? Promise.resolve()).then(run, run);
-  const settled = next.catch(() => undefined);
-  chains.set(key, settled);
-  void settled.then(() => {
-    if (chains.get(key) === settled) chains.delete(key);
-  });
-  return next;
 }
 
 /**

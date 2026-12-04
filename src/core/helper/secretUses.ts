@@ -14,6 +14,7 @@ import { type LaunchResult, type PreparedRecipient, prepareRecipient } from "../
 import {
   type Injection,
   inputDigest,
+  oneOperation,
   type SecretReference,
   type SecretsCommand,
   type UseCheck,
@@ -183,8 +184,7 @@ export class SecretUsesThere implements SecretsCommand {
     const digest = inputDigest(copied);
     const known = this.intents.get(copied.id);
     if (known) {
-      if (known.digest !== digest)
-        throw new Error("This intent already names a different operation.");
+      oneOperation(known.digest === digest);
       const receipt = await known.receipt;
       return this.receiptsSeen.get(receipt.request) ?? receipt;
     }

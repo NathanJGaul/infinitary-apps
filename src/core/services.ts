@@ -18,7 +18,7 @@ import {
 import type { WorkPosture } from "@shared/workPosture";
 import { startClaudeAccountCards } from "./accounts/claudeAccountCardsHost";
 import { startClaudeAccountCardsThere } from "./accounts/claudeAccountCardsThere";
-import { CredentialHealthService } from "./accounts/credentialHealthService";
+import { createOwnAccounts } from "./accounts/ownAccounts";
 import { providerViewsOf } from "./accounts/providerViews";
 import { AntigravityHome } from "./antigravity/antigravityHome";
 import { initAttachmentsDir } from "./attachments";
@@ -60,11 +60,7 @@ import { startHomeIntegrations } from "./integrations/homeIntegrations";
 import { startHomeSavedOutsideData } from "./integrations/homeSavedOutsideData";
 import { type JobExit, JobManager, jobExitWake } from "./jobs/jobManager";
 import { startHomeKnowledge } from "./knowledge/homeKnowledge";
-import {
-  CATALOG_REFRESH_EVERY_MS,
-  createAccountStore,
-  SETTINGS_READ_GAP_TICKS,
-} from "./models/accountStore";
+import { CATALOG_REFRESH_EVERY_MS, SETTINGS_READ_GAP_TICKS } from "./models/accountStore";
 import { isObserveEnabled } from "./observe/gate";
 import { ObserveService } from "./observe/observeService";
 import { createCrewmateTranscriptResolver } from "./observe/transcriptSource";
@@ -218,8 +214,9 @@ export async function createServices(
   // every computer that runs work builds its own. The rail protects the
   // slot record's starter and kept ids, read once a read lands, long after
   // the record exists below.
-  const { vault, served, refreshCatalogs, readAccount, checkAccount, readStale } =
-    createAccountStore(paths, {
+  const own = createOwnAccounts({
+    paths,
+    store: {
       pi: piBackend,
       backends: [claudeBackend, antigravity.backend],
       antigravityOffers: antigravity.offers,
@@ -231,7 +228,10 @@ export async function createServices(
       onSettled: () => onCatalogSettled(),
       log: (line) => console.warn(`[models] ${line}`),
       info: (line) => console.info(`[models] ${line}`),
-    });
+    },
+    claude: { access: () => claudeBackend.access(), keychain: host.keychain, mayAsk: true },
+  });
+  const { vault, served, refreshCatalogs, checkAccount, readStale } = own;
   await vault.warm();
   await loginPath;
   const claudeLoginFolders = () => claudeLoginFoldersOf(vault);
@@ -563,15 +563,10 @@ export async function createServices(
   );
   // The quota sensor, its catalog and the readings sessions push (docs/quota.md).
   const homeQuota = startHomeQuota({
-    host,
     standIns,
     db,
-    vault,
-    served,
+    own,
     auth,
-    claudeAccess: () => claudeBackend.access(),
-    // A plan change can change what the account is offered: its list is read now.
-    planChanged: (accountId) => void readAccount(accountId),
     broadcast: (snapshot) => {
       placedWork.observe("home", snapshot);
       onQuotaRefreshed();
@@ -887,14 +882,6 @@ export async function createServices(
     emit,
   });
   const { personal, panelMounts } = homePersonal;
-  const credentialHealth = new CredentialHealthService({
-    host: {
-      listEnabled: () =>
-        vault.list().flatMap((account) => (account.enabled ? [{ accountId: account.id }] : [])),
-      health: (accountId) => vault.health(accountId, { refresh: true }),
-      renew: (accountId, reason) => vault.renew(accountId, reason),
-    },
-  });
   // The decision models (decisions/homeDecisions.ts): typed, bounded questions for any module.
   const questionModels = {
     availableModels: () => decisionServedModels(),
@@ -1049,7 +1036,7 @@ export async function createServices(
     usageStore,
     paths,
     ticker,
-    credentialHealth,
+    credentialHealth: own.health,
     forgeSignIns,
     jobs,
     computerLoads,
@@ -1522,7 +1509,13 @@ export async function createServices(
       providers: providerViews,
       forges: forgeSignIns,
       vault,
-      homeQuota,
+      homeQuota: {
+        quota,
+        setKeepGoingOnCredits: (accountId, on) => {
+          own.allowance.setKeepGoingOnCredits(accountId, on, quota.latest());
+          quota.restamp();
+        },
+      },
       upkeep: { served, settings, slots, firstmate, sessions: supervisor.sessions, emit },
       firstRun: () => firstLaunch.firstRun,
       now: ticker.now,
