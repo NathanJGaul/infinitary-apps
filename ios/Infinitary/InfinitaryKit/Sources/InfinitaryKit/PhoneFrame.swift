@@ -23,6 +23,8 @@ struct PhoneFrame: Sendable {
     let payload: Payload?
     /// A call's answer, serialized once for the caller waiting on it.
     let answer: Data?
+    /// A push the computer's panels hear, read into the form they take, when the session asked for it (`panels`).
+    let panelPayload: PhoneJSON?
     /// Whether the parsing ran on the main thread, kept so a test can show the session's decoding left it.
     let onMain = Thread.isMainThread
 
@@ -31,16 +33,20 @@ struct PhoneFrame: Sendable {
     /// Parses `text` and decodes the payload its channel names; `reads` maps each read the session is waiting for to
     /// its channel, as the session's own `pending` held it when the frame arrived.
     /// `home` is the Mac's name, for the lines in its own words (`PhoneWords.line`).
-    @concurrent static func decode(_ text: String, reads: [Int: String], home: String? = nil) async throws -> PhoneFrame {
-        try read(Data(text.utf8), reads: reads, home: home)
+    /// `panels` says the computer's panels hear its pushes now: a push they hear is read for them here too, since the
+    /// whole board, read again on the main thread at every task write, stalled the screens as the board's own decoding did.
+    @concurrent static func decode(_ text: String, reads: [Int: String], home: String? = nil, panels: Bool = false) async throws -> PhoneFrame {
+        try read(Data(text.utf8), reads: reads, home: home, panels: panels)
     }
 
-    static func read(_ data: Data, reads: [Int: String], home: String? = nil) throws -> PhoneFrame {
+    static func read(_ data: Data, reads: [Int: String], home: String? = nil, panels: Bool = false) throws -> PhoneFrame {
         guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw PhoneError.invalidReply }
         switch object["t"] as? String {
         case "push":
             guard let channel = object["channel"] as? String, let value = object["payload"] else { break }
-            return PhoneFrame(object: object, payload: payload(channel, value: value, pushed: true, home: home), answer: nil)
+            let panelPayload = panels && PhonePanelRequest.pushes.contains(channel) ? try? PhoneJSON.read(value) : nil
+            return PhoneFrame(object: object, payload: payload(channel, value: value, pushed: true, home: home), answer: nil,
+                              panelPayload: panelPayload)
         case "result":
             guard object["ok"] as? Bool == true, let id = object["id"] as? Int, let value = object["value"] else { break }
             let answer = try? JSONSerialization.data(withJSONObject: value, options: .fragmentsAllowed)
@@ -51,8 +57,8 @@ struct PhoneFrame: Sendable {
         return PhoneFrame(object: object, payload: nil, answer: nil)
     }
 
-    private init(object: [String: Any], payload: Payload?, answer: Data?) {
-        self.object = object; self.payload = payload; self.answer = answer
+    private init(object: [String: Any], payload: Payload?, answer: Data?, panelPayload: PhoneJSON? = nil) {
+        self.object = object; self.payload = payload; self.answer = answer; self.panelPayload = panelPayload
     }
 
     private static func payload(_ channel: String, value: Any, pushed: Bool, home: String?) -> Payload? {

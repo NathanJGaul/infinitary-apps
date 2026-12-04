@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "phone-home-still-while-crew-works",
+      "kind": "fix",
+      "area": "devices",
+      "title": "Your iPhone and iPad no longer hitch every few seconds while your crew works",
+      "body": "While your crew worked, scrolling a card or panning around the crew on your iPhone or iPad could catch for a moment every couple of seconds. Each time a task changed, the app redrew the whole Home screen. It now redraws only what the change touches, so scrolling and panning stay smooth.",
+      "noPicture": "The screens look the same; the fix is smooth scrolling and panning, which a still picture cannot show.",
+      "noDocsSite": "No docs site page describes how smoothly the phone scrolls or pans.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

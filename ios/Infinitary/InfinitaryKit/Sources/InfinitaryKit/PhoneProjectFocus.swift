@@ -22,6 +22,8 @@ public enum PhoneProjectFocus {
         public let working: Int
         /// The Mac's `pillShown`: the Filter button shows only while there is a choice, two projects or more.
         public var shown: Bool { projects.count >= 2 }
+        /// Before the board is read: no project, and nothing waiting or working.
+        public static let none = Pills(projects: [], waiting: 0, working: 0)
     }
 
     /// The Mac's `projectPillsOf`: every project that is not archived, in the board's order, except Scratch (no
@@ -61,9 +63,13 @@ public enum PhoneProjectFocus {
     /// (nil), so a removed or archived project lets go without anyone writing it. Before the first board read the saved
     /// project holds, as the plan asks, so a relaunch opens on it.
     public static func held(_ saved: String?, board: PhoneBoard?) -> String? {
+        held(saved, pills: board.map(pills))
+    }
+
+    /// `held` from the board's pills, read once for both; nil pills is a board not yet read.
+    static func held(_ saved: String?, pills: Pills?) -> String? {
         guard let saved else { return nil }
-        guard let board else { return saved }
-        let pills = pills(board)
+        guard let pills else { return saved }
         return pills.shown && pills.projects.contains { $0.id == saved } ? saved : nil
     }
 
@@ -134,14 +140,4 @@ public enum PhoneProjectFocus {
     }
 
     static let savedKey = "projectFocus."
-}
-
-extension ReadOnlySession {
-    /// The project the phone is focused on now (`PhoneProjectFocus.held`), or nil for All projects.
-    public var projectFocus: String? { PhoneProjectFocus.held(savedProjectFocus, board: board) }
-
-    /// The projects the Filter sheet offers; none before the board is read.
-    public var projectPills: PhoneProjectFocus.Pills {
-        board.map(PhoneProjectFocus.pills) ?? PhoneProjectFocus.Pills(projects: [], waiting: 0, working: 0)
-    }
 }

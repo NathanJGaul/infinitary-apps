@@ -34,6 +34,20 @@ struct PhoneFrameTests {
         #expect(frame.frame["seq"] as? Int == 7)
     }
 
+    /// INF-8811, the captain: "the ios app i’m running right now jitters slightly almost every couple of seconds". The
+    /// computer's panels hear the board too, and reading it again for them on the main thread at every task write stalled
+    /// the screens, so while they hear the board is read for them here as well, and only then.
+    @MainActor @Test func aPushThePanelsHearIsReadForThemOffTheMainThread() async throws {
+        let heard = try await PhoneFrame.decode(try boardPush(), reads: [:], panels: true)
+        #expect(!heard.onMain)
+        let tasks = try #require(heard.panelPayload)["tasks"].list
+        #expect(tasks.count == 200)
+        #expect(tasks.first?["key"].text == "INF-1")
+        #expect(try heard.board().tasks.count == 200)
+        let unheard = try await PhoneFrame.decode(try boardPush(), reads: [:])
+        #expect(unheard.panelPayload == nil)
+    }
+
     @MainActor @Test func aReadIsDecodedByTheChannelTheSessionWaitedFor() async throws {
         let value: [String: Any] = ["seq": 41, "tasks": [row(1)], "projects": [["id": "proj-harbour", "name": "Harbour"]]]
         let result = try text(["t": "result", "id": 12, "ok": true, "value": value])

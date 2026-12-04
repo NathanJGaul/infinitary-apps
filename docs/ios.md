@@ -148,6 +148,7 @@ The panels' pages hear the replayed pushes at that same point, all of them in or
 Once a connection's catch-up shows, its replay read or its first reads answered, the phone tells a computer whose welcome lists `catch-up-shown` how long that took from its hello, which the computer keeps in its catch-up log line only (`docs/connection.md`, "The catch-up log").
 `PhoneCatchUpTests` reconnects to the test home after six board updates, a card and a reaction (`away-traffic`) and checks the board and cards change once, the board matches a fresh read, the panels hear every board update in order and the newest card list in one call, the reaction stays silent and a live one (`emote`) plays.
 Each frame from the computer is parsed, and its board, delta, card, feed and presence payloads decoded, off the main thread (`PhoneFrame.decode`, INF-2566); the session then reads the decoded frames on the main actor in the order they arrived.
+While a page of the computer's panels hears its pushes, a push it hears, the board among them, is also read into the form the panels take there, so the panels' copy of a large board is not read again on the main thread at every task write (INF-8811).
 A read waits on the connection from the greeting until the connection ends, also while earlier frames are still being read, because URLSession keeps the computer's close code only for a read already waiting when the close arrives: a send after the close with no read waiting fails the connection without its code (INF-6476).
 A payload that cannot decode fails only where the session reads it, as decoding in place did.
 Only a delta whose base is not the board held requests a coalesced full board, the published resynchronization path.
@@ -196,6 +197,14 @@ The phone then follows the home to the computer that took over by its higher num
 A removal close, or the removal frame before it (`removal-notice`, `docs/connection.md` "Closing"), or repeated authenticated refusal clears cards and feed and forgets that computer; with no other computer kept it offers joining with a new link on a screen shaped like the first one, with one prominent Join again.
 A failed address with no HTTP response does not erase an earlier authenticated refusal; a welcome or a different HTTP response does.
 Neither reconnection nor discovery queues or retries a mutation.
+
+### Smooth while the crew works
+
+While the crew works, the computer pushes the task board at each task write, and nothing Home shows draws again for a push that changes nothing it shows (INF-8811, the captain's "i want the app to feel buttery smooth all the time").
+The session keeps what Home reads of the board as values of its own (`PhoneHomeReadings`): the Filter's pills, the project focus that holds, the cards the focus holds back and, for each card on the phone about a task, that task's key and what its crewmate is doing (`PhoneCardTask`).
+It works them out again when the board, the cards or the saved focus change, and Observation tells a view only when a value it reads differs, so a push that changes none of them leaves Home, its card row and the shown card's head as they were.
+Activity's lines read the feed and the board in a view of their own, so a push draws those lines again and not the screen around them.
+`PhoneHomeStillTests` adds tasks to the test home's board under a crewmate's card about a task and checks that none of Home's readings changes, then that the note's Done, which answers the task and takes its card off Home, changes them.
 
 ## Cards on the phone
 

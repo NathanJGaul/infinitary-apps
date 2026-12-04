@@ -590,9 +590,7 @@ struct PhoneWorkspace<Tasks: View, Composer: View>: View {
     }
 
     private var activity: some View {
-        PhoneActivity(lines: PhoneProjectFocus.lines(session.activity, key: PhoneProjectFocus.key(session.projectFocus, board: session.board)),
-                      board: session.board,
-                      openTask: tasks == nil ? nil : { messageContext.openTask = $0 })
+        PhoneActivityFeed(session: session, openTask: tasks == nil ? nil : { messageContext.openTask = $0 })
     }
 
     // INF-589 item 16: Tasks and Activity as a segmented pair at the sidebar's top, each scrolling alone.
@@ -764,6 +762,18 @@ private struct PhoneNoticeSurface: ViewModifier {
                 .overlay { Capsule().strokeBorder(PhoneTheme.line) }
                 .shadow(color: .black.opacity(0.12), radius: 12, y: 6)
         }
+    }
+}
+
+/// Activity's lines in the project focus, read in a view of their own: the feed and the board change at most pushes, and
+/// read in the workspace's body they would draw Home and every other tab again with each one.
+struct PhoneActivityFeed: View {
+    let session: ReadOnlySession
+    var openTask: ((String) -> Void)?
+
+    var body: some View {
+        PhoneActivity(lines: PhoneProjectFocus.lines(session.activity, key: PhoneProjectFocus.key(session.projectFocus, board: session.board)),
+                      board: session.board, openTask: openTask)
     }
 }
 

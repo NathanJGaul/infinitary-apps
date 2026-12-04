@@ -83,6 +83,8 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
     // INF-2820 piece 2: Filter in every part's top bar, and the focus every tab and the crew read.
     "ios/Infinitary/InfinitaryApp/PhoneProjectFilter.swift",
     "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneProjectFocus.swift",
+    // INF-8811: what the bar, Home and the Filter read of the board, which every part's Home draws.
+    "ios/Infinitary/InfinitaryKit/Sources/InfinitaryKit/PhoneHomeReadings.swift",
     "ios/Infinitary/InfinitaryApp/PhoneQuestionBubble.swift",
     "ios/Infinitary/InfinitaryApp/PhoneSettingsSheet.swift",
     "ios/Infinitary/InfinitaryApp/PhoneStyle.swift",

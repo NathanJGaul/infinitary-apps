@@ -104,6 +104,21 @@ public struct PhoneAsked: Equatable, Sendable {
     }
 }
 
+/// What a card's head and thread read of the task the card is about: the key that opens its record, and what its crewmate
+/// is doing (`PhoneCard.working`). A push that changes anything else of the task leaves it as it was.
+public struct PhoneCardTask: Equatable, Sendable {
+    public let key: String
+    public let activity: String?
+
+    public init(_ task: PhoneTask) { key = task.key; activity = task.activity }
+
+    /// The task a card is about: its own, or the task a review finding is about. A first mate card is its own (INF-2714).
+    public static func taskID(_ card: PhoneCard) -> String? {
+        guard !card.isFirstmateOwn else { return nil }
+        return card.value["taskId"].text ?? card.reviewTaskId
+    }
+}
+
 public struct PhoneCard: Decodable, Identifiable, Sendable {
     public let value: PhoneJSON
     public var id: String { value["id"].text! }

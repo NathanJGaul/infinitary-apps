@@ -34,13 +34,13 @@ public struct PhoneNotice: Equatable, Sendable {
     public private(set) var reachedAddress: String?
     public private(set) var mac: JoinedMac
     /// What the screens show: the home's last snapshot with the captain's pending intents folded over it (INF-2553).
-    public private(set) var cards: [PhoneCard] = []
+    public private(set) var cards: [PhoneCard] = [] { didSet { settleHome() } }
     public private(set) var activity: [ActivityLine] = []
     public private(set) var threads: [String: PhoneJSON] = [:]
-    public private(set) var pastCards: [PhoneCard] = []
+    public private(set) var pastCards: [PhoneCard] = [] { didSet { homeReadings.settleCardTasks(board: board, cards: cards + pastCards) } }
     public var showCardID: String?
     @ObservationIgnored private var threadRevisions: [String: Int] = [:]
-    public private(set) var board: PhoneBoard?
+    public private(set) var board: PhoneBoard? { didSet { settleHome() } }
     /// INF-2820 piece 2, the captain's "Its own, saved on the phone for each computer": the project last picked in the
     /// Filter sheet for this computer, kept on the phone by its pin; `projectFocus` is the one that holds.
     public var savedProjectFocus: String? {
@@ -49,10 +49,19 @@ public struct PhoneNotice: Equatable, Sendable {
             // A card pointed at stays on Home only until the focus changes (INF-2820 piece 3), so a return to the
             // earlier project holds it again.
             if savedProjectFocus != oldValue { letThrough = PhoneProjectFocus.LetThrough() }
+            settleHome()
         }
     }
     /// The held cards the captain pointed at under the focus that holds now (`pointAt`).
-    public private(set) var letThrough = PhoneProjectFocus.LetThrough()
+    public private(set) var letThrough = PhoneProjectFocus.LetThrough() { didSet { settleHome() } }
+    /// What the bar, Home and the Filter read of the board, worked out again when what it rests on changes (`PhoneHomeReadings`).
+    private let homeReadings = PhoneHomeReadings()
+    /// The project the phone is focused on now (`PhoneProjectFocus.held`), or nil for All projects.
+    public var projectFocus: String? { homeReadings.projectFocus }
+    /// The projects the Filter sheet offers; none before the board is read.
+    public var projectPills: PhoneProjectFocus.Pills { homeReadings.projectPills }
+    /// Whether the bar offers Filter, apart from the pills' counts, which change far more often.
+    public var projectFilterShown: Bool { homeReadings.projectFilterShown }
     public private(set) var lastTurn: PhoneLastTurn?
     /// INF-6366: the conversation's newest rounds for the strip, nil before the first read and while the computer
     /// cannot answer it; the strip then shows the last turn alone (`stripRounds`).
@@ -160,8 +169,16 @@ public struct PhoneNotice: Equatable, Sendable {
     /// Home's row, pager and NEW count: `openStack` less the cards the project focus holds back (INF-2820 piece 3). A
     /// held card is neither closed, put aside nor written, so every other screen sees it as before.
     public var stack: [PhoneCard] {
-        PhoneProjectFocus.shown(openStack, focus: projectFocus, board: board, letThrough: letThrough)
+        let open = openStack, held = homeReadings.heldBack
+        return held.isEmpty ? open : open.filter { !held.contains($0.id) }
     }
+
+    private func settleHome() {
+        homeReadings.settle(board: board, open: openStack, cards: cards + pastCards, saved: savedProjectFocus, letThrough: letThrough)
+    }
+
+    /// The task `id` a card is about (`PhoneHomeReadings.cardTask`).
+    public func cardTask(_ id: String) -> PhoneCardTask? { homeReadings.cardTask(id) { board } }
 
     /// A card the captain pointed at comes forward on Home without moving the focus, until the focus changes: a
     /// notification's or the in-app notice's tap, a Tasks row, a record's Cards row, a Conversation tile, a panel or the
@@ -281,6 +298,8 @@ public struct PhoneNotice: Equatable, Sendable {
     @ObservationIgnored public var onPanelResync: (() -> Void)?
     /// INF-5531 piece 2: each crewmate card's page that reads live (`hearReads`) hears the same pushes and reloads.
     @ObservationIgnored private var readPages: [UUID: (push: (String, PhoneJSON) -> Void, resync: () -> Void)] = [:]
+    /// The computer's panels, or a page reading as one, hear its pushes now (`PhoneFrame.decode`'s `panels`).
+    private var panelsHear: Bool { (onPanelPush != nil || !readPages.isEmpty) && servesPanels }
     @ObservationIgnored private var homeLeavesClosed = false
     @ObservationIgnored private var closedRowsWanted = false
     /// INF-6817 piece 2: the computer's welcome lists `catch-up-shown`, so it hears how long this phone's catch-up took.
@@ -918,6 +937,8 @@ public struct PhoneNotice: Equatable, Sendable {
                 return try await self.ask(.draft, [.string(cardID), change])
             },
             canSend: { [weak self] in self?.homeKeepsDrafts == true && self?.canChange == true })
+        // An initializer's own writes run no observers, so the saved focus holds from the start (`PhoneProjectFocus.held`).
+        settleHome()
     }
 
     /// Reads the computer's crew grouping at each welcome; a look push carries each later change.
@@ -1341,7 +1362,7 @@ public struct PhoneNotice: Equatable, Sendable {
                     continue
                 }
                 // INF-2566: the frame is parsed and its payload decoded off the main thread, then read here in order.
-                let frame = try await PhoneFrame.decode(whole, reads: pending, home: mac.name)
+                let frame = try await PhoneFrame.decode(whole, reads: pending, home: mac.name, panels: panelsHear)
                 guard current == generation, !Task.isCancelled else { break }
                 try await receive(frame, on: socket)
                 if frame.frame["t"] as? String == "welcome" { welcomed = true }
@@ -1552,8 +1573,8 @@ public struct PhoneNotice: Equatable, Sendable {
                     if holding { held?.work = true } else { workRevision += 1 }
                 }
             }
-            if onPanelPush != nil || !readPages.isEmpty, servesPanels, let channel = frame["channel"] as? String,
-               PhonePanelRequest.pushes.contains(channel), let payload = frame["payload"], let value = try? PhoneJSON.read(payload) {
+            if panelsHear, let channel = frame["channel"] as? String, PhonePanelRequest.pushes.contains(channel),
+               let payload = frame["payload"], let value = decoded.panelPayload ?? (try? PhoneJSON.read(payload)) {
                 // Each page's reads then run once for the whole replay rather than once a push.
                 if held != nil { held?.panelPushes.append(PhonePanelPush(channel: channel, payload: value)) }
                 else { onPanelPush?([PhonePanelPush(channel: channel, payload: value)]) }

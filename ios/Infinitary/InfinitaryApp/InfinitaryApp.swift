@@ -130,7 +130,7 @@ struct PhoneView: View {
                 }
                 // INF-2820 piece 2, the captain's "Filter button": Filter takes the computer button's place, which Your
                 // computer in Settings replaced (piece 1); with one project or none to pick the slot stays empty.
-                if let session = model.shown, !model.removed, session.projectPills.shown {
+                if let session = model.shown, !model.removed, session.projectFilterShown {
                     ToolbarItem(placement: .topBarTrailing) {
                         PhoneFilterButton(session: session) { filtering = true }
                     }
@@ -144,7 +144,7 @@ struct PhoneView: View {
                 }
             }
             .focusedSceneValue(\.phoneProjectFilter, model.shown.flatMap { session in
-                model.removed ? nil : PhoneProjectFilterActions(offered: session.projectPills.shown, focused: session.projectFocus != nil,
+                model.removed ? nil : PhoneProjectFilterActions(offered: session.projectFilterShown, focused: session.projectFocus != nil,
                                                                open: { filtering = true }, clear: { session.savedProjectFocus = nil })
             })
             .sheet(isPresented: $filtering) {

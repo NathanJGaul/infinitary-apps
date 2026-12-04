@@ -796,10 +796,7 @@ struct PhoneCardPane: View {
     var takesNotes: Bool { takesReply && session.cardNotes && host.failure == nil }
     /// The task the card is about, which leads its head as its door to the task's record.
     /// A first mate card is its own (INF-2714) and leads with no task's key.
-    var task: PhoneTask? {
-        guard !card.isFirstmateOwn, let id = card.value["taskId"].text ?? card.reviewTaskId else { return nil }
-        return session.board?.tasks.first { $0.id == id }
-    }
+    var task: PhoneCardTask? { PhoneCardTask.taskID(card).flatMap(session.cardTask) }
     var working: Bool { card.working(firstmateBusy: session.firstmateBusy, taskActivity: task?.activity) }
     var asking: Bool { !card.isPast && (host.reading["of"].numeric ?? 0) > 0 }
     /// A closing choice waits until every required question has an answer (the captain's Q2 A on the Mac).
