@@ -2,6 +2,7 @@ import type { AccountView } from "@shared/accounts";
 import type { QuotaProviderView, QuotaSnapshotView } from "@shared/quota";
 import { providerScopes } from "@shared/quotaSignals";
 import { describe, expect, it, vi } from "vitest";
+import { choiceOver } from "../../../tests/helpers/accountSelectors";
 import { Flagship } from "../orchestrator/flagship";
 import type { ModelRuntime } from "../pi/types";
 import { effectiveFromProvider } from "../quota/catalog";
@@ -161,6 +162,7 @@ function computerPick(latest: QuotaSnapshotView, at: number) {
     { providers: [], accounts, quota: latest },
     [{ provider: "anthropic-claude", id: "claude-fable-5-2", name: "Claude Fable 5.2" }],
     at,
+    choiceOver("Mac mini", { providers: [], accounts, quota: latest }, () => at),
   ).accounts.get("anthropic-claude");
 }
 

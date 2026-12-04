@@ -2,6 +2,7 @@ import type { AccountView } from "@shared/accounts";
 import type { QuotaProviderView, QuotaWindowView } from "@shared/quota";
 import { compareBandRank } from "@shared/quotaSignals";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { choiceOver } from "../../../tests/helpers/accountSelectors";
 import { effectiveFromProvider } from "../quota/catalog";
 import { openInMemoryDatabase } from "../storage/db";
 import { DecisionStore } from "../storage/decisionStore";
@@ -204,6 +205,11 @@ describe("a held Claude row's reading in routing, across seeded cases", () => {
         { providers: [], accounts: views(ids), quota: latest },
         [{ provider: "anthropic-claude", id: "claude-opus-5-5", name: "Claude Opus 5.5" }],
         readAt,
+        choiceOver(
+          "Mac mini",
+          { providers: [], accounts: views(ids), quota: latest },
+          () => readAt,
+        ),
       ).accounts.get("anthropic-claude");
       // Where band and spend priority tie, the home prefers a measured account, then more
       // headroom, and a computer keeps the order it listed its accounts; INF-8732 makes that one
