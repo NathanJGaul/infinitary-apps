@@ -320,11 +320,21 @@ extension PhoneJourney {
         // The former full-size scene already responded to this input, so a stable smaller width is not a no-input pass.
         scene.pinch(withScale: 0.25, velocity: -1)
         scene.pinch(withScale: 0.5, velocity: -1)
-        let fitted = character.frame.width
-        XCTAssertGreaterThan(fitted, 0)
-        XCTAssertLessThan(fitted, full - 10)
+        let fitted = character.frame
+        XCTAssertGreaterThan(fitted.width, 0)
+        XCTAssertLessThan(fitted.width, full - 10)
+        // Test native scrolling independently of the pinch clamp. Each axis is checked in both directions because a
+        // scene that still overflows can already be at one of its edges.
+        scene.swipeLeft(velocity: .slow)
+        XCTAssertEqual(character.frame.midX, fitted.midX, accuracy: 1, "The fitted scene has no horizontal overflow to the right")
+        scene.swipeRight(velocity: .slow)
+        XCTAssertEqual(character.frame.midX, fitted.midX, accuracy: 1, "The fitted scene has no horizontal overflow to the left")
+        scene.swipeUp(velocity: .slow)
+        XCTAssertEqual(character.frame.midY, fitted.midY, accuracy: 1, "The fitted scene has no vertical overflow below")
+        scene.swipeDown(velocity: .slow)
+        XCTAssertEqual(character.frame.midY, fitted.midY, accuracy: 1, "The fitted scene has no vertical overflow above")
         scene.pinch(withScale: 0.5, velocity: -1)
-        XCTAssertEqual(character.frame.width, fitted, accuracy: 1, "A further inward pinch stops at the fitted scale")
+        XCTAssertEqual(character.frame.width, fitted.width, accuracy: 1, "A further inward pinch stops at the fitted scale")
         picture("native-scene-pinch-lower-stop")
         try await resetNativeCamera(scene, character: character, full: full)
 
