@@ -1219,11 +1219,11 @@ describe("CrewSupervisor", () => {
     // It keeps that account only while it still lists the task's model there
     // (docs/helper.md, "Its own sign-ins").
     it.each([
-      { workLists: "claude-fable-5-1", binds: "claude-work" },
-      { workLists: "claude-sonnet-5-5", binds: "claude-personal" },
+      { workLists: "claude-fable-5-1", binds: "claude-work", moves: false },
+      { workLists: "claude-sonnet-5-5", binds: "claude-personal", moves: true },
     ])(
       "reopens a task on a computer that runs work on the Claude account it ran on there while it lists the model ($workLists binds $binds)",
-      async ({ workLists, binds }) => {
+      async ({ workLists, binds, moves }) => {
         const crewmate = fakeCrewmate({ model: fable });
         const h = setup(crewmate, {
           routeResult: { choice: fable, bucket: "premium", rule: "R0" },
@@ -1278,12 +1278,21 @@ describe("CrewSupervisor", () => {
           ],
         };
         // The resume is chosen by that computer's selector, over what it said, as the home wires it.
-        const selectors = computerSelectors(() => report);
+        // Its ledger names the model the task routed to, which a resume picks again for.
+        const recordAccount = vi.fn(() => 0);
+        const selectors = computerSelectors(() => report, {
+          decisions: {
+            recordAccount,
+            latestRouting: () => ({ provider: CLAUDE_PROVIDER_ID, model: fable.id }) as never,
+          },
+        });
         const accounts: AccountAttachment = {
           selectForSpawn: () => undefined,
           reselectForResume: (id, accountId, model, deviceId) =>
             selectors.at(deviceId ?? null).reselectForResume(id, accountId, model),
-          labelOf: (accountId) => accountId,
+          labelOf: vi.fn((accountId: string, deviceId?: string | null) =>
+            selectors.at(deviceId ?? null).labelOf(accountId),
+          ),
         };
         const machines = {
           computers: () => [],
@@ -1304,6 +1313,16 @@ describe("CrewSupervisor", () => {
         await fresh.steer.steerCrewmate(taskId, "carry on");
         await tick();
         expect(opened[0]?.binding).toMatchObject({ backend: "claude", accountId: binds });
+        // A move there is written to the record by that computer's id for the
+        // account, and its note names the account as that computer labels it.
+        if (moves) expect(h.tasks.get(taskId)?.accountId).toBe("claude-personal");
+        expect(recordAccount).toHaveBeenCalledTimes(moves ? 1 : 0);
+        if (moves)
+          expect(recordAccount).toHaveBeenCalledWith(
+            expect.objectContaining({ accountId: "claude-personal@mac-mini" }),
+          );
+        expect(accounts.labelOf).toHaveBeenCalledTimes(moves ? 1 : 0);
+        if (moves) expect(accounts.labelOf).toHaveBeenCalledWith("claude-personal", "mac-mini");
         await fresh.disposeAll();
       },
     );

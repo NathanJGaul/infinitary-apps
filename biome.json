@@ -412,6 +412,7 @@
         "!src/core/orchestrator/settleOwners.keptMergeReview.test.ts",
         "!src/core/orchestrator/starts.automatic.test.ts",
         "!src/core/orchestrator/starts.lost.test.ts",
+        "!src/core/orchestrator/starts.placedAccount.test.ts",
         "!src/core/orchestrator/taskMoves.computer.test.ts",
         "!src/core/orchestrator/tagWaits.test.ts",
         "!src/core/program/programRunner.crew.test.ts",
