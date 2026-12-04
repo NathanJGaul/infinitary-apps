@@ -129,7 +129,7 @@ async function placedStart(said: ComputerSignIns | null, picks: string | undefin
   return { opened, selectForSpawn, taskId: task.id, h };
 }
 
-/** A Mac mini that said what it holds: one account, which the rule refused. */
+/** A Mac mini that said what it holds: no account the rule can pick. */
 const read: ComputerSignIns = { providers: [], accounts: [], quota: null };
 
 describe("the account a placed start runs on", () => {
