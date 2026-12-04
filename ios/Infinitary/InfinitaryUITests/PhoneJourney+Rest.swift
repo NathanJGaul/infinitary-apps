@@ -339,10 +339,14 @@ extension PhoneJourney {
         restoreNativeCameraSize(scene, character: character, full: full)
 
         if phoneTurnedLayout(app) == .wide {
-            turnPhone(to: .landscapeLeft, in: app, moving: scene)
             let sidebar = phoneSidebar(app)
-            XCTAssertTrue(sidebar.waitForPresence(timeout: 10))
-            XCTAssertGreaterThanOrEqual(scene.frame.minX, sidebar.frame.maxX)
+            let portrait = scene.frame
+            // The crew keeps moving during the held turn, so only the layout can settle after a rotation.
+            XCUIDevice.shared.orientation = .landscapeLeft
+            app.activate()
+            XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in
+                sidebar.exists && scene.frame.width > 0 && scene.frame != portrait && scene.frame.minX >= sidebar.frame.maxX
+            }, object: nil, timeout: 10), .completed, "The stage moves beside the sidebar in landscape")
             let wide = character.frame.width
             picture("native-scene-sidebar-full")
             scene.pinch(withScale: 0.5, velocity: -1)
@@ -351,7 +355,12 @@ extension PhoneJourney {
             XCTAssertTrue(sidebar.exists)
             XCTAssertGreaterThanOrEqual(scene.frame.minX, sidebar.frame.maxX)
             picture("native-scene-sidebar-pinched")
-            turnPhone(to: .portrait, in: app, moving: scene)
+            let landscape = scene.frame
+            XCUIDevice.shared.orientation = .portrait
+            app.activate()
+            XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in
+                !sidebar.exists && scene.frame.width > 0 && scene.frame != landscape
+            }, object: nil, timeout: 10), .completed, "The stage returns to the portrait column")
             restoreNativeCameraSize(scene, character: character, full: full)
         }
     }
