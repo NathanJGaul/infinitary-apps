@@ -176,8 +176,11 @@ export function followSceneBrowsing(input: {
   };
   const browseKey = (e: KeyboardEvent) => {
     if (!document.documentElement.hasAttribute("data-crew-browsing")) return;
-    if (e.key === "Escape") stopBrowsing();
-    else if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (e.key === "Escape") {
+      stopBrowsing();
+      return;
+    }
+    if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const targets = [
         ...(input
           .wrap()

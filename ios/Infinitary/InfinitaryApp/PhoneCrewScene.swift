@@ -38,11 +38,8 @@ struct PhoneCrewScene: View {
                                               size: geometry.size, generation: roster.generation, scale: scale)
             ScrollView([.horizontal, .vertical]) {
                 PhoneSceneControls(roster: roster, crew: renderer.crew, state: session.firstmateBusy ? .working : .idle, observed: session.firstmateObserved,
-                                   offset: .zero, preview: $preview, computerPreview: $computerPreview, previewComputer: $previewComputer, selection: selectedCrew)
-                    .frame(width: roster.width, height: roster.height)
-                    .scaleEffect(viewport.scale, anchor: .topLeading)
-                    .offset(x: viewport.offset.width, y: viewport.offset.height)
-                    .frame(width: viewport.content.width, height: viewport.content.height, alignment: .topLeading)
+                                   offset: viewport.offset, scale: viewport.scale, preview: $preview, computerPreview: $computerPreview, previewComputer: $previewComputer, selection: selectedCrew)
+                    .frame(width: viewport.content.width, height: viewport.content.height)
             }
             .simultaneousGesture(MagnifyGesture()
                 .updating($pinching) { _, active, _ in active = true }
@@ -281,6 +278,7 @@ struct PhoneSceneControls: View {
     let state: PhoneCharacter.State
     let observed: Bool
     let offset: CGSize
+    let scale: CGFloat
     @Binding var preview: PhoneTask?
     @Binding var computerPreview: String?
     @Binding var previewComputer: String?
@@ -288,13 +286,13 @@ struct PhoneSceneControls: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            PhoneSceneTouches(crew: crew, roster: roster, offset: offset, selection: selection) { task, computer in
+            PhoneSceneTouches(crew: crew, roster: roster, offset: offset, scale: scale, selection: selection) { task, computer in
                 preview = task; previewComputer = computer; computerPreview = nil
             }
-            Color.clear.frame(width: 280, height: 280)
+            Color.clear.frame(width: 280 * scale, height: 280 * scale)
                 .accessibilityElement(children: .ignore).accessibilityLabel(PhoneMessages.phoneCharacterFirstMate())
                 .accessibilityValue(observed ? state.rawValue : PhoneMessages.phoneSceneActivityUnknown()).accessibilityIdentifier("phone-character")
-                .position(x: roster.homeX + offset.width, y: roster.height / 2 + offset.height)
+                .position(x: roster.homeX * scale + offset.width, y: roster.height / 2 * scale + offset.height)
                 .allowsHitTesting(false)
             if roster.computers.count > 1 {
                 // An unnamed group, the first mate's ring with no project of its own, shows no name to press.
@@ -304,7 +302,7 @@ struct PhoneSceneControls: View {
                             .font(PhoneFont.caption).foregroundStyle(PhoneTheme.secondary).frame(minWidth: 44, minHeight: 44)
                             .accessibilityIdentifier("crew-computer-" + computer.id)
                         if !computer.reachable { Text(PhoneMessages.phoneSceneActivityUnknown()).font(PhoneFont.caption).foregroundStyle(PhoneTheme.muted) }
-                    }.position(x: computer.x + offset.width, y: roster.height / 2 + computer.radius + 24 + offset.height)
+                    }.position(x: computer.x * scale + offset.width, y: (roster.height / 2 + computer.radius + 24) * scale + offset.height)
                 }
             }
         }

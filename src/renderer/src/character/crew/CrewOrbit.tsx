@@ -790,8 +790,12 @@ export function CrewOrbit({
       dismissedRef.current = null;
       setHovered(null);
     };
+    const onBareStage = (target: EventTarget | null): target is Element =>
+      onStage(target) &&
+      !layerRef.current?.contains(target) &&
+      !target.closest(".fm-row-summary-layer, .fm-crew-summary-layer");
     const stopCamera = followSceneCamera({
-      stage: onStage,
+      stage: onBareStage,
       frame: () => cameraFrame.current,
       current: (frame) => camera.current ?? frame.rest,
       change: (next) => {
@@ -873,15 +877,34 @@ export function CrewOrbit({
     };
     // A press on the crewmate being read is for the crewmate, not a tap on
     // the character it happens to be passing in front of.
+    let landed: string | null = null;
     const onDown = (e: PointerEvent) => {
-      if (hoveredRef.current && onStage(e.target)) e.stopPropagation();
+      if (e.button !== 0 || !e.isPrimary) return;
+      landed = null;
+      const wrap = wrapRef.current;
+      const view = viewRef.current;
+      if (
+        !wrap ||
+        !view ||
+        !onBareStage(e.target) ||
+        e.target.closest("[data-crew-model-name], [data-crew-mark]")
+      )
+        return;
+      const box = wrap.getBoundingClientRect();
+      landed = crewHit(
+        stageMarks(view.frame),
+        e.clientX - (box.left + box.width / 2),
+        e.clientY - (box.top + box.height / 2),
+        view.scale,
+        null,
+      );
+      if (landed) e.stopPropagation();
     };
     const onClick = (e: MouseEvent) => {
-      const id = hoveredRef.current;
-      // A name is a button and opens its crewmate itself.
-      if (!id || !onStage(e.target) || e.target.closest("[data-crew-model-name], [data-crew-mark]"))
-        return;
-      onOpenRef.current?.(id);
+      if (e.detail === 0) return;
+      const id = landed;
+      landed = null;
+      if (id && onBareStage(e.target)) onOpenRef.current?.(id);
     };
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerover", onOver, { passive: true });

@@ -137,6 +137,12 @@ extension PhoneJourney {
         // Restore the opening seat before the keyboard pan checks its known starting point.
         try await pressPhoneKey("c", modifiers: [.command, .shift], in: app)
         XCTAssertEqual(waitForPhonePredicate(NSPredicate(format: "value == 'Browsing crew'"), object: scene, timeout: 10), .completed)
+        app.typeKey("-", modifierFlags: [])
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in character.frame.width < fullWidth }, object: nil, timeout: 10),
+                       .completed, "Minus zooms out while browsing")
+        app.typeKey("+", modifierFlags: [])
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in abs(character.frame.width - fullWidth) < 1 }, object: nil, timeout: 10),
+                       .completed, "Plus zooms back in while browsing")
         app.typeKey("0", modifierFlags: [])
         XCTAssertEqual(waitForPhonePredicate(centered, object: nil, timeout: 10), .completed)
         try await verifyCrewKeyboard(scene, character: character)

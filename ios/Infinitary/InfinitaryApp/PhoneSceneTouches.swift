@@ -9,12 +9,13 @@ struct PhoneSceneTouches: UIViewRepresentable {
     let crew: PhoneSceneMotion
     let roster: PhoneSceneRoster
     let offset: CGSize
+    var scale: CGFloat = 1
     let selection: String?
     let open: (PhoneTask, String) -> Void
 
     func makeUIView(context: Context) -> PhoneSceneTouchView { PhoneSceneTouchView(crew: crew) }
     func updateUIView(_ view: PhoneSceneTouchView, context: Context) {
-        view.roster = roster; view.offset = offset; view.selection = selection; view.open = open; view.latestRead = nil
+        view.roster = roster; view.offset = offset; view.scale = scale; view.selection = selection; view.open = open; view.latestRead = nil
     }
 }
 
@@ -25,6 +26,7 @@ final class PhoneSceneTouchView: UIView, UIGestureRecognizerDelegate {
     let crew: PhoneSceneMotion
     var roster: PhoneSceneRoster?
     var offset = CGSize.zero
+    var scale: CGFloat = 1
     var selection: String?
     var open: (PhoneTask, String) -> Void = { _, _ in }
     private var elements: [String: Element] = [:]
@@ -65,7 +67,7 @@ final class PhoneSceneTouchView: UIView, UIGestureRecognizerDelegate {
         }
         return (glyphs + marks).sorted { $0.1 == $1.1 ? $0.0.id < $1.0.id : $0.1 < $1.1 }.map(\.0)
     }
-    private func shifted(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x + offset.width, y: point.y + offset.height) }
+    private func shifted(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x * scale + offset.width, y: point.y * scale + offset.height) }
 
     /// The target whose 44-point square holds the point, the nearer center winning where squares overlap.
     func target(at point: CGPoint, in drawn: PhoneSceneMotion.Frame? = nil) -> Target? {
