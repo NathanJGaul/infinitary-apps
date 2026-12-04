@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "claude-renewal-record",
+      "reason": "Keeps a local, capped record of each Claude sign-in renewal and the client's own refresh lines for looking into renewals that did not renew. Nothing a person sees changes and nothing is sent."
+    }
+  ]
+}

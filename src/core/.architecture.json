@@ -555,6 +555,11 @@
     },
     {
       "from": "claude",
+      "to": "observe",
+      "why": "redacts the client's sign-in refresh lines it records"
+    },
+    {
+      "from": "claude",
       "to": "orchestrator",
       "why": "keeps the host's clock"
     },
