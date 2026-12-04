@@ -270,6 +270,25 @@ describe("a closed task's working files kept longer", () => {
     expect(readdirSync(paths.worktreeTrashDir)).toEqual([]);
   });
 
+  // The captain's purge answer on INF-8658: Remove deletes kept files, including those an earlier
+  // release kept on this computer, whose entries carry no keptAt.
+  it("go on Remove when an earlier release kept them without saying when", async () => {
+    const { paths, kept, workspace } = setup("forever");
+    const entry = { taskId: "old", key: "OLD-1", closedAt: 1000, bytes: 3000 };
+    mkdirSync(join(paths.keptFilesDir, "OLD-1", "evidence"), { recursive: true });
+    writeFileSync(join(paths.keptFilesDir, "OLD-1", "evidence", "after.png"), "x".repeat(3000));
+    writeFileSync(join(paths.keptFilesDir, "OLD-1", ".kept.json"), `${JSON.stringify(entry)}\n`);
+    writeFileSync(
+      join(paths.keptFilesDir, "index.json"),
+      `${JSON.stringify({ entries: [entry] })}\n`,
+    );
+    expect(kept.view()).toMatchObject({ tasks: 1, bytes: 3000 });
+    await kept.removeAll();
+    await workspace.deletionsSettled();
+    expect(readdirSync(paths.keptFilesDir)).toEqual(["index.json"]);
+    expect(kept.view()).toMatchObject({ tasks: 0, bytes: 0 });
+  });
+
   // The captain's choice on the review: a work computer's temporary folder still goes at the close
   // ("Delete it at the close as today, until part 2"); only its other working files wait.
   it("send a work computer clean-temp at the close and hold clean-files until the chosen time ends", async () => {
