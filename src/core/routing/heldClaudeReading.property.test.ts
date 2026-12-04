@@ -1,6 +1,5 @@
 import type { AccountView } from "@shared/accounts";
 import type { QuotaProviderView, QuotaWindowView } from "@shared/quota";
-import { compareBandRank } from "@shared/quotaSignals";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { choiceOver } from "../../../tests/helpers/accountSelectors";
 import { effectiveFromProvider } from "../quota/catalog";
@@ -16,9 +15,7 @@ import { computerPool } from "./computerPool";
 //    renewal_succeeded marker) is quota unknown.
 // 2. The same facts give the same pick on both sides: the home's account selector and a computer
 //    that runs work, read from the same rows at the same time, bind the same Claude account,
-//    wherever the band and spend priority of the two best accounts do not tie. Ties are counted
-//    and left out: there the two sides already broke ties differently before this change, which
-//    INF-8732 makes one rule.
+//    ties included, since one rule picks on both sides.
 // Each case is a seeded set of two to four Claude accounts, each fresh, held or stale for another
 // reason, with session, weekly and Fable weekly windows whose resets fall before or after the read
 // time or are missing, read at a time up to two days after the readings.
@@ -177,7 +174,6 @@ describe("a held Claude row's reading in routing, across seeded cases", () => {
     const next = random(SEED + 1);
     const decisions = new DecisionStore(openInMemoryDatabase());
     let held = 0;
-    let ties = 0;
     for (let index = 0; index < CASES; index++) {
       const readAt = START + Math.floor(next() * 2 * DAY);
       const count = 2 + Math.floor(next() * 3);
@@ -211,22 +207,10 @@ describe("a held Claude row's reading in routing, across seeded cases", () => {
           () => readAt,
         ),
       ).accounts.get("anthropic-claude");
-      // Where band and spend priority tie, the home prefers a measured account, then more
-      // headroom, and a computer keeps the order it listed its accounts; INF-8732 makes that one
-      // rule. Those cases are counted, not compared.
-      const ranked = rows
-        .map(({ row }) => effectiveFromProvider(row, readAt, "claude-opus-5-5"))
-        .sort(compareBandRank);
-      const [first, second] = ranked;
-      if (first && second && compareBandRank(first, second) === 0) {
-        ties++;
-        continue;
-      }
       expect({ index, there }).toEqual({ index, there: home });
       if (rows.find(({ row }) => row.accountId === home)?.kind === "held") held++;
     }
     // The cases reach the rule: a held account wins on both sides in some of them.
     expect(held).toBeGreaterThan(0);
-    expect(ties).toBeLessThan(CASES / 10);
   });
 });
