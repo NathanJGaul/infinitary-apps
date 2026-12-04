@@ -64,7 +64,12 @@ export function startHomeTaskFiles({
   ticker: Pick<Ticker, "now" | "register">;
   settings: Pick<
     SettingsStore,
-    "getKeptFilesLength" | "setKeptFilesLength" | "getKeptFilesRemovedAt" | "setKeptFilesRemovedAt"
+    | "getKeptFilesLength"
+    | "setKeptFilesLength"
+    | "getKeptFilesRemovedAt"
+    | "setKeptFilesRemovedAt"
+    | "getKeptFilesThere"
+    | "setKeptFilesThere"
   >;
   outsideReads: Pick<OutsideReads, "filesOf" | "removed">;
   /** The home's list of devices, for the computers that run work and their names. */
@@ -99,6 +104,10 @@ export function startHomeTaskFiles({
         .map((device) => device.id),
     length: () => settings.getKeptFilesLength(),
     removals,
+    saved: {
+      read: () => settings.getKeptFilesThere(),
+      write: (held) => settings.setKeptFilesThere(held),
+    },
     tasks,
     now: ticker.now,
   });

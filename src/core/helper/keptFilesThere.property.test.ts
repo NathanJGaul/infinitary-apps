@@ -122,6 +122,7 @@ async function runCase(seed: number) {
     computers: () => [COMPUTER],
     length: () => length,
     removals,
+    saved: { read: () => ({}), write: () => {} },
     tasks,
     now: () => now,
   });

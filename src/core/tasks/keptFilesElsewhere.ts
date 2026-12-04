@@ -23,11 +23,13 @@ export const KEPT_FILES_THERE = contractChange("kept-files-there");
  * each computer's answer so the row counts its files by computer.
  *
  * A computer out of reach keeps its files until its next contact's pass,
- * and its last answer stays counted meanwhile.
+ * and its last answer stays counted meanwhile, across a restart too: each
+ * answer is saved, so a shorter choice made before that computer answers
+ * again still counts what it would delete there.
  */
 export class KeptFilesElsewhere {
   /** Each computer's last answer: the tasks whose files it keeps. */
-  private readonly held = new Map<string, KeptFilesThere[]>();
+  private readonly held: Map<string, readonly KeptFilesThere[]>;
   private running: Promise<void> | undefined;
   private again = false;
 
@@ -38,10 +40,17 @@ export class KeptFilesElsewhere {
       computers: () => readonly string[];
       length: () => KeptFilesLength;
       removals: { last: () => number | undefined };
+      /** Where each computer's last answer is kept across a restart. */
+      saved: {
+        read: () => Record<string, readonly KeptFilesThere[]>;
+        write: (held: Record<string, readonly KeptFilesThere[]>) => void;
+      };
       tasks: Pick<TaskService, "get" | "note">;
       now: () => number;
     },
-  ) {}
+  ) {
+    this.held = new Map(Object.entries(options.saved.read()));
+  }
 
   /** The computer lists `kept-files-there`, so cleanup orders to it may carry a `keep`. */
   keepsThere(deviceId: string): boolean {
@@ -74,14 +83,20 @@ export class KeptFilesElsewhere {
 
   private async pass(): Promise<void> {
     const listed = new Set(this.options.computers());
-    // A computer taken off the list keeps nothing the row should count.
+    // A computer taken off the list deleted what it kept (docs/helper.md, "Removed").
+    const before = this.held.size;
     for (const deviceId of this.held.keys()) if (!listed.has(deviceId)) this.held.delete(deviceId);
+    if (this.held.size !== before) this.save();
     for (const deviceId of listed) {
       if (!this.options.work.inReach(deviceId) || !this.keepsThere(deviceId)) continue;
       await this.passOn(deviceId).catch((caught) => {
         console.warn("[tasks] the pass over kept working files on a computer failed:", caught);
       });
     }
+  }
+
+  private save(): void {
+    this.options.saved.write(Object.fromEntries(this.held));
   }
 
   private async passOn(deviceId: string): Promise<void> {
@@ -95,6 +110,7 @@ export class KeptFilesElsewhere {
       await this.options.work.ask(deviceId, KEPT_FILES_ORDER, [request]),
     );
     this.held.set(deviceId, answer.tasks);
+    this.save();
     for (const gone of answer.removed) {
       if (!this.options.tasks.get(gone.task)) continue;
       const line = saidLine(said("taskKeptRemoved", { size: fileSizeWords(gone.bytes) }));

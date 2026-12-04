@@ -16,6 +16,7 @@ import {
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { Computers } from "../devices/computers";
 import { removeFromHome } from "../helper/fromHome";
+import { SettingsStore } from "../storage/settingsStore";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
 import { KeptFilesElsewhere } from "../tasks/keptFilesElsewhere";
 import { seedTask } from "../tasks/seedTask";
@@ -541,14 +542,21 @@ describe("a closed task's files on a computer that runs work", () => {
     const kept = join(at.dataDir, "kept-files", closed.key);
 
     // The computer's hello listed the change, so the home may send the keep.
-    const elsewhere = new KeptFilesElsewhere({
-      work: home.devices,
-      computers: () => [at.deviceId],
-      length: () => "30-days",
-      removals: { last: () => undefined },
-      tasks: home.tasks,
-      now,
-    });
+    const settings = new SettingsStore(home.db);
+    const elsewhereAt = () =>
+      new KeptFilesElsewhere({
+        work: home.devices,
+        computers: () => [at.deviceId],
+        length: () => "30-days",
+        removals: { last: () => undefined },
+        saved: {
+          read: () => settings.getKeptFilesThere(),
+          write: (held) => settings.setKeptFilesThere(held),
+        },
+        tasks: home.tasks,
+        now,
+      });
+    let elsewhere = elsewhereAt();
     expect(elsewhere.keepsThere(at.deviceId)).toBe(true);
     await expect(home.placed.removeClosedTaskTemp(closed, keep)).resolves.toEqual({
       status: "removed",
@@ -575,11 +583,18 @@ describe("a closed task's files on a computer that runs work", () => {
       { task: "t-kept", key: closed.key, closedAt, bytes: expect.any(Number) },
     ]);
     expect(existsSync(kept)).toBe(true);
+    // The captain's answer on INF-8667's review (unheard-count: remember): after a restart,
+    // before that computer answers again, its last answer still counts its kept files.
+    elsewhere = elsewhereAt();
+    expect(elsewhere.heldBy().get(at.deviceId)).toEqual([
+      { task: "t-kept", key: closed.key, closedAt, bytes: expect.any(Number) },
+    ]);
     // Once it ends on the home's clock, the next pass deletes them there and says so here.
     ahead += 30 * DAY;
     await elsewhere.sweep();
     expect(existsSync(kept)).toBe(false);
     expect(elsewhere.heldBy().get(at.deviceId)).toEqual([]);
+    expect(settings.getKeptFilesThere()).toEqual({ [at.deviceId]: [] });
     expect(
       home.tasks.timeline("t-kept").filter((event) => event.data?.keptRemoved === closedAt),
     ).toHaveLength(1);
