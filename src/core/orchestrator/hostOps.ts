@@ -33,7 +33,6 @@ import {
   queueStartedRefusal,
 } from "@shared/taskQueue";
 import { isUnstartedWork } from "@shared/tasks";
-import { parseAccountKey } from "../placed/placedAccounts";
 import { FIRSTMATE_RECIPIENT } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { FIRSTMATE_TASK_CLOSE_WORDS } from "../tasks/firstmateTasks";
@@ -294,13 +293,8 @@ export class HostOps {
         // own account (`accountKey`) moves the tasks there bound to it.
         const [from, to] = effect.arg?.split(":") ?? [];
         if (!from || !to) return {};
-        const there = parseAccountKey(from);
         for (const record of this.core.options.tasks.listActive()) {
-          const on = there
-            ? record.deviceId === there.deviceId &&
-              this.core.options.machines?.accountOf(there.deviceId, record.id) === from
-            : record.accountId === from && !record.deviceId;
-          if (!on) continue;
+          if (this.core.ladder.accountOf(record.id) !== from) continue;
           void this.core.moves
             .switchAccount(record.id, to)
             .then((answer) => {

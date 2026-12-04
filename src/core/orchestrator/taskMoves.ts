@@ -946,10 +946,9 @@ export class TaskMoves {
   /**
    * What a wait for a model compares: where it opens, the task's newest
    * routing choice (a move writes a newer one), the routing settings, slot
-   * record, levels, models and spent allowance here, and the accounts of
-   * where it opens - this Mac's, or what that computer last said it serves,
-   * whether it opens only what it holds, and whether it holds the task's
-   * conversation open.
+   * record, levels, models and spent allowance here, and what a pick reads
+   * of the accounts where it opens - and there, whether that computer opens
+   * only what it holds, and whether it holds the task's conversation open.
    */
   private modelsNow(taskId: string, machine: string): string {
     const routed = this.options.router?.servedChoice(taskId);
@@ -957,14 +956,14 @@ export class TaskMoves {
       machine,
       routed ? offeringKey(routed.model) : "",
       this.options.router?.routingState() ?? "",
-      machine === LOCAL_MACHINE_ID
-        ? (this.options.accounts?.servingState?.() ?? "")
+      ...(machine === LOCAL_MACHINE_ID
+        ? [this.options.accounts?.servingState?.() ?? ""]
         : [
-            this.options.machines?.servedState?.(machine) ?? "",
+            this.options.accounts?.servingState?.(machine) ?? "",
             this.options.machines?.reattachOnly?.(machine) === true,
             this.options.machines?.conversationOpen?.(machine, taskId) === true,
             this.refusedThere(taskId),
-          ].join("\n"),
+          ]),
     ].join("\n");
   }
 

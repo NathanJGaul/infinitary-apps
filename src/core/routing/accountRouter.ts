@@ -107,7 +107,8 @@ export class AccountSelector {
 
   /**
    * What a pick reads of the accounts, as one comparable string
-   * (`AccountAttachment.servingState`): each account's state and the models
+   * (`AccountAttachment.servingState`), on whichever computer the pool is
+   * of: each account's state, plan side and held spent allowance, the models
    * it lists, and whether each of its own allowance scopes is spent and
    * whether it answers on credits as read now (`spentScopes`), so a reset
    * that passes changes it with no new reading.
@@ -115,7 +116,7 @@ export class AccountSelector {
   servingState(): string {
     const pool = this.options.pool;
     const rows = this.options.quota.latest()?.providers ?? [];
-    const now = Date.now();
+    const now = this.options.now?.() ?? Date.now();
     return JSON.stringify([
       pool
         .list()
@@ -125,6 +126,8 @@ export class AccountSelector {
           account.enabled,
           pool.connectedSync(account.id) ?? null,
           pool.withheldReason(account.id) ?? null,
+          pool.planSideSync?.(account.id) ?? null,
+          pool.heldSpent?.(account.id) ?? null,
           rows
             .filter((row) => row.accountId === account.id)
             .map((row) => [row.provider, spentScopes(row, now)]),

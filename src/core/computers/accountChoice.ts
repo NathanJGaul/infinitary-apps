@@ -231,9 +231,9 @@ export class AccountSelectors {
 
 /**
  * The crew's account attachment as every computer's selectors answer it
- * (`AccountAttachment`): each pick, resume and label on the computer the
- * task runs on, null for the home; this Mac's own serving facts stay the
- * home's selector's.
+ * (`AccountAttachment`): each pick, resume, label and serving state on the
+ * computer the task runs on, null for the home; whether one of this Mac's
+ * accounts serves a model now stays the home's selector's.
  */
 export function selectorsAttachment(
   selectors: AccountSelectors,
@@ -250,7 +250,7 @@ export function selectorsAttachment(
     reselectForResume: (taskId, accountId, model, deviceId) =>
       selectors.at(deviceId ?? null).reselectForResume(taskId, accountId, model),
     labelOf: (accountId, deviceId) => selectors.at(deviceId ?? null).labelOf(accountId),
-    servingState: () => home.servingState(),
+    servingState: (deviceId) => selectors.at(deviceId ?? null).servingState(),
     serves: (accountId, model) => home.servesNow(accountId, model),
   };
 }

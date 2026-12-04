@@ -282,3 +282,25 @@ describe("reading a project run's account where it ran", () => {
     expect(read({ id: "unknown-run", accountId: null, deviceId: DEVICE })).toBeUndefined();
   });
 });
+
+// INF-5438 round 6 finding 9: a wait for a model on a computer that runs work
+// compares what that computer's sign-ins serve now; a cut-off for spent
+// allowance stops holding once its reset passes, with no new report.
+describe("what a computer's sign-ins serve now", () => {
+  it("changes once a sign-in's cut-off for spent allowance resets, with no new report", () => {
+    const clock = { now: 1_000_000 };
+    const said = {
+      providers: [],
+      accounts: [
+        { id: "there-codex", cutOff: { class: "no_headroom", resetsAt: clock.now + 60_000 } },
+      ],
+      quota: null,
+    } as unknown as ComputerSignIns;
+    const there = computerSelectors(() => said, { now: () => clock.now }).at("mini");
+    const cut = there.servingState();
+    clock.now += 30_000;
+    expect(there.servingState()).toBe(cut);
+    clock.now += 60_000;
+    expect(there.servingState()).not.toBe(cut);
+  });
+});
