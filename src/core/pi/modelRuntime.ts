@@ -18,8 +18,10 @@ import { storedKeyOnly } from "./storedKeyOnly";
  * a pi.dev overlay merged over it. The overlay is fetched only when network
  * is allowed, so without it Infinitary's model lists are frozen to whatever
  * pi-ai shipped (that is how grok-4.6 went missing). It adds one
- * unauthenticated, ETag-revalidated GET per signed-in provider per 4h
- * (docs/architecture.md §1 egress list).
+ * unauthenticated, ETag-revalidated GET per signed-in provider per 4h, and
+ * one more per press of an account's Check for new models, which forces it
+ * inside that window (captain-approved 2026-12-03; docs/architecture.md §1
+ * egress list).
  *
  * Captain's hard requirements: a failing pi.dev must never be visible, and
  * nothing the person does may wait on a catalog read (lean model lists,
@@ -113,7 +115,25 @@ export function withHonestReasoning<
   return usable ? model : { ...model, reasoning: false };
 }
 
+/**
+ * The stand-in pi.dev every runtime's catalog asks when its own options name
+ * none: an unpackaged run's `INFINITARY_PI_CATALOG_URL` (`standIns.ts`), so a check of
+ * a live catalog request reaches a local server from every runtime the app
+ * makes, never the real pi.dev. Unset, Pi asks pi.dev itself.
+ */
+let catalogStandIn: string | undefined;
+
+/** Points every runtime made from now on at `url`; the answer puts back the one before. */
+export function standInCatalog(url: string | undefined): () => void {
+  const before = catalogStandIn;
+  catalogStandIn = url;
+  return () => {
+    catalogStandIn = before;
+  };
+}
+
 export async function createModelRuntime(options: ModelRuntimeOptions): Promise<ModelRuntime> {
+  const catalogBaseUrl = options.catalogBaseUrl ?? catalogStandIn;
   const base = {
     authPath: options.authPath,
     modelsPath: options.connectionProvider || options.bedrockAccount ? null : options.modelsPath,
@@ -121,7 +141,7 @@ export async function createModelRuntime(options: ModelRuntimeOptions): Promise<
       ? { credentials: new InMemoryCredentialStore(), refreshOnCreate: false }
       : {}),
     ...(options.modelsStorePath ? { modelsStorePath: options.modelsStorePath } : {}),
-    ...(options.catalogBaseUrl ? { catalogBaseUrl: options.catalogBaseUrl } : {}),
+    ...(catalogBaseUrl ? { catalogBaseUrl } : {}),
   };
   // Offline: the bundled catalog and this store's last overlay, no network.
   const runtime = await ModelRuntime.create({ ...base, allowModelNetwork: false });
@@ -255,13 +275,14 @@ export async function createCatalogRuntime(options: {
   fetch: (providers: readonly string[], stop?: AbortSignal) => Promise<void>;
 }> {
   const credentials = new InMemoryCredentialStore();
+  const catalogBaseUrl = options.catalogBaseUrl ?? catalogStandIn;
   const runtime = await ModelRuntime.create({
     // No models.json: the catalog stays Pi's own, never a person's config.
     modelsPath: options.modelsStorePath
       ? join(dirname(options.modelsStorePath), "catalog-only-models.json")
       : null,
     ...(options.modelsStorePath ? { modelsStorePath: options.modelsStorePath } : {}),
-    ...(options.catalogBaseUrl ? { catalogBaseUrl: options.catalogBaseUrl } : {}),
+    ...(catalogBaseUrl ? { catalogBaseUrl } : {}),
     credentials,
     refreshOnCreate: true,
     allowModelNetwork: false,
@@ -362,13 +383,17 @@ export async function catalogRefreshesSettled(): Promise<void> {
  * holds a credential for it, and its own post-sign-in refresh is offline, so
  * a sign-in that lands after the runtime was created runs this again or the
  * provider's pi.dev-only models never load until a restart. Unscoped, so
- * Pi's availability pass narrows Copilot and key providers again.
+ * Pi's availability pass narrows Copilot and key providers again. `force`
+ * asks pi.dev even inside Pi's own 4-hour window, for a person's Check for
+ * new models (docs/model-lists.md, "Checking one account now"). It answers
+ * whether the network refresh landed, uncut and with no provider failing.
  */
 export function refreshCatalogInBackground(
   runtime: ModelRuntime,
   onRefreshed?: () => void,
-): Promise<void> {
-  return tracked(refreshInBackground(runtime, onRefreshed));
+  options: { force?: boolean } = {},
+): Promise<boolean> {
+  return tracked(refreshInBackground(runtime, onRefreshed, options.force === true));
 }
 
 /**
@@ -380,11 +405,20 @@ export function refreshCatalogInBackground(
  * would wait for the next pass: that pass runs offline here - the list may
  * grow when the overlay lands, never shrink because it did not.
  */
-async function refreshInBackground(runtime: ModelRuntime, onRefreshed?: () => void): Promise<void> {
+async function refreshInBackground(
+  runtime: ModelRuntime,
+  onRefreshed: (() => void) | undefined,
+  force: boolean,
+): Promise<boolean> {
   let cut = true;
+  let landed = false;
   try {
-    cut = (await runtime.refresh({ signal: AbortSignal.timeout(MODEL_REFRESH_TIMEOUT_MS) }))
-      .aborted;
+    const result = await runtime.refresh({
+      signal: AbortSignal.timeout(MODEL_REFRESH_TIMEOUT_MS),
+      ...(force ? { force } : {}),
+    });
+    cut = result.aborted;
+    landed = !result.aborted && result.errors.size === 0;
   } catch {
     // A failed refresh leaves the offline catalog, and its pass runs again below.
   }
@@ -394,4 +428,5 @@ async function refreshInBackground(runtime: ModelRuntime, onRefreshed?: () => vo
   } catch {
     // A listener's failure is its own; the catalog is already in place.
   }
+  return landed;
 }

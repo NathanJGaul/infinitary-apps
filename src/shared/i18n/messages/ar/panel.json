@@ -40,6 +40,7 @@
   "panelChangeKeptJobCheck": "فحص مهمة محفوظة",
   "panelChangeLanguage": "اللغة",
   "panelChangeModelPins": "النموذج لكل نوع من المهام",
+  "panelChangeModelsCheck": "التحقق من نماذج جديدة",
   "panelChangeNoDelete": "لا تحذف اللوحة أي شيء يخصك أبدًا. لم يتغير شيء.",
   "panelChangeNotAsked": "لا يغيّر إعدادًا إلا نقرك أو ضغطك مفتاحًا بنفسك في هذه اللوحة. لم يتغير شيء.",
   "panelChangeNotGranted": "لا يمكن لهذه اللوحة تغيير {setting}. لم يتغير شيء.",

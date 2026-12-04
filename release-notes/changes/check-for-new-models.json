@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "check-for-new-models",
+      "kind": "feature",
+      "area": "subscriptions",
+      "title": "Check an account for new models right away",
+      "body": "Each account's menu in Intelligence now has Check for new models. It asks the provider which models your plan offers now, without sending a prompt, so it uses none of your allowance, and the row says Checked just now or why it could not check. Command search's Check for new models checks every account at once. Amazon Bedrock and custom connections keep their own checks.",
+      "picture": {
+        "dark": "check-for-new-models-dark.webp",
+        "light": "check-for-new-models-light.webp",
+        "alt": "Settings, Intelligence: a Claude account's menu open, with Check for new models and the line Uses no allowance above Model slots and Reset model slots"
+      },
+      "docsSite": ["subscriptions-and-quota"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -33512,6 +33512,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `revert, undo, take back, unsend, retract, message`;
   }
+  function commandModelsCheck() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `التحقق من نماذج جديدة`;
+      case "de":
+        return `Nach neuen Modellen suchen`;
+      case "es":
+        return `Buscar modelos nuevos`;
+      case "fr":
+        return `Rechercher de nouveaux modèles`;
+      case "ja":
+        return `新しいモデルを確認`;
+      case "ko":
+        return `새 모델 확인`;
+      case "pt-BR":
+        return `Verificar novos modelos`;
+      case "zh-Hans":
+        return `检查新模型`;
+      case "zh-Hant":
+        return `檢查新模型`;
+      case "en-XA":
+        return `[Çĥéçķ ƒöŕ ñéŵ ɱöðéļš ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Check for new models‬`;
+    }
+    return `Check for new models`;
+  }
+  function commandModelsCheckWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `نماذج, تحديث, جديد, قائمة, اشتراك, حساب`;
+      case "de":
+        return `Modelle, aktualisieren, neu, Liste, Abo, Konto`;
+      case "es":
+        return `modelos, actualizar, nuevo, lista, suscripción, cuenta`;
+      case "fr":
+        return `modèles, actualiser, nouveau, liste, abonnement, compte`;
+      case "ja":
+        return `モデル, 更新, 新しい, 一覧, サブスクリプション, アカウント`;
+      case "ko":
+        return `모델, 새로고침, 새, 목록, 구독, 계정`;
+      case "pt-BR":
+        return `modelos, atualizar, novo, lista, assinatura, conta`;
+      case "zh-Hans":
+        return `模型, 刷新, 新, 列表, 订阅, 账户`;
+      case "zh-Hant":
+        return `模型, 重新整理, 新, 列表, 訂閱, 帳號`;
+      case "en-XA":
+        return `[ɱöðéļš, ŕéƒŕéšĥ, ñéŵ, ļîšţ, šûƀšçŕîþţîöñ, áççöûñţ ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮models, refresh, new, list, subscription, account‬`;
+    }
+    return `models, refresh, new, list, subscription, account`;
+  }
   function commandMoveDown() {
     switch (currentLanguage()) {
       case "ar":
@@ -60353,6 +60407,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Which model each kind of task uses‬`;
     }
     return `Which model each kind of task uses`;
+  }
+  function panelChangeModelsCheck() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `التحقق من نماذج جديدة`;
+      case "de":
+        return `Nach neuen Modellen suchen`;
+      case "es":
+        return `Buscar modelos nuevos`;
+      case "fr":
+        return `Rechercher de nouveaux modèles`;
+      case "ja":
+        return `新しいモデルを確認`;
+      case "ko":
+        return `새 모델 확인`;
+      case "pt-BR":
+        return `Verificar novos modelos`;
+      case "zh-Hans":
+        return `检查新模型`;
+      case "zh-Hant":
+        return `檢查新模型`;
+      case "en-XA":
+        return `[Çĥéçķ ƒöŕ ñéŵ ɱöðéļš ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Check for new models‬`;
+    }
+    return `Check for new models`;
   }
   function panelChangeNoDelete() {
     switch (currentLanguage()) {
@@ -120108,6 +120189,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `subscription`;
   }
+  function settingsSubscriptionsMenuCheckModels() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `التحقق من نماذج جديدة`;
+      case "de":
+        return `Nach neuen Modellen suchen`;
+      case "es":
+        return `Buscar modelos nuevos`;
+      case "fr":
+        return `Rechercher de nouveaux modèles`;
+      case "ja":
+        return `新しいモデルを確認`;
+      case "ko":
+        return `새 모델 확인`;
+      case "pt-BR":
+        return `Verificar novos modelos`;
+      case "zh-Hans":
+        return `检查新模型`;
+      case "zh-Hant":
+        return `檢查新模型`;
+      case "en-XA":
+        return `[Çĥéçķ ƒöŕ ñéŵ ɱöðéļš ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Check for new models‬`;
+    }
+    return `Check for new models`;
+  }
+  function settingsSubscriptionsMenuCheckModelsDetail() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يستهلك من الرصيد`;
+      case "de":
+        return `Verbraucht kein Kontingent`;
+      case "es":
+        return `No usa asignación`;
+      case "fr":
+        return `N’utilise pas l’allocation`;
+      case "ja":
+        return `利用枠を使いません`;
+      case "ko":
+        return `사용 한도를 쓰지 않음`;
+      case "pt-BR":
+        return `Não usa a franquia`;
+      case "zh-Hans":
+        return `不占用额度`;
+      case "zh-Hant":
+        return `不佔用額度`;
+      case "en-XA":
+        return `[Ûšéš ñö áļļöŵáñçé ~~~~~~]`;
+      case "ar-XB":
+        return `‮Uses no allowance‬`;
+    }
+    return `Uses no allowance`;
+  }
   function settingsSubscriptionsMenuDisconnect() {
     switch (currentLanguage()) {
       case "ar":
@@ -120541,6 +120676,223 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Only when work waits and no account has room‬`;
     }
     return `Only when work waits and no account has room`;
+  }
+  function settingsSubscriptionsModelCheckBusy() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يتم التحقق: هذا الحساب مشغول. سيُعاد التحقق تلقائيًا لاحقًا.`;
+      case "de":
+        return `Nicht geprüft: Dieses Konto ist gerade beschäftigt. Die Prüfung wird später automatisch wiederholt.`;
+      case "es":
+        return `No comprobado: esta cuenta está ocupada. La comprobación se repetirá sola más tarde.`;
+      case "fr":
+        return `Non vérifié : ce compte est occupé. La vérification sera relancée automatiquement plus tard.`;
+      case "ja":
+        return `確認できませんでした: このアカウントは使用中です。後で自動的にもう一度確認します。`;
+      case "ko":
+        return `확인하지 못함: 이 계정이 사용 중입니다. 나중에 자동으로 다시 확인합니다.`;
+      case "pt-BR":
+        return `Não verificado: esta conta está ocupada. A verificação será repetida sozinha mais tarde.`;
+      case "zh-Hans":
+        return `未检查：此账户正忙。稍后会自动重新检查。`;
+      case "zh-Hant":
+        return `未檢查：此帳號正忙。稍後會自動重新檢查。`;
+      case "en-XA":
+        return `[Ñöţ çĥéçķéð: ţĥîš áççöûñţ îš ƀûšý. Îţ çĥéçķš áĝáîñ öñ îţš öŵñ ļáţéŕ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Not checked: this account is busy. It checks again on its own later.‬`;
+    }
+    return `Not checked: this account is busy. It checks again on its own later.`;
+  }
+  function settingsSubscriptionsModelCheckDone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تم التحقق الآن`;
+      case "de":
+        return `Gerade geprüft`;
+      case "es":
+        return `Comprobado ahora mismo`;
+      case "fr":
+        return `Vérifié à l’instant`;
+      case "ja":
+        return `たった今確認しました`;
+      case "ko":
+        return `방금 확인함`;
+      case "pt-BR":
+        return `Verificado agora mesmo`;
+      case "zh-Hans":
+        return `刚刚已检查`;
+      case "zh-Hant":
+        return `剛剛已檢查`;
+      case "en-XA":
+        return `[Çĥéçķéð ĵûšţ ñöŵ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Checked just now‬`;
+    }
+    return `Checked just now`;
+  }
+  function settingsSubscriptionsModelCheckFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `فشل التحقق. سيُعاد تلقائيًا لاحقًا.`;
+      case "de":
+        return `Die Prüfung ist fehlgeschlagen. Sie wird später automatisch wiederholt.`;
+      case "es":
+        return `La comprobación falló. Se repetirá sola más tarde.`;
+      case "fr":
+        return `La vérification a échoué. Elle sera relancée automatiquement plus tard.`;
+      case "ja":
+        return `確認に失敗しました。後で自動的にもう一度確認します。`;
+      case "ko":
+        return `확인에 실패했습니다. 나중에 자동으로 다시 확인합니다.`;
+      case "pt-BR":
+        return `A verificação falhou. Ela será repetida sozinha mais tarde.`;
+      case "zh-Hans":
+        return `检查失败。稍后会自动重试。`;
+      case "zh-Hant":
+        return `檢查失敗。稍後會自動重試。`;
+      case "en-XA":
+        return `[Ţĥé çĥéçķ ƒáîļéð. Îţ ţŕîéš áĝáîñ öñ îţš öŵñ ļáţéŕ. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The check failed. It tries again on its own later.‬`;
+    }
+    return `The check failed. It tries again on its own later.`;
+  }
+  function settingsSubscriptionsModelCheckMissing(input2) {
+    const provider = input2.provider;
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يتم التحقق: ${provider} غير مثبّت على هذا الكمبيوتر.`;
+      case "de":
+        return `Nicht geprüft: ${provider} ist auf diesem Computer nicht installiert.`;
+      case "es":
+        return `No comprobado: ${provider} no está instalado en este ordenador.`;
+      case "fr":
+        return `Non vérifié : ${provider} n’est pas installé sur cet ordinateur.`;
+      case "ja":
+        return `確認できませんでした: このコンピュータに ${provider} がインストールされていません。`;
+      case "ko":
+        return `확인하지 못함: 이 컴퓨터에 ${provider}이(가) 설치되어 있지 않습니다.`;
+      case "pt-BR":
+        return `Não verificado: ${provider} não está instalado neste computador.`;
+      case "zh-Hans":
+        return `未检查：此电脑上未安装 ${provider}。`;
+      case "zh-Hant":
+        return `未檢查：這台電腦上未安裝 ${provider}。`;
+      case "en-XA":
+        return `[Ñöţ çĥéçķéð: ${provider} îšñ'ţ îñšţáļļéð öñ ţĥîš çöɱþûţéŕ. ~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Not checked: ‬${provider}‮ isn't installed on this computer.‬`;
+    }
+    return `Not checked: ${provider} isn't installed on this computer.`;
+  }
+  function settingsSubscriptionsModelCheckNone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لا يوجد ما يمكن التحقق منه في هذا الحساب.`;
+      case "de":
+        return `Für dieses Konto gibt es nichts zu prüfen.`;
+      case "es":
+        return `No hay nada que comprobar en esta cuenta.`;
+      case "fr":
+        return `Rien à vérifier pour ce compte.`;
+      case "ja":
+        return `このアカウントには確認するものがありません。`;
+      case "ko":
+        return `이 계정에는 확인할 것이 없습니다.`;
+      case "pt-BR":
+        return `Nada a verificar nesta conta.`;
+      case "zh-Hans":
+        return `此账户没有可检查的内容。`;
+      case "zh-Hant":
+        return `此帳號沒有可檢查的內容。`;
+      case "en-XA":
+        return `[Ñöţĥîñĝ ţö çĥéçķ ƒöŕ ţĥîš áççöûñţ. ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Nothing to check for this account.‬`;
+    }
+    return `Nothing to check for this account.`;
+  }
+  function settingsSubscriptionsModelCheckRunning() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `جارٍ التحقق من نماذج جديدة…`;
+      case "de":
+        return `Suche nach neuen Modellen…`;
+      case "es":
+        return `Buscando modelos nuevos…`;
+      case "fr":
+        return `Recherche de nouveaux modèles…`;
+      case "ja":
+        return `新しいモデルを確認しています…`;
+      case "ko":
+        return `새 모델을 확인하는 중…`;
+      case "pt-BR":
+        return `Verificando novos modelos…`;
+      case "zh-Hans":
+        return `正在检查新模型…`;
+      case "zh-Hant":
+        return `正在檢查新模型…`;
+      case "en-XA":
+        return `[Çĥéçķîñĝ ƒöŕ ñéŵ ɱöðéļš… ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Checking for new models…‬`;
+    }
+    return `Checking for new models…`;
+  }
+  function settingsSubscriptionsModelCheckSignedOut() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يتم التحقق: سجّل الدخول مرة أخرى أولًا.`;
+      case "de":
+        return `Nicht geprüft: Melde dich zuerst erneut an.`;
+      case "es":
+        return `No comprobado: primero vuelve a iniciar sesión.`;
+      case "fr":
+        return `Non vérifié : reconnectez-vous d’abord.`;
+      case "ja":
+        return `確認できませんでした: 先にもう一度サインインしてください。`;
+      case "ko":
+        return `확인하지 못함: 먼저 다시 로그인하세요.`;
+      case "pt-BR":
+        return `Não verificado: entre novamente primeiro.`;
+      case "zh-Hans":
+        return `未检查：请先重新登录。`;
+      case "zh-Hant":
+        return `未檢查：請先重新登入。`;
+      case "en-XA":
+        return `[Ñöţ çĥéçķéð: šîĝñ îñ áĝáîñ ƒîŕšţ. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Not checked: sign in again first.‬`;
+    }
+    return `Not checked: sign in again first.`;
+  }
+  function settingsSubscriptionsModelCheckTimedOut() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `استغرق التحقق وقتًا طويلًا. سيُعاد تلقائيًا لاحقًا.`;
+      case "de":
+        return `Die Prüfung hat zu lange gedauert. Sie wird später automatisch wiederholt.`;
+      case "es":
+        return `La comprobación tardó demasiado. Se repetirá sola más tarde.`;
+      case "fr":
+        return `La vérification a pris trop de temps. Elle sera relancée automatiquement plus tard.`;
+      case "ja":
+        return `確認に時間がかかりすぎました。後で自動的にもう一度確認します。`;
+      case "ko":
+        return `확인이 너무 오래 걸렸습니다. 나중에 자동으로 다시 확인합니다.`;
+      case "pt-BR":
+        return `A verificação demorou demais. Ela será repetida sozinha mais tarde.`;
+      case "zh-Hans":
+        return `检查耗时过长。稍后会自动重试。`;
+      case "zh-Hant":
+        return `檢查耗時過長。稍後會自動重試。`;
+      case "en-XA":
+        return `[Ţĥé çĥéçķ ţööķ ţöö ļöñĝ. Îţ ţŕîéš áĝáîñ öñ îţš öŵñ ļáţéŕ. ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The check took too long. It tries again on its own later.‬`;
+    }
+    return `The check took too long. It tries again on its own later.`;
   }
   function settingsSubscriptionsNoReader() {
     switch (currentLanguage()) {
@@ -141901,6 +142253,34 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Waiting for ${tasks} to finish what is running.`;
   }
+  function viewModelCheckUpdateThere(input2) {
+    const mac = input2.mac;
+    switch (currentLanguage()) {
+      case "ar":
+        return `حدّث Infinitary على ${mac} قبل التحقق من نماذج جديدة هنا.`;
+      case "de":
+        return `Aktualisiere Infinitary auf ${mac}, bevor du hier nach neuen Modellen suchst.`;
+      case "es":
+        return `Actualiza Infinitary en ${mac} antes de buscar modelos nuevos aquí.`;
+      case "fr":
+        return `Mettez à jour Infinitary sur ${mac} avant de rechercher de nouveaux modèles ici.`;
+      case "ja":
+        return `ここで新しいモデルを確認するには、${mac} の Infinitary をアップデートしてください。`;
+      case "ko":
+        return `여기서 새 모델을 확인하려면 ${mac}의 Infinitary를 업데이트하세요.`;
+      case "pt-BR":
+        return `Atualize o Infinitary em ${mac} antes de verificar novos modelos aqui.`;
+      case "zh-Hans":
+        return `请先更新 ${mac} 上的 Infinitary，再在这里检查新模型。`;
+      case "zh-Hant":
+        return `請先更新 ${mac} 上的 Infinitary，再在這裡檢查新模型。`;
+      case "en-XA":
+        return `[Ûþðáţé Îñƒîñîţáŕý öñ ${mac} ƀéƒöŕé çĥéçķîñĝ ƒöŕ ñéŵ ɱöðéļš ĥéŕé. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Update Infinitary on ‬${mac}‮ before checking for new models here.‬`;
+    }
+    return `Update Infinitary on ${mac} before checking for new models here.`;
+  }
   function viewPillNewer(input2) {
     const name = input2.name;
     switch (currentLanguage()) {
@@ -144001,6 +144381,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandMessageScrollCardUpWords,
     commandMessageTakeBack,
     commandMessageTakeBackWords,
+    commandModelsCheck,
+    commandModelsCheckWords,
     commandMoveDown,
     commandMoveDownWords,
     commandMoveFirst,
@@ -144932,6 +145314,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     panelChangeKeptJobCheck,
     panelChangeLanguage,
     panelChangeModelPins,
+    panelChangeModelsCheck,
     panelChangeNoDelete,
     panelChangeNotAsked,
     panelChangeNotGranted,
@@ -146961,6 +147344,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSubscriptionsFirstmateAccountTagTitle,
     settingsSubscriptionsHeading,
     settingsSubscriptionsKindSubscription,
+    settingsSubscriptionsMenuCheckModels,
+    settingsSubscriptionsMenuCheckModelsDetail,
     settingsSubscriptionsMenuDisconnect,
     settingsSubscriptionsMenuKeepGoing,
     settingsSubscriptionsMenuKeepGoingDetail,
@@ -146977,6 +147362,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSubscriptionsMenuUseResetDetail,
     settingsSubscriptionsMenuUseResets,
     settingsSubscriptionsMenuUseResetsDetail,
+    settingsSubscriptionsModelCheckBusy,
+    settingsSubscriptionsModelCheckDone,
+    settingsSubscriptionsModelCheckFailed,
+    settingsSubscriptionsModelCheckMissing,
+    settingsSubscriptionsModelCheckNone,
+    settingsSubscriptionsModelCheckRunning,
+    settingsSubscriptionsModelCheckSignedOut,
+    settingsSubscriptionsModelCheckTimedOut,
     settingsSubscriptionsNoReader,
     settingsSubscriptionsNoReaderKey,
     settingsSubscriptionsNotChosenYet,
@@ -147706,6 +148099,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     viewHomeUpdateStarting,
     viewHomeUpdateTryAgain,
     viewHomeUpdateWaitingFor,
+    viewModelCheckUpdateThere,
     viewPillNewer,
     viewPillNewerHears,
     viewPillOlderHears,
@@ -148644,6 +149038,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandMessageScrollCardUpWords": [],
     "commandMessageTakeBack": [],
     "commandMessageTakeBackWords": [],
+    "commandModelsCheck": [],
+    "commandModelsCheckWords": [],
     "commandMoveDown": [],
     "commandMoveDownWords": [],
     "commandMoveFirst": [],
@@ -149575,6 +149971,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "panelChangeKeptJobCheck": [],
     "panelChangeLanguage": [],
     "panelChangeModelPins": [],
+    "panelChangeModelsCheck": [],
     "panelChangeNoDelete": [],
     "panelChangeNotAsked": [],
     "panelChangeNotGranted": ["setting"],
@@ -151604,6 +152001,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSubscriptionsFirstmateAccountTagTitle": [],
     "settingsSubscriptionsHeading": [],
     "settingsSubscriptionsKindSubscription": [],
+    "settingsSubscriptionsMenuCheckModels": [],
+    "settingsSubscriptionsMenuCheckModelsDetail": [],
     "settingsSubscriptionsMenuDisconnect": [],
     "settingsSubscriptionsMenuKeepGoing": [],
     "settingsSubscriptionsMenuKeepGoingDetail": [],
@@ -151620,6 +152019,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSubscriptionsMenuUseResetDetail": [],
     "settingsSubscriptionsMenuUseResets": [],
     "settingsSubscriptionsMenuUseResetsDetail": [],
+    "settingsSubscriptionsModelCheckBusy": [],
+    "settingsSubscriptionsModelCheckDone": [],
+    "settingsSubscriptionsModelCheckFailed": [],
+    "settingsSubscriptionsModelCheckMissing": ["provider"],
+    "settingsSubscriptionsModelCheckNone": [],
+    "settingsSubscriptionsModelCheckRunning": [],
+    "settingsSubscriptionsModelCheckSignedOut": [],
+    "settingsSubscriptionsModelCheckTimedOut": [],
     "settingsSubscriptionsNoReader": [],
     "settingsSubscriptionsNoReaderKey": ["apiKey"],
     "settingsSubscriptionsNotChosenYet": [],
@@ -152349,6 +152756,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "viewHomeUpdateStarting": ["name"],
     "viewHomeUpdateTryAgain": [],
     "viewHomeUpdateWaitingFor": ["tasks"],
+    "viewModelCheckUpdateThere": ["mac"],
     "viewPillNewer": ["name"],
     "viewPillNewerHears": ["name"],
     "viewPillOlderHears": ["name"],
@@ -158971,6 +159379,22 @@ ${FRAME_KEYBOARD_SCRIPT}
         return searchWords(commandAllowanceRecheckWords());
       }
     },
+    // Check for new models on every account of this Mac's that has a free read,
+    // as each row's menu item does, opening Subscriptions so each row says how
+    // its check ended (docs/model-lists.md, "Checking one account now"). No default key.
+    "models.check": {
+      get label() {
+        return commandModelsCheck();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "view",
+      keys: [],
+      get searchWords() {
+        return searchWords(commandModelsCheckWords());
+      }
+    },
     // Devices, with the first computer whose update's save passed its limit and
     // let it go chosen and focus on its Update now (docs/devices.md, "Saving work before an
     // update"); chosen by name, and only where Devices shows.
@@ -159436,6 +159860,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     "show-settings": ["crew-only", "A panel opens Settings through its own pointing"],
     "update-channel": true,
     "update-check": true,
+    "models-check": true,
     "inbox-link": true,
     "panel-retry": [
       "consent",

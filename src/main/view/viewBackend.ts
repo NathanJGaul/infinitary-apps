@@ -328,6 +328,9 @@ function toldHome(
   return before.reason === "newer-work" ? { ...before, reason: "not-reached" } : before;
 }
 
+/** Check for new models on an account row (`model-check.md`). */
+const MODEL_CHECK = contractChange("model-check");
+
 /** A window that says whether it is in front (`window-front.md`). */
 const WINDOW_FRONT = contractChange("window-front");
 
@@ -761,6 +764,9 @@ export class ViewBackend {
         ok: false,
         text: m.viewBrowserHttpUpdateThere({ mac: this.homeName() }),
       } as InvokeResponse<C>;
+    // An older home has no such request, and would refuse it unnamed.
+    if (channel === "inf:models:check" && !listsChange(this.link.state().homeChanges, MODEL_CHECK))
+      throw new Error(m.viewModelCheckUpdateThere({ mac: this.homeName() }));
     if (noteWordsUnheard(channel, rawArgs, this.link.state().homeChanges))
       throw new Error(
         `Update Infinitary on ${HOME.the} before words go with this button. Send them with Chat first.`,

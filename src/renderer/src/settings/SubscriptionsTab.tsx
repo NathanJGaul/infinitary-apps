@@ -44,6 +44,7 @@ import { CostLimitRow } from "./CostLimitRow";
 import { DeviceSignInGroups } from "./DeviceSignIns";
 import { FIRSTMATE_SELECT_STYLE, FirstmateModelRow, SettingRow } from "./GeneralTab";
 import { ModelsSection } from "./ModelsSection";
+import { checkModels, type ModelCheckLine, offersModelCheck, useModelChecks } from "./modelChecks";
 import { SummaryPointRow } from "./SummaryPointRow";
 import { ROW_GAP, SECTION_GAP, SettingError } from "./settingRows";
 import {
@@ -387,6 +388,8 @@ export function AccountRow({
   onRetry,
   onShowModels,
   onResetSlots,
+  onCheckModels,
+  modelCheck,
   menu,
   place,
 }: {
@@ -426,6 +429,14 @@ export function AccountRow({
   onRetry?: () => void;
   onShowModels: () => void;
   onResetSlots: () => void;
+  /**
+   * Check for new models: this account's model list read now, with no model
+   * turn (docs/model-lists.md, "Checking one account now"); absent where the
+   * row offers none.
+   */
+  onCheckModels?: () => void;
+  /** How this account's last Check for new models stands, told under the row. */
+  modelCheck?: ModelCheckLine;
   /**
    * The row's menu in place of this Mac's own: an account on a computer that
    * runs work offers only what that computer does with it.
@@ -496,6 +507,14 @@ export function AccountRow({
             }
           : null,
         own.rename,
+        onCheckModels
+          ? {
+              id: "check-models",
+              label: m.settingsSubscriptionsMenuCheckModels(),
+              detail: m.settingsSubscriptionsMenuCheckModelsDetail(),
+              onSelect: onCheckModels,
+            }
+          : null,
         ...(hasModels
           ? [
               {
@@ -682,6 +701,18 @@ export function AccountRow({
           />
         </span>
       </div>
+      {modelCheck && (
+        <div
+          className="fm-subs-model-check"
+          data-model-check={account.id}
+          data-outcome={modelCheck.state === "running" ? "running" : modelCheck.outcome}
+          role="status"
+        >
+          {modelCheck.state === "running"
+            ? m.settingsSubscriptionsModelCheckRunning()
+            : modelCheck.text}
+        </div>
+      )}
       {resetArmed && (
         <div
           className="fm-subs-reset-confirm"
@@ -1119,6 +1150,7 @@ export function SubscriptionsTab() {
   };
 
   const recheckKeys = useCommandKeys("allowance.recheck");
+  const modelChecks = useModelChecks((state) => state.lines);
   const refreshQuota = () => {
     if (refreshInFlight.current) return;
     refreshInFlight.current = true;
@@ -1325,6 +1357,12 @@ export function SubscriptionsTab() {
                       window.infinitary.models.resetSlots(account.providerId),
                     );
                   }}
+                  {...(offersModelCheck(account)
+                    ? {
+                        onCheckModels: () => void checkModels(account),
+                      }
+                    : {})}
+                  {...(modelChecks[account.id] ? { modelCheck: modelChecks[account.id] } : {})}
                 />
                 {editedAccountId === account.id && accountsSave.error ? (
                   <div className="fm-connect-aside" data-account-error={account.id}>

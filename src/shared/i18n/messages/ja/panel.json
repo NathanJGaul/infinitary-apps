@@ -40,6 +40,7 @@
   "panelChangeKeptJobCheck": "保持中のジョブを確認",
   "panelChangeLanguage": "言語",
   "panelChangeModelPins": "タスクの種類ごとのモデル",
+  "panelChangeModelsCheck": "新しいモデルを確認",
   "panelChangeNoDelete": "パネルがあなたのものを削除することはありません。何も変更されていません。",
   "panelChangeNotAsked": "設定を変更できるのは、このパネル内でのあなた自身のクリックやキー操作だけです。何も変更していません。",
   "panelChangeNotGranted": "このパネルは {setting} を変更できません。何も変更していません。",

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { crewSpeedSchema } from "../crewSpeed";
 import { localOrchestratorSettingSchema, localOrchestratorViewSchema } from "../localOrchestrator";
+import { modelCheckSchema } from "../modelCheck";
 import { modelSlotsViewSchema, reasoningChoiceSchema, slotSchema } from "../modelSlots";
 import {
   modelsCatalogViewSchema,
@@ -48,6 +49,15 @@ export const modelChannels = {
     reach: "views",
     request: z.tuple([]),
     response: quotaSnapshotViewSchema.nullable(),
+  },
+  // Check for new models on one account's row: its model list read now,
+  // with no model turn (docs/model-lists.md, "Checking one account now").
+  "inf:models:check": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string().min(1).max(200)]),
+    response: modelCheckSchema,
   },
   "inf:quota:models": {
     effect: "read",

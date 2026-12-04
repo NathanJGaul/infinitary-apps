@@ -1,5 +1,5 @@
 ---
-source: 7ac0487a7d1a3c77
+source: 6809b5a5ce70e3eb
 title: Abos und Kontingent
 description: Wie du deine KI-Abos hinzufügst, das Kontingent deines Tarifs ablesen kannst und was deine Crew tut, wenn es aufgebraucht ist.
 ---
@@ -124,6 +124,8 @@ Wenn ein Anbieter einem deiner Konten ein neues Modell anbietet, erscheint es un
 Infinitary prüft die Modelle jedes Kontos beim Start, etwa alle vier Stunden, kurz nachdem sich dein Tarif ändert, und wenn du **Intelligenz** öffnest.
 Eine Prüfung sendet keinen Prompt und verbraucht daher nichts von deinem Kontingent.
 Amazon Bedrock und Verbindungen über eine eigene API werden so nicht geprüft.
+Um ein Konto sofort zu prüfen, öffne sein Menü **⋯** und wähle **Nach neuen Modellen suchen**.
+Das verbraucht kein Kontingent, und die Zeile sagt danach **Gerade geprüft** oder warum die Prüfung nicht laufen konnte.
 
 ## Wenn ein Kontingent aufgebraucht ist {#when-an-allowance-runs-out}
 

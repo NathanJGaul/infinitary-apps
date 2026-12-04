@@ -105,6 +105,8 @@
   "commandMessageScrollCardUpWords": "page précédente, écran précédent",
   "commandMessageTakeBack": "Annuler votre dernier message",
   "commandMessageTakeBackWords": "annuler, défaire, retirer, message",
+  "commandModelsCheck": "Rechercher de nouveaux modèles",
+  "commandModelsCheckWords": "modèles, actualiser, nouveau, liste, abonnement, compte",
   "commandMoveDown": "Descendre",
   "commandMoveDownWords": "flèche, bas, suivant",
   "commandMoveFirst": "Aller au début",

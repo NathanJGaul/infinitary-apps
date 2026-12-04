@@ -40,6 +40,7 @@
   "panelChangeKeptJobCheck": "检查保留的作业",
   "panelChangeLanguage": "语言",
   "panelChangeModelPins": "每类任务使用的模型",
+  "panelChangeModelsCheck": "检查新模型",
   "panelChangeNoDelete": "面板从不删除你的任何内容。没有任何更改。",
   "panelChangeNotAsked": "只有你在此面板中亲自点按或按键才会更改设置。没有任何更改。",
   "panelChangeNotGranted": "此面板不能更改 {setting}。没有任何更改。",
