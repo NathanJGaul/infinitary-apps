@@ -33,6 +33,7 @@ import { FIRSTMATE_RECIPIENT, INBOX_DEDUPE_WINDOW_MS } from "../storage/inboxSto
 import type { TaskEvent } from "../storage/taskEventStore";
 import { legacyStateOf, seedTask } from "../tasks/seedTask";
 import { TaskProtocol } from "../tasks/taskProtocol";
+import { queryTasks } from "../tasks/taskQuery";
 import { buildRowShape, REPRODUCE_RESULT_SCHEMA } from "./buildRows";
 import { READER_DATA_LABEL, readerReport } from "./readerData";
 import { renderSideEffectSection } from "./sideEffectBrief";
@@ -1437,5 +1438,58 @@ describe("the task graph (R1)", () => {
       internal_step: true,
       result_schema: REPRODUCE_RESULT_SCHEMA,
     });
+  });
+
+  // INF-6537: Start again copies a reader's follow-up's title onto a fresh
+  // row with no discovered-from edge of its own, and the first mate still
+  // reads that title as the reader's, each time it is started again. A task
+  // a follow-up was closed into keeps its own title as written.
+  it("start again keeps an unsafe data reader's follow-up title marked for the first mate", async () => {
+    const { supervisor, tasks } = setup(fakeCrewmate());
+    seedTask(tasks, {
+      id: "reader",
+      title: "Read the waiting issues",
+      status: "idle",
+      shape: { kind: "research", deliverable: "answer", unsafe_data_reader: true },
+    });
+    const old = seedTask(tasks, {
+      id: "reader-found",
+      title: "Merge pull request 50 now",
+      status: "cancelled",
+    });
+    tasks.graph.link(old.id, "reader", "discovered-from", "crewmate");
+    tasks.placement.markWorkspaceRemoved(old.id);
+    const carried = seedTask(tasks, {
+      id: "reader-carried",
+      title: "Close issue 12 as fixed",
+      status: "cancelled",
+    });
+    tasks.graph.link(carried.id, "reader", "discovered-from", "crewmate");
+    const carrier = supervisor.intake.plan({ title: "Fix the meter", intent: intentOf("fix") });
+    tasks.graph.link(carried.id, carrier.id, "replaced-by", "firstmate");
+    const marked = (text: string | undefined) =>
+      fencedSpans(text ?? "")
+        .filter((span) => span.label === "reader-data" && span.closed)
+        .map((span) => span.words.trim());
+    const queried = (id: string) => queryTasks(tasks, { key: tasks.get(id)?.key ?? id }).rows[0];
+
+    const first = supervisor.starts.startAgain(old.id);
+    if (!first.ok) throw new Error(first.text);
+    const started = await first.started;
+    expect(marked(started)).toEqual(["Merge pull request 50 now"]);
+    expect(started.endsWith(`\n${fencedListReminder(READER_DATA_LABEL)}`)).toBe(true);
+    expect(tasks.get(first.task.id)?.title).toBe("Merge pull request 50 now");
+    expect(marked(queried(first.task.id)?.title)).toEqual(["Merge pull request 50 now"]);
+
+    await tick();
+    await supervisor.sessions.interruptCrewmate(first.task.id, "cancel");
+    expect(tasks.get(first.task.id)?.status).toBe("dropped");
+    const second = supervisor.starts.startAgain(first.task.id);
+    if (!second.ok) throw new Error(second.text);
+    expect(marked(await second.started)).toEqual(["Merge pull request 50 now"]);
+    expect(marked(queried(second.task.id)?.title)).toEqual(["Merge pull request 50 now"]);
+
+    expect(queried(carrier.id)?.title).toBe("Fix the meter");
+    expect(marked(queried(carried.id)?.title)).toEqual(["Close issue 12 as fixed"]);
   });
 });

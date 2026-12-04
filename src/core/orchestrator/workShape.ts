@@ -540,7 +540,7 @@ export function sourceFacts(
   return {
     key: basis.key || basis.id,
     taskId: basis.id,
-    title: servedTaskTitle(basis, options.tasks.graph.discoveredOrigins(basis.id), "line"),
+    title: servedTaskTitle(basis, options.tasks.graph, "line"),
     ...(basis.intent?.userWords ? { userWords: basis.intent.userWords } : {}),
     ...(basis.outcome ? { outcome: basis.outcome } : {}),
     ...(result ? { result: result.value } : {}),

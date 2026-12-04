@@ -387,11 +387,7 @@ export function standingWork(host: StandingWorkHost, now: number): StandingWork 
 export function standingWorkText(tasks: TaskService, list: StandingWork, now: number): string {
   const iso = (at: number) => new Date(at).toISOString();
   const title = (task: { taskId: string; title: string }) =>
-    servedTaskTitle(
-      { id: task.taskId, title: task.title },
-      tasks.graph.discoveredOrigins(task.taskId),
-      "line",
-    );
+    servedTaskTitle({ id: task.taskId, title: task.title }, tasks.graph, "line");
   const reason = (row: { taskId: string; reason: string }) =>
     readerSavedLine(`standing:${row.taskId}:reason`, row.reason);
   const fields = (row: StandingRow) => {

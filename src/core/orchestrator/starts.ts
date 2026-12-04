@@ -1569,11 +1569,7 @@ export class CrewStarts {
     const record = this.core.intake.resolveTaskRef(taskRef, "task");
     const title =
       audience === "tool"
-        ? servedTaskTitle(
-            record,
-            this.core.options.tasks.graph.discoveredOrigins(record.id),
-            "line",
-          )
+        ? servedTaskTitle(record, this.core.options.tasks.graph, "line")
         : record.title;
     const text = await this.startQueued(record, `${record.key || record.id} "${title}"`, {
       ...options,

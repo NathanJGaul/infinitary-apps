@@ -197,11 +197,7 @@ export function buildFirstmateTools(host: FirstmateToolHost) {
         ref: handle.taskId,
       });
       if (!record) return handle;
-      const title = servedTaskTitle(
-        record,
-        host.options.tasks.graph.discoveredOrigins(record.id),
-        "line",
-      );
+      const title = servedTaskTitle(record, host.options.tasks.graph, "line");
       return { ...handle, ...(record.key ? { key: record.key } : {}), title };
     },
     taskId: (ref) => host.options.tasks.resolve(ref.trim())?.id ?? ref,

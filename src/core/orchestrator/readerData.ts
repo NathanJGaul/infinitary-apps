@@ -111,15 +111,17 @@ export function servedCardLine(
 
 /**
  * A task's title as an agent reads it: one an unsafe data reader filed as
- * a follow-up is the reader's words, so it is marked the same on every
- * read; any other task's title is as written. `origins` are the tasks it
- * was found in (`TaskGraph.discoveredOrigins`).
+ * a follow-up is the reader's words, and so is the copy Start again files
+ * from it, so it is marked the same on every read; any other task's title
+ * is as written. The graph names the tasks the title was written in
+ * (`TaskGraph.titleOrigins`).
  */
 export function servedTaskTitle(
   task: { id: string; title: string },
-  origins: readonly Origin[],
+  graph: { titleOrigins(id: string): readonly Origin[] },
   form: "answer" | "line",
 ): string {
+  const origins = graph.titleOrigins(task.id);
   if (!origins.some((origin) => origin.shape?.unsafe_data_reader === true)) return task.title;
   const key = `task:${task.id}`;
   return form === "answer" ? readerSavedAnswer(key, task.title) : readerSavedLine(key, task.title);

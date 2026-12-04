@@ -356,6 +356,7 @@ The old task stays dropped.
 
 `TaskService.starts.startAgain` creates a fresh record and the old-to-new `replaced-by` link in one transaction, and the link moves the old task's live waits to the new task (`docs/task-graph.md`, "A wait follows moved work").
 It copies title, goal, intent (including the captain's words and constraints), project, repository, priority and a parent that is still open or active.
+A title it copies from an unsafe data reader's follow-up is still the reader's words, so an agent reads it marked as the dropped task's (`TaskGraph.titleOrigins`, `docs/agents-reach.md`, "An unsafe data reader").
 The supervisor carries the basis, captain-named model and task-level delivery, autonomy and care declarations, but no session, chosen model/account, delivery outcome or escalation stamp.
 It dispatches through the ordinary Start path with fresh routing, not a tier increase, after pending retirement has finished.
 The replacement's brief reads its predecessors beside discovered-from origins, carrying their keys, full reports and saved work even when they never reported.

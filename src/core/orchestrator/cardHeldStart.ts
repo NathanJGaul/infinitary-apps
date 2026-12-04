@@ -95,7 +95,7 @@ export function cardHeldStartRefusal(
     (record.status === "open" && record.kind === "work") ||
     (record.status === "active" && record.backlogSince != null);
   if (!unstarted) return undefined;
-  const handle = `${record.key || record.id} "${servedTaskTitle(record, facts.tasks.graph.discoveredOrigins(record.id), "line")}"`;
+  const handle = `${record.key || record.id} "${servedTaskTitle(record, facts.tasks.graph, "line")}"`;
   // i18n-exempt: the first mate's tool answer, served only to a model
   const what =
     facts.edit === "when-ready"

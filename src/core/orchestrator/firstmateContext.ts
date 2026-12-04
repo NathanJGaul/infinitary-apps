@@ -372,7 +372,7 @@ export class FirstmateContext {
 
   /** A task's title inside a context line, a reader's follow-up's marked (`servedTaskTitle`). */
   private taskTitle(task: { id: string; title: string }): string {
-    return servedTaskTitle(task, this.options.tasks.graph.discoveredOrigins(task.id), "line");
+    return servedTaskTitle(task, this.options.tasks.graph, "line");
   }
 
   private taskCardClickLine(

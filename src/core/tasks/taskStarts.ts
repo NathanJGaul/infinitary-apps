@@ -29,7 +29,7 @@ import {
 import { isUnstartedWork } from "@shared/tasks";
 import type { TaskEventActor } from "../storage/taskEventStore";
 import type { TaskGate, TaskRecord } from "../storage/taskRecords";
-import { TaskGraphRefusal } from "./taskGraph";
+import { START_AGAIN_KEY, TaskGraphRefusal } from "./taskGraph";
 import { TaskService } from "./taskService";
 import { keyOrId, type TaskWriter } from "./taskWriter";
 
@@ -151,7 +151,7 @@ export class TaskStarts {
         actor: input.actor,
         news: true,
         data: {
-          startAgain: fresh.key,
+          [START_AGAIN_KEY]: fresh.key,
           ...(input.via ? { via: input.via } : {}),
           ...(input.panel ? { panel: input.panel } : {}),
         },

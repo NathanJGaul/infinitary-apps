@@ -84,7 +84,7 @@ import { TaskCapture } from "./taskCapture";
 import { CLOSE_EVENT_KIND } from "./taskCloses";
 import { TaskDeliveries } from "./taskDeliveries";
 import { recordReference, updateTaskFields } from "./taskFieldEdits";
-import { TaskGraph, TaskGraphRefusal } from "./taskGraph";
+import { START_AGAIN_KEY, TaskGraph, TaskGraphRefusal } from "./taskGraph";
 import { RUN_NOTE_KEY } from "./taskOrigin";
 import { TaskPlacement } from "./taskPlacement";
 import { TaskStarts } from "./taskStarts";
@@ -256,7 +256,7 @@ function taskCardOp(event: TaskEvent): TaskCardClick["op"] | undefined {
   const data = event.data ?? {};
   switch (event.kind) {
     case "note":
-      if (typeof data.startAgain === "string") return "start-again";
+      if (typeof data[START_AGAIN_KEY] === "string") return "start-again";
       // A started task's move into the backlog and out of it (INF-2062).
       if (data.backlog === "entered") return "unqueue-task";
       if (data.backlog === "left") return "start-task";

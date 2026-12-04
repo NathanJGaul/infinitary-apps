@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "reader-title-start-again",
+      "reason": "A task started again from an outside reader's follow-up now reaches the first mate and crew with its copied title marked as outside data, as the dropped task's title was; the title a person sees is unchanged."
+    }
+  ]
+}

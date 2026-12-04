@@ -645,7 +645,7 @@ function toRow(
     ...(policies ? { policies } : {}),
     kind: record.kind,
     status: statusText(record),
-    title: servedTaskTitle(record, origins, "answer"),
+    title: servedTaskTitle(record, tasks.graph, "answer"),
     project: projectKeys.get(record.projectId) ?? record.projectId,
     ...(tags.length > 0 ? { tags } : {}),
     priority: record.priority,
