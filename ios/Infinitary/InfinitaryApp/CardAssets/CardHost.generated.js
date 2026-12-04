@@ -62146,6 +62146,311 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `your look, music and a few other settings`;
   }
+  function panelRemoveBuilding(input2) {
+    const task = input2.task;
+    const title = input2.title;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تبني ${task} اللوحة ${title} الآن. أزِلها بعد انتهاء دور هذه المهمة.`;
+      case "de":
+        return `${title} wird gerade von ${task} gebaut. Entferne es, sobald der Durchgang dieser Aufgabe endet.`;
+      case "es":
+        return `${task} está construyendo ${title}. Quítalo cuando termine el turno de esa tarea.`;
+      case "fr":
+        return `${task} est en train de construire ${title}. Retirez-le une fois le tour de cette tâche terminé.`;
+      case "ja":
+        return `${title} は ${task} で作成中です。そのタスクのターンが終わってから削除してください。`;
+      case "ko":
+        return `${task}에서 ${title}을(를) 만드는 중입니다. 그 작업의 차례가 끝난 뒤 제거하세요.`;
+      case "pt-BR":
+        return `${task} está construindo ${title}. Remova-o quando o turno dessa tarefa terminar.`;
+      case "zh-Hans":
+        return `${task} 正在构建 ${title}。等这项任务的这一轮结束后再移除。`;
+      case "zh-Hant":
+        return `${task} 正在建置 ${title}。等這項任務的這一輪結束後再移除。`;
+      case "en-XA":
+        return `[${title} îš ƀéîñĝ ƀûîļţ ƀý ${task}. Ŕéɱöṽé îţ öñçé ţĥáţ ţášķ'š ţûŕñ éñðš. ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${title}‮ is being built by ‬${task}‮. Remove it once that task's turn ends.‬`;
+    }
+    return `${title} is being built by ${task}. Remove it once that task's turn ends.`;
+  }
+  function panelRemoveBuildingCrew(input2) {
+    const title = input2.title;
+    switch (currentLanguage()) {
+      case "ar":
+        return `يبني فرد من الطاقم ${title} الآن. أزِلها بعد انتهاء هذا الدور.`;
+      case "de":
+        return `${title} wird gerade von einem Crewmitglied gebaut. Entferne es, sobald dieser Durchgang endet.`;
+      case "es":
+        return `Un tripulante está construyendo ${title}. Quítalo cuando termine ese turno.`;
+      case "fr":
+        return `Un équipier est en train de construire ${title}. Retirez-le une fois ce tour terminé.`;
+      case "ja":
+        return `${title} は乗組員が作成中です。そのターンが終わってから削除してください。`;
+      case "ko":
+        return `선원이 ${title}을(를) 만드는 중입니다. 그 차례가 끝난 뒤 제거하세요.`;
+      case "pt-BR":
+        return `Um tripulante está construindo ${title}. Remova-o quando esse turno terminar.`;
+      case "zh-Hans":
+        return `一位船员正在构建 ${title}。等这一轮结束后再移除。`;
+      case "zh-Hant":
+        return `一位船員正在建置 ${title}。等這一輪結束後再移除。`;
+      case "en-XA":
+        return `[${title} îš ƀéîñĝ ƀûîļţ ƀý á çŕéŵɱáţé. Ŕéɱöṽé îţ öñçé ţĥáţ ţûŕñ éñðš. ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${title}‮ is being built by a crewmate. Remove it once that turn ends.‬`;
+    }
+    return `${title} is being built by a crewmate. Remove it once that turn ends.`;
+  }
+  function panelRemoveCancel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلغاء`;
+      case "de":
+        return `Abbrechen`;
+      case "es":
+        return `Cancelar`;
+      case "fr":
+        return `Annuler`;
+      case "ja":
+        return `キャンセル`;
+      case "ko":
+        return `취소`;
+      case "pt-BR":
+        return `Cancelar`;
+      case "zh-Hans":
+        return `取消`;
+      case "zh-Hant":
+        return `取消`;
+      case "en-XA":
+        return `[Çáñçéļ ~~]`;
+      case "ar-XB":
+        return `‮Cancel‬`;
+    }
+    return `Cancel`;
+  }
+  function panelRemoveConfirm() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة`;
+      case "de":
+        return `Entfernen`;
+      case "es":
+        return `Quitar`;
+      case "fr":
+        return `Retirer`;
+      case "ja":
+        return `削除`;
+      case "ko":
+        return `제거`;
+      case "pt-BR":
+        return `Remover`;
+      case "zh-Hans":
+        return `移除`;
+      case "zh-Hant":
+        return `移除`;
+      case "en-XA":
+        return `[Ŕéɱöṽé ~~]`;
+      case "ar-XB":
+        return `‮Remove‬`;
+    }
+    return `Remove`;
+  }
+  function panelRemoveFailed(input2) {
+    const title = input2.title;
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعذّرت إزالة ${title}.`;
+      case "de":
+        return `${title} konnte nicht entfernt werden.`;
+      case "es":
+        return `No se pudo quitar ${title}.`;
+      case "fr":
+        return `Impossible de retirer ${title}.`;
+      case "ja":
+        return `${title} を削除できませんでした。`;
+      case "ko":
+        return `${title}을(를) 제거하지 못했습니다.`;
+      case "pt-BR":
+        return `Não foi possível remover ${title}.`;
+      case "zh-Hans":
+        return `无法移除 ${title}。`;
+      case "zh-Hant":
+        return `無法移除 ${title}。`;
+      case "en-XA":
+        return `[${title} çöûļð ñöţ ƀé ŕéɱöṽéð. ~~~~~~~~]`;
+      case "ar-XB":
+        return `${title}‮ could not be removed.‬`;
+    }
+    return `${title} could not be removed.`;
+  }
+  function panelRemoveNamed(input2) {
+    const title = input2.title;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة ${title}`;
+      case "de":
+        return `${title} entfernen`;
+      case "es":
+        return `Quitar ${title}`;
+      case "fr":
+        return `Retirer ${title}`;
+      case "ja":
+        return `${title} を削除`;
+      case "ko":
+        return `${title} 제거`;
+      case "pt-BR":
+        return `Remover ${title}`;
+      case "zh-Hans":
+        return `移除 ${title}`;
+      case "zh-Hant":
+        return `移除 ${title}`;
+      case "en-XA":
+        return `[Ŕéɱöṽé ${title} ~~~]`;
+      case "ar-XB":
+        return `‮Remove ‬${title}`;
+    }
+    return `Remove ${title}`;
+  }
+  function panelRemoveOk() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حسنًا`;
+      case "de":
+        return `OK`;
+      case "es":
+        return `Aceptar`;
+      case "fr":
+        return `OK`;
+      case "ja":
+        return `OK`;
+      case "ko":
+        return `확인`;
+      case "pt-BR":
+        return `OK`;
+      case "zh-Hans":
+        return `好`;
+      case "zh-Hant":
+        return `好`;
+      case "en-XA":
+        return `[ÖĶ ~]`;
+      case "ar-XB":
+        return `‮OK‬`;
+    }
+    return `OK`;
+  }
+  function panelRemoveQuestion(input2) {
+    const title = input2.title;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة ${title}؟ تُحذف بياناتها المحفوظة أيضًا.`;
+      case "de":
+        return `${title} entfernen? Seine gespeicherten Daten werden ebenfalls gelöscht.`;
+      case "es":
+        return `¿Quitar ${title}? Sus datos guardados también se borran.`;
+      case "fr":
+        return `Retirer ${title} ? Ses données enregistrées sont aussi supprimées.`;
+      case "ja":
+        return `${title} を削除しますか？保存されたデータも削除されます。`;
+      case "ko":
+        return `${title}을(를) 제거할까요? 저장된 데이터도 함께 삭제됩니다.`;
+      case "pt-BR":
+        return `Remover ${title}? Os dados salvos dele também são apagados.`;
+      case "zh-Hans":
+        return `移除 ${title}？它保存的数据也会一并删除。`;
+      case "zh-Hant":
+        return `移除 ${title}？它儲存的資料也會一併刪除。`;
+      case "en-XA":
+        return `[Ŕéɱöṽé ${title}? Îţš šáṽéð ðáţá ĝöéš ţöö. ~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Remove ‬${title}‮? Its saved data goes too.‬`;
+    }
+    return `Remove ${title}? Its saved data goes too.`;
+  }
+  function panelRemoveQuestionAdded(input2) {
+    const maker = input2.maker;
+    const title = input2.title;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة ${title} من ${maker}؟ تُحذف بياناتها المحفوظة، وإضافتها مجددًا تسألك من جديد.`;
+      case "de":
+        return `${title} von ${maker} entfernen? Seine gespeicherten Daten werden gelöscht, und wenn du es wieder hinzufügst, wirst du erneut gefragt.`;
+      case "es":
+        return `¿Quitar ${title} de ${maker}? Sus datos guardados se borran y, si lo vuelves a añadir, se te pregunta de nuevo.`;
+      case "fr":
+        return `Retirer ${title} de ${maker} ? Ses données enregistrées sont supprimées, et l’ajouter de nouveau vous redemande votre accord.`;
+      case "ja":
+        return `${maker} の ${title} を削除しますか？保存されたデータは削除され、もう一度追加するときは改めて確認します。`;
+      case "ko":
+        return `${maker}의 ${title}을(를) 제거할까요? 저장된 데이터가 삭제되며, 다시 추가할 때 다시 묻습니다.`;
+      case "pt-BR":
+        return `Remover ${title} de ${maker}? Os dados salvos dele são apagados, e adicioná-lo de novo pergunta a você outra vez.`;
+      case "zh-Hans":
+        return `移除 ${maker} 的 ${title}？它保存的数据会被删除，再次添加时会重新征求你的同意。`;
+      case "zh-Hant":
+        return `移除 ${maker} 的 ${title}？它儲存的資料會被刪除，再次新增時會重新徵求你的同意。`;
+      case "en-XA":
+        return `[Ŕéɱöṽé ${title} ƀý ${maker}? Îţš šáṽéð ðáţá ĝöéš, áñð áððîñĝ îţ áĝáîñ ášķš ýöû áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Remove ‬${title}‮ by ‬${maker}‮? Its saved data goes, and adding it again asks you again.‬`;
+    }
+    return `Remove ${title} by ${maker}? Its saved data goes, and adding it again asks you again.`;
+  }
+  function panelRemoveZone() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أفلِت هنا للإزالة`;
+      case "de":
+        return `Hier ablegen zum Entfernen`;
+      case "es":
+        return `Suelta aquí para quitar`;
+      case "fr":
+        return `Déposer ici pour retirer`;
+      case "ja":
+        return `ここにドロップして削除`;
+      case "ko":
+        return `여기에 놓아 제거`;
+      case "pt-BR":
+        return `Solte aqui para remover`;
+      case "zh-Hans":
+        return `拖到这里移除`;
+      case "zh-Hant":
+        return `拖到這裡移除`;
+      case "en-XA":
+        return `[Ðŕöþ ĥéŕé ţö ŕéɱöṽé ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Drop here to remove‬`;
+    }
+    return `Drop here to remove`;
+  }
+  function panelRemoving() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `جارٍ الإزالة...`;
+      case "de":
+        return `Wird entfernt ...`;
+      case "es":
+        return `Quitando...`;
+      case "fr":
+        return `Retrait...`;
+      case "ja":
+        return `削除中...`;
+      case "ko":
+        return `제거 중...`;
+      case "pt-BR":
+        return `Removendo...`;
+      case "zh-Hans":
+        return `正在移除...`;
+      case "zh-Hant":
+        return `正在移除…`;
+      case "en-XA":
+        return `[Ŕéɱöṽîñĝ... ~~~~]`;
+      case "ar-XB":
+        return `‮Removing...‬`;
+    }
+    return `Removing...`;
+  }
   function panelRetry() {
     switch (currentLanguage()) {
       case "ar":
@@ -104407,6 +104712,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Google content`;
   }
+  function settingsPanelsAppOnlyHides() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لوحات التطبيق نفسه يمكن إخفاؤها فقط`;
+      case "de":
+        return `Die eigenen Panels der App lassen sich nur ausblenden`;
+      case "es":
+        return `Los paneles propios de la app solo se pueden ocultar`;
+      case "fr":
+        return `Les panneaux de l’app ne peuvent qu’être masqués`;
+      case "ja":
+        return `アプリ自身のパネルは非表示にしかできません`;
+      case "ko":
+        return `앱 자체 패널은 숨기기만 할 수 있습니다`;
+      case "pt-BR":
+        return `Os painéis do próprio app só podem ser ocultados`;
+      case "zh-Hans":
+        return `应用自带的面板只能隐藏`;
+      case "zh-Hant":
+        return `應用程式內建的面板只能隱藏`;
+      case "en-XA":
+        return `[Ţĥé áþþ'š öŵñ þáñéļš çáñ öñļý ƀé ĥîððéñ ~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮The app's own panels can only be hidden‬`;
+    }
+    return `The app's own panels can only be hidden`;
+  }
   function settingsPanelsBottom() {
     switch (currentLanguage()) {
       case "ar":
@@ -104572,29 +104904,29 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   function settingsPanelsKeysOpenOrCollapse() {
     switch (currentLanguage()) {
       case "ar":
-        return `فتح أو طي`;
+        return `فتح أو طي ·`;
       case "de":
-        return `aufklappen oder einklappen`;
+        return `aufklappen oder einklappen ·`;
       case "es":
-        return `abrir o contraer`;
+        return `abrir o contraer ·`;
       case "fr":
-        return `ouvrir ou replier`;
+        return `ouvrir ou replier ·`;
       case "ja":
-        return `開く/折りたたむ`;
+        return `開く/折りたたむ ·`;
       case "ko":
-        return `펼치기 또는 접기`;
+        return `펼치기 또는 접기 ·`;
       case "pt-BR":
-        return `abrir ou recolher`;
+        return `abrir ou recolher ·`;
       case "zh-Hans":
-        return `展开或折叠`;
+        return `展开或折叠 ·`;
       case "zh-Hant":
-        return `展開或收合`;
+        return `展開或收合 ·`;
       case "en-XA":
-        return `[öþéñ öŕ çöļļáþšé ~~~~~~]`;
+        return `[öþéñ öŕ çöļļáþšé · ~~~~~~]`;
       case "ar-XB":
-        return `‮open or collapse‬`;
+        return `‮open or collapse ·‬`;
     }
-    return `open or collapse`;
+    return `open or collapse ·`;
   }
   function settingsPanelsKeysOtherRail() {
     switch (currentLanguage()) {
@@ -104622,6 +104954,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮other rail ·‬`;
     }
     return `other rail ·`;
+  }
+  function settingsPanelsKeysRemove() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة`;
+      case "de":
+        return `entfernen`;
+      case "es":
+        return `quitar`;
+      case "fr":
+        return `retirer`;
+      case "ja":
+        return `削除`;
+      case "ko":
+        return `제거`;
+      case "pt-BR":
+        return `remover`;
+      case "zh-Hans":
+        return `移除`;
+      case "zh-Hant":
+        return `移除`;
+      case "en-XA":
+        return `[ŕéɱöṽé ~~]`;
+      case "ar-XB":
+        return `‮remove‬`;
+    }
+    return `remove`;
   }
   function settingsPanelsKeysShowOrHide() {
     switch (currentLanguage()) {
@@ -104946,6 +105305,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Right rail, top‬`;
     }
     return `Right rail, top`;
+  }
+  function settingsPanelsRunbookOnly() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تأتي مع دليل تشغيل: أوقف الدليل لإزالتها`;
+      case "de":
+        return `Gehört zu einem Leitfaden: Schalte den Leitfaden aus, um es zu entfernen`;
+      case "es":
+        return `Viene con un manual: desactiva el manual para quitarlo`;
+      case "fr":
+        return `Fourni par une procédure : désactivez la procédure pour le retirer`;
+      case "ja":
+        return `ランブックに付属：ランブックをオフにすると削除されます`;
+      case "ko":
+        return `런북에 포함됨: 런북을 끄면 제거됩니다`;
+      case "pt-BR":
+        return `Vem com um manual: desative o manual para removê-lo`;
+      case "zh-Hans":
+        return `随操作手册而来：关闭该操作手册即可移除`;
+      case "zh-Hant":
+        return `隨作業手冊而來：關閉該作業手冊即可移除`;
+      case "en-XA":
+        return `[Çöɱéš ŵîţĥ á ŕûñƀööķ: ţûŕñ ţĥé ŕûñƀööķ öƒƒ ţö ŕéɱöṽé îţ ~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Comes with a runbook: turn the runbook off to remove it‬`;
+    }
+    return `Comes with a runbook: turn the runbook off to remove it`;
+  }
+  function settingsPanelsRunbooks() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أدلة التشغيل`;
+      case "de":
+        return `Leitfäden`;
+      case "es":
+        return `Manuales`;
+      case "fr":
+        return `Procédures`;
+      case "ja":
+        return `ランブック`;
+      case "ko":
+        return `런북`;
+      case "pt-BR":
+        return `Manuais`;
+      case "zh-Hans":
+        return `操作手册`;
+      case "zh-Hant":
+        return `作業手冊`;
+      case "en-XA":
+        return `[Ŕûñƀööķš ~~~]`;
+      case "ar-XB":
+        return `‮Runbooks‬`;
+    }
+    return `Runbooks`;
   }
   function settingsPanelsShow(input2) {
     const title = input2.title;
@@ -143996,6 +144409,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     panelRailFolded,
     panelRailMore,
     panelReadsSettings,
+    panelRemoveBuilding,
+    panelRemoveBuildingCrew,
+    panelRemoveCancel,
+    panelRemoveConfirm,
+    panelRemoveFailed,
+    panelRemoveNamed,
+    panelRemoveOk,
+    panelRemoveQuestion,
+    panelRemoveQuestionAdded,
+    panelRemoveZone,
+    panelRemoving,
     panelRetry,
     panelSaidLineOpen,
     panelSettingsAppearance,
@@ -145420,6 +145844,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsOutsideDataDeleteButton,
     settingsOutsideDataDescription,
     settingsOutsideDataGoogleContent,
+    settingsPanelsAppOnlyHides,
     settingsPanelsBottom,
     settingsPanelsCollapsed,
     settingsPanelsHeading,
@@ -145428,6 +145853,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsPanelsKeysMove,
     settingsPanelsKeysOpenOrCollapse,
     settingsPanelsKeysOtherRail,
+    settingsPanelsKeysRemove,
     settingsPanelsKeysShowOrHide,
     settingsPanelsLeftBottom,
     settingsPanelsLeftRail,
@@ -145440,6 +145866,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsPanelsRightBottom,
     settingsPanelsRightRail,
     settingsPanelsRightTop,
+    settingsPanelsRunbookOnly,
+    settingsPanelsRunbooks,
     settingsPanelsShow,
     settingsPanelsShown,
     settingsPanelsTop,
@@ -148603,6 +149031,17 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "panelRailFolded": [],
     "panelRailMore": ["count"],
     "panelReadsSettings": [],
+    "panelRemoveBuilding": ["task", "title"],
+    "panelRemoveBuildingCrew": ["title"],
+    "panelRemoveCancel": [],
+    "panelRemoveConfirm": [],
+    "panelRemoveFailed": ["title"],
+    "panelRemoveNamed": ["title"],
+    "panelRemoveOk": [],
+    "panelRemoveQuestion": ["title"],
+    "panelRemoveQuestionAdded": ["maker", "title"],
+    "panelRemoveZone": [],
+    "panelRemoving": [],
     "panelRetry": [],
     "panelSaidLineOpen": ["panelTitle"],
     "panelSettingsAppearance": [],
@@ -150027,6 +150466,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsOutsideDataDeleteButton": [],
     "settingsOutsideDataDescription": ["computer", "days", "what"],
     "settingsOutsideDataGoogleContent": [],
+    "settingsPanelsAppOnlyHides": [],
     "settingsPanelsBottom": [],
     "settingsPanelsCollapsed": [],
     "settingsPanelsHeading": [],
@@ -150035,6 +150475,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsPanelsKeysMove": [],
     "settingsPanelsKeysOpenOrCollapse": [],
     "settingsPanelsKeysOtherRail": [],
+    "settingsPanelsKeysRemove": [],
     "settingsPanelsKeysShowOrHide": [],
     "settingsPanelsLeftBottom": [],
     "settingsPanelsLeftRail": [],
@@ -150047,6 +150488,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsPanelsRightBottom": [],
     "settingsPanelsRightRail": [],
     "settingsPanelsRightTop": [],
+    "settingsPanelsRunbookOnly": [],
+    "settingsPanelsRunbooks": [],
     "settingsPanelsShow": ["title"],
     "settingsPanelsShown": [],
     "settingsPanelsTop": [],

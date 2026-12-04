@@ -355,6 +355,10 @@ export const ACTION_EXCEPTIONS: Partial<Record<CoreInvokeChannel, ActionExceptio
     "crew-only",
     "The captain's Update panel on a panel whose background work the app refused; it tells the first mate, which starts the update, and nothing is set",
   ],
+  "inf:plugins:remove": [
+    "destructive",
+    "The captain's own Remove of a panel after its question deletes its files and saved data; the first mate removes one through personalize",
+  ],
   "inf:plugins:ask-firstmate": [
     "crew-only",
     "The captain's Ask the first mate on a panel whose reads keep failing; it tells the first mate, which looks into them, and nothing is set",

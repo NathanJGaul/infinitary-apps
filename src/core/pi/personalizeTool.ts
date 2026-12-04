@@ -20,13 +20,11 @@ import {
 } from "@shared/preferences";
 import { APP_PANEL_FOLDERS, type AppPanelGates, builtinSurfacesFor } from "@shared/surfaces";
 import { Type } from "typebox";
-import {
-  appPanelHiddenLine,
-  panelRemovedLine,
-  personalPanelRemovedLine,
-} from "../personal/panelLines";
+import { appPanelHiddenLine } from "../personal/panelLines";
 import { mountOf, surfaceWord } from "../personal/panelMounts";
 import { panelReadWords } from "../personal/panelReadWords";
+import { removePanel } from "../personal/panelRemoval";
+import type { PersonalRemoval } from "../personal/personalExtensions";
 import type { ShellPreferencesService } from "../preferences/shellPreferences";
 import { boundTool, stringEnum } from "../session/tools";
 
@@ -85,7 +83,7 @@ export type PersonalizeDelegate = {
   /** The personal extensions the core serves right now (Step 2's snapshot). */
   personal: () => PersonalSnapshot;
   /** Takes a personal extension out of the workspace; `removed: false` when the id is not one. */
-  removePersonal: (id: string) => Promise<{ removed: boolean; committed: boolean }>;
+  removePersonal: (id: string) => Promise<PersonalRemoval>;
   /** Takes a panel the captain added away; `removed: false` when the id is not one. */
   uninstallPlugin: (id: string) => Promise<{ removed: boolean }>;
   /** `userData/fleet/personal`, the personal workspace. */
@@ -413,27 +411,34 @@ async function runRemove(delegate: PersonalizeDelegate, params: Params): Promise
     // i18n-exempt: a tool answer served to the agent, not shown to a person
     return `${surface.title} comes with the runbook ${surface.by}: turning that runbook off in Settings, under Runbooks, takes it away.`;
   }
-  if (surface.kind === "installed") {
-    const taken = await delegate.uninstallPlugin(surface.id);
-    if (!taken.removed) {
-      return `${surface.id} is not a panel the captain added; check your surfaces.`;
+  // The same removal a Settings → Panels row and the remove zone run (personal/panelRemoval.ts).
+  const result = await removePanel(
+    {
+      personal: delegate.personal,
+      removePersonal: delegate.removePersonal,
+      uninstallPlugin: delegate.uninstallPlugin,
+      clearPanel: (id) => {
+        delegate.preferences.clearPanel(id);
+      },
+      broadcastEvent: delegate.broadcastEvent,
+    },
+    surface.id,
+  );
+  if (result.removed) {
+    if (surface.kind === "installed") {
+      return `${surface.title} is taken away with its data; install_plugin adds it again.`;
     }
-    delegate.preferences.clearPanel(surface.id);
-    delegate.broadcastEvent({
-      type: "personalized",
-      text: panelRemovedLine(surface.title, surface.by),
-    });
-    return `${surface.title} is taken away with its data; install_plugin adds it again.`;
+    return `${surface.title} removed from your workspace${
+      result.committed ? " in one commit; git keeps its history" : ""
+    }.`;
   }
-  const result = await delegate.removePersonal(surface.id);
-  if (!result.removed) {
-    return `${surface.id} is not a personal panel the app serves right now; check your surfaces.`;
+  if (result.why === "building") {
+    // i18n-exempt: a tool answer served to the agent, not shown to a person
+    return `"${result.title}" is still being built by a crewmate; interrupt that task or wait for its report, then remove it.`;
   }
-  delegate.preferences.clearPanel(surface.id);
-  delegate.broadcastEvent({ type: "personalized", text: personalPanelRemovedLine(surface.title) });
-  return `${surface.title} removed from your workspace${
-    result.committed ? " in one commit; git keeps its history" : ""
-  }.`;
+  return surface.kind === "installed"
+    ? `${surface.id} is not a panel the captain added; check your surfaces.`
+    : `${surface.id} is not a personal panel the app serves right now; check your surfaces.`;
 }
 
 function resolveSurface(

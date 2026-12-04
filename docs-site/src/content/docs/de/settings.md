@@ -1,5 +1,5 @@
 ---
-source: edb0f95fc8a30dcd
+source: aa8baa5db4faf530
 title: Einstellungen
 description: Was jeder Bereich der Einstellungen enthält – Allgemein und Erscheinungsbild hier erklärt, für den Rest ein Link.
 ---
@@ -19,7 +19,7 @@ Du kannst deinen ersten Offizier auch bitten, eine Einstellung für dich zu änd
 | --- | --- | --- |
 | **Allgemein** | Start bei Anmeldung, Benachrichtigungen, Diktat, deine Panels, wie lange die Arbeitsdateien abgeschlossener Aufgaben bleiben, Teilen und die Version, die du nutzt | [Unten](#general) |
 | **Erscheinungsbild** | Größe, Karten, Design, Schriften, Sprache und Ambient-Musik | [Unten](#appearance) |
-| **Panels** | Wo jedes Panel an den Seiten des Fensters sitzt und welche angezeigt werden | [Panels](/de/panels/#arrange-your-panels) |
+| **Panels** | Wo jedes Panel an den Seiten des Fensters sitzt, welche angezeigt werden, und deine eigenen entfernen | [Panels](/de/panels/#arrange-your-panels) |
 | **Tastatur** | Deine Tastenbelegung und die Tasten für jeden Befehl und **Tastenhinweis anzeigen, wenn das Eingabefeld nicht im Fokus ist** | [Tastatur](/de/keyboard/) |
 | **Projekte** | Deine Projekte und für jedes seine Sorgfalt, wie es zusammenführt und wo es läuft | [Projekte](/de/projects/) |
 | **Intelligenz** | Deine KI-Abos, das Modell deines ersten Offiziers, die Modelle deiner Crew und ein Ausgabenlimit | [Abos und Kontingent](/de/subscriptions-and-quota/) |

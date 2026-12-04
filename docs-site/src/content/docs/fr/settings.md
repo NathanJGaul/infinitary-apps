@@ -1,5 +1,5 @@
 ---
-source: edb0f95fc8a30dcd
+source: aa8baa5db4faf530
 title: Réglages
 description: Ce que contient chaque section des Réglages, avec Général et Apparence expliqués ici et un lien pour le reste.
 ---
@@ -19,7 +19,7 @@ Vous pouvez aussi demander à votre second de changer un réglage pour vous, par
 | --- | --- | --- |
 | **Général** | L’ouverture à la connexion, les notifications, la dictée, vos panneaux, la durée de conservation des fichiers de travail d’une tâche close, le Partage et la version que vous utilisez | [Ci-dessous](#general) |
 | **Apparence** | La taille, les cartes, le thème, les polices, la langue et la musique d’ambiance | [Ci-dessous](#appearance) |
-| **Panneaux** | L’emplacement de chaque panneau sur les côtés de la fenêtre, et ceux qui s’affichent | [Panneaux](/fr/panels/#arrange-your-panels) |
+| **Panneaux** | L’emplacement de chaque panneau sur les côtés de la fenêtre, ceux qui s’affichent, et le retrait des vôtres | [Panneaux](/fr/panels/#arrange-your-panels) |
 | **Clavier** | Votre jeu de touches, et les touches de chaque commande et **Afficher la touche lorsque le champ de saisie n’a pas le focus** | [Clavier](/fr/keyboard/) |
 | **Projets** | Vos projets et, pour chacun, son soin, sa façon de fusionner et l’endroit où il s’exécute | [Projets](/fr/projects/) |
 | **Intelligence** | Vos abonnements d’IA, le modèle de votre second, les modèles qu’utilise votre équipage et une limite de dépenses | [Abonnements et allocation](/fr/subscriptions-and-quota/) |

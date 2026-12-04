@@ -534,8 +534,42 @@ html[data-panel-dragging] iframe {
   border: 1px solid var(--accent);
 }
 [data-panel-drop-line][hidden],
-[data-panel-drop-zone][hidden] {
+[data-panel-drop-zone][hidden],
+[data-panel-drag-ghost][hidden] {
   display: none;
+}
+/* The remove zone above the message box, shown while a removable panel is
+   held (components/panel/Panel.prompt.md, "Removing a panel"). Under the
+   pointer it turns danger and the ghost and line go. */
+[data-panel-remove-zone] {
+  position: fixed;
+  z-index: 998;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
+  border: 1px dashed var(--line-2);
+  border-radius: var(--radius-l);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  color: var(--fg-3);
+  white-space: nowrap;
+  overflow: hidden;
+  pointer-events: none;
+}
+[data-panel-remove-zone] > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-panel-remove-zone] > svg {
+  flex: none;
+}
+[data-panel-remove-zone][data-lit] {
+  border: 1px solid var(--danger);
+  background: var(--danger-dim);
+  color: var(--danger);
 }
 
 /* One header-sized reachable door for panels that cannot fit. */

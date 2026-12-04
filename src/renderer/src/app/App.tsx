@@ -8,6 +8,7 @@ import { PanelDrafts } from "../personal/PanelDrafts";
 import { guardFrameActivation } from "../plugins/frames/frameActivation";
 import { giveHandedFocusBack, guardFrameFocus } from "../plugins/frames/frameFocus";
 import { placeSidePanels, pluginHost, useContributions } from "../plugins/host";
+import { PanelRemoveBar } from "../plugins/PanelRemoveBar";
 import { PeekSummary } from "../plugins/point/PeekSummary";
 import { Rail } from "../plugins/Rail";
 import { useRailLayout } from "../plugins/railStore";
@@ -226,6 +227,7 @@ export function App() {
       {/* The panels crewmates are building, out of sight (docs/personal-panels.md, "Built apart"). */}
       {home && <PanelDrafts />}
       {home && <HomePrompt />}
+      {home && <PanelRemoveBar />}
       {/* Above the rails, the cards and the input: a Tasks row's summary, or a
           task key's - in Settings too, where its keys rest the same way. */}
       {/* Crewmate summaries use this level only when the rails leave no clear place. */}

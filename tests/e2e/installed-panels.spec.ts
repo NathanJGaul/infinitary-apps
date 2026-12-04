@@ -17,6 +17,7 @@ import { ADD_PANEL_PROMPT_MARKER, installPanel } from "./scenarios/installPanel"
 import { PERSONAL_REMOVE_PROMPT_MARKER, personalPanels } from "./scenarios/personalPanels";
 import { settingRow } from "./settings";
 import { expectNoCard, shownCard } from "./stack";
+import { runFromSearch } from "./windowKeys";
 
 /**
  * Install by talking, end to end (one plugin vehicle, Phase A items 2, 3
@@ -26,8 +27,9 @@ import { expectNoCard, shownCard } from "./stack";
  * fetches, pins and checks the folder and puts its own consent card up -
  * nothing is added until his click on "Add it"; then the panel docks,
  * attributed by its author's name, with one feed line; the one switch in
- * Settings takes it back with his own panels and brings it back; and
- * "remove my panel" takes it away with its files.
+ * Settings takes it back with his own panels and brings it back;
+ * "remove my panel" takes it away with its files; and once added again,
+ * its Settings → Panels row removes it too, after asking by its maker.
  *
  * The folder is the `usage` skill's token dashboard, a real multi-file
  * panel on the app's own components, given the name and version an added
@@ -184,6 +186,36 @@ test.describe
         // The words plugin and extension reached no surface along the way.
         // biome-ignore lint/plugin/e2e-text-lookup: a vocabulary boundary - these words must reach no surface anywhere
         await expect(page.getByText(/extension|plugin/i)).toHaveCount(0);
+      });
+
+      // The approved plan for removing a panel by hand: an added panel's
+      // Settings → Panels row asks by its maker, says adding it again asks
+      // again, and its Remove takes it away through the window's one request.
+      await test.step("adding it again asks again, with the host's consent card", async () => {
+        await say(page, `${ADD_PANEL_PROMPT_MARKER}${source}`);
+        await expect(shownCard(page, CARD_TITLE)).toBeVisible({ timeout: 30_000 });
+        await waitForFirstmateIdle(page);
+        await page.getByRole("button", { name: "Add it", exact: true }).click();
+        await expect(page.locator('[data-side-panel="token-meter"]')).toBeVisible({
+          timeout: 30_000,
+        });
+      });
+
+      await test.step("its Settings → Panels row asks by its maker, and Remove takes it away with its files", async () => {
+        const row = page.locator('[data-panels-settings] [data-panels-row="token-meter"]');
+        await runFromSearch(launched.app, page, "settings.panels");
+        await row.locator("[data-panels-remove]").click();
+        await expect(row.locator("[data-remove-words]")).toHaveText(
+          m.panelRemoveQuestionAdded({ title: PANEL_TITLE, maker: MAKER }),
+        );
+        await expect(row.getByRole("button", { name: m.panelRemoveCancel() })).toBeFocused();
+        await row.getByRole("button", { name: m.panelRemoveConfirm() }).click();
+        await expect(row).toHaveCount(0);
+        await expect.poll(async () => (await snapshot(page)).extensions).toEqual([]);
+        expect(existsSync(join(userDataDir, "plugins", "token-meter"))).toBe(false);
+        await page.keyboard.press("Escape");
+        await expect(page.locator('[data-side-panel="token-meter"]')).toHaveCount(0);
+        await expect(feedLine(page, panelRemovedLine(PANEL_TITLE, MAKER))).toHaveCount(2);
       });
     });
   });

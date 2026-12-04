@@ -2,6 +2,7 @@ import type { AppCostLimitView, CostLimit } from "@shared/costLimit";
 import type { DeviceChip, DeviceInvite, DeviceInviteRequest, DeviceSystem } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
 import type { ForgeChangesView } from "@shared/forges";
+import type { PanelRemoveAnswer } from "@shared/personal/panelRemoval";
 import type { ProviderView } from "@shared/providers";
 import type { QuotaSnapshotView } from "@shared/quota";
 import type { SavedResetResult } from "@shared/savedResets";
@@ -210,6 +211,8 @@ export type CoreServices = {
   recordReader: import("./recordReads/recordReader").RecordReader;
   /** Personal extensions (talk-to-personalize Step 2): the seeded workspace, compiled and served. */
   personal: PersonalExtensions;
+  /** Removes one of the captain's own or added panels, as the first mate's remove does (`inf:plugins:remove`). */
+  removePanel: (id: string) => Promise<PanelRemoveAnswer>;
   /** What the window did with each panel, as it last said (`inf:plugins:personal:mounts`). */
   panelMounts: PanelMountsHolder;
   /**

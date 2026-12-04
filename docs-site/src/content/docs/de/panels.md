@@ -1,5 +1,5 @@
 ---
-source: 6f29448fa6eb6dcb
+source: 8e95502cd527c294
 title: Panels
 description: Panels sitzen links und rechts im Fenster und zeigen deine Aufgaben, die Aktivität deiner Crew und alles, was du deinen ersten Offizier bauen lässt.
 ---
@@ -51,6 +51,21 @@ Wenn einer Leiste der Platz ausgeht, klappen zuerst die Panels in ihrer Mitte zu
 Passen auch deren Kopfzeilen nicht mehr, listet eine Zeile wie **2 weitere** den Rest auf.
 Wähl dort eines aus, um es zurück auf die Leiste zu holen.
 
+## Ein Panel entfernen {#remove-a-panel}
+
+Du kannst ein Panel entfernen, um das du gebeten hast, oder eines, das du hinzugefügt hast.
+
+- **Auf den Leisten.**
+  Zieh die Kopfzeile des Panels auf das Feld **Hier ablegen zum Entfernen**, das über dem Nachrichtenfeld erscheint, und lass los.
+- **In den Einstellungen.**
+  Öffne **Einstellungen** und dann **Panels**, und klick auf den Papierkorb am Ende der Zeile des Panels.
+- **Mit der Tastatur.**
+  Drück ⌫ auf dem Pfeil in der Kopfzeile des Panels oder auf seiner Zeile unter **Einstellungen**, **Panels**.
+
+Infinitary fragt zuerst: **Entfernen** nimmt das Panel mit seinen gespeicherten Daten weg, und **Abbrechen** behält es.
+Solange ein Crewmitglied das Panel baut, bleibt es; entferne es, sobald die Runde dieser Aufgabe endet.
+Die eigenen Panels der App lassen sich nicht entfernen, nur ausblenden, und ein Panel, das mit einem Leitfaden kam, geht, wenn du den Leitfaden ausschaltest.
+
 ## Die Tastatur benutzen {#use-the-keyboard}
 
 - Drück F6, um zum nächsten Teil des Fensters zu springen, auch zu einem Panel.
@@ -74,7 +89,7 @@ Mit **Ausblenden** darin räumst du ihn für immer weg.
 Ein Panel, um das du gebeten hast, landet oben auf der linken Leiste, wenn du nichts anderes sagst.
 Du verschiebst es wie jedes andere Panel.
 Um es zu ändern, sag deinem ersten Offizier, was anders sein soll.
-Um es zu entfernen, bitte deinen ersten Offizier darum.
+Um es zu entfernen, geh vor wie unter [Ein Panel entfernen](#remove-a-panel), oder bitte deinen ersten Offizier darum.
 
 ## Deine Panels ausschalten {#turn-your-panels-off}
 

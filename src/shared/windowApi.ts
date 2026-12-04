@@ -110,6 +110,7 @@ import type {
   PersonalStoreResponse,
 } from "./personal/manifest";
 import type { PanelMounts } from "./personal/mounts";
+import type { PanelRemoveAnswer } from "./personal/panelRemoval";
 import type { MediatedFetchCall, MediatedFetchResult } from "./plugins/fetch";
 import type { FrameMountAnswer, FrameMountRequest } from "./plugins/frameDocument";
 import type {
@@ -1334,6 +1335,8 @@ export type FirstmateApi = {
       update: (extensionId: string) => Promise<boolean>;
       /** The captain's Ask the first mate on a panel whose reads keep failing. */
       askFirstmate: (extensionId: string) => Promise<boolean>;
+      /** The captain's Remove of their own or an added panel, after its question. */
+      remove: (extensionId: string) => Promise<PanelRemoveAnswer>;
       /** The captain's Ask again on a panel's integration call waiting on him or turned down. */
       askAgain: (extensionId: string, integration: string, action: string) => Promise<boolean>;
     };

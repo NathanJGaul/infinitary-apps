@@ -1,5 +1,5 @@
 ---
-source: 6f29448fa6eb6dcb
+source: 8e95502cd527c294
 title: Paneles
 description: Los paneles están a los lados izquierdo y derecho de la ventana y muestran tus tareas, la actividad de tu tripulación y cualquier otra cosa que pidas a tu primer oficial que construya.
 ---
@@ -51,6 +51,21 @@ Cuando una barra se queda sin espacio, los paneles más cercanos a su centro se 
 Si ni siquiera caben sus encabezados, una fila como **2 más** enumera el resto.
 Elige uno ahí para devolverlo a la barra.
 
+## Quitar un panel {#remove-a-panel}
+
+Puedes quitar un panel que pediste, o uno que añadiste.
+
+- **En las barras.**
+  Arrastra la cabecera del panel hasta el recuadro **Suelta aquí para quitar** que aparece sobre el cuadro de mensaje, y suéltala.
+- **En la configuración.**
+  Abre **Configuración**, luego **Paneles**, y haz clic en el botón de la papelera al final de la fila del panel.
+- **Con el teclado.**
+  Pulsa ⌫ sobre la flecha de la cabecera del panel, o sobre su fila en **Configuración**, **Paneles**.
+
+Infinitary pregunta primero: **Quitar** se lleva el panel con sus datos guardados, y **Cancelar** lo deja.
+Mientras un tripulante construye el panel, se queda; quítalo cuando termine el turno de esa tarea.
+Los paneles propios de la app no se pueden quitar, solo ocultar, y un panel que vino con un manual se va cuando desactivas ese manual.
+
 ## Usar el teclado {#use-the-keyboard}
 
 - Presiona F6 para ir a la siguiente parte de la ventana, incluido un panel.
@@ -74,7 +89,7 @@ Haz clic en su **Ocultar** para retirarlo para siempre.
 Un panel que pediste aparece en la parte superior de la barra izquierda a menos que digas dónde.
 Lo mueves como cualquier otro panel.
 Para cambiarlo, dile a tu primer oficial lo que quieres distinto.
-Para retirarlo, pide a tu primer oficial que lo quite.
+Para retirarlo, quítalo como dice [Quitar un panel](#remove-a-panel), o pide a tu primer oficial que lo quite.
 
 ## Desactivar tus paneles {#turn-your-panels-off}
 

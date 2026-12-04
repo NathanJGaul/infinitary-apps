@@ -671,6 +671,7 @@ describe("ipc contract", () => {
       "inf:plugins:library",
       "inf:plugins:personal:list",
       "inf:plugins:personal:mounts",
+      "inf:plugins:remove",
       "inf:plugins:retry",
       "inf:plugins:update",
       "inf:projects:list",

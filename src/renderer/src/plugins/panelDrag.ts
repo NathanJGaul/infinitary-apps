@@ -1,5 +1,6 @@
 import type { PanelMove } from "@shared/panelArrangement";
 import type { RailSide, RailY, SidePanelPlacement } from "@shared/plugins/manifest";
+import { TRASH_PATHS } from "./RemoveQuestion";
 import { RAIL_CONTENTS_SELECTOR } from "./railRoom";
 
 /**
@@ -103,7 +104,46 @@ export type PanelDrag = {
   /** Outlines shown for the whole drag: each group of a rail that has no panels. */
   zones?: () => readonly Box[];
   drop: (move: PanelMove) => void;
+  /**
+   * The remove zone above the message box, offered only for a panel the
+   * captain may remove (design skill `components/panel/Panel.prompt.md`,
+   * "Removing a panel"). Letting go over it puts the panel back and asks.
+   */
+  remove?: PanelRemoveZone;
 };
+
+export type PanelRemoveZone = {
+  /** Where the zone goes, or null when there is no message box to sit above. */
+  box: () => Box | null;
+  /** Its words at rest, and with the pointer over it. */
+  rest: string;
+  lit: string;
+  ask: () => void;
+};
+
+/** The remove zone's height in pixels, as the design skill gives it. */
+const REMOVE_ZONE_HEIGHT = 40;
+
+/** The remove zone's place: as wide as the message box, a `--space-3` gap above it. */
+export function removeZoneAbove(prompt: Box, gap: number): Box {
+  const bottom = prompt.top - gap;
+  return { left: prompt.left, right: prompt.right, top: bottom - REMOVE_ZONE_HEIGHT, bottom };
+}
+
+/** The remove zone's box on the main window, above the message box's shell; null when no message box shows. */
+export function promptRemoveZone(): Box | null {
+  const shell = document
+    .querySelector<HTMLElement>('[name="task-prompt"]')
+    ?.closest<HTMLElement>("[data-voice-input-shell]");
+  if (!shell) return null;
+  const box = shell.getBoundingClientRect();
+  if (box.width === 0) return null;
+  return removeZoneAbove(box, tokenPx(document.body, "var(--space-3)"));
+}
+
+function inside(box: Box, x: number, y: number): boolean {
+  return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+}
 
 let holding = false;
 
@@ -131,10 +171,11 @@ export function pressPanel(event: PointerEvent, drag: PanelDrag): void {
     stop();
     if (!held) return;
     const target = held.target();
+    const overRemove = held.overRemove();
     held.remove();
     held = null;
     swallowNextClick();
-    return target;
+    return { target, overRemove };
   };
   function onMove(move: PointerEvent) {
     if (move.pointerId !== pointerId) return;
@@ -147,8 +188,9 @@ export function pressPanel(event: PointerEvent, drag: PanelDrag): void {
   }
   function onUp(up: PointerEvent) {
     if (up.pointerId !== pointerId) return;
-    const target = putDown();
-    if (target?.move) drag.drop(target.move);
+    const put = putDown();
+    if (put?.overRemove) drag.remove?.ask();
+    else if (put?.target?.move) drag.drop(put.target.move);
   }
   function onCancel() {
     putDown();
@@ -220,11 +262,18 @@ function pickUp(drag: PanelDrag, start: { x: number; y: number }, pointerId: num
   lit.setAttribute("data-lit", "");
   lit.setAttribute("aria-hidden", "true");
   lit.hidden = true;
-  document.body.append(...zones, lit, line, ghost);
+  const removeBox = drag.remove?.box() ?? null;
+  const removeZone = drag.remove && removeBox ? removeZoneElement(drag.remove, removeBox) : null;
+  document.body.append(...zones, lit, line, ...(removeZone ? [removeZone.element] : []), ghost);
   let target: PanelDropTarget | undefined;
+  let overRemove = false;
   const follow = (x: number, y: number) => {
     ghost.style.transform = `translate(${x - offset.x}px, ${y - offset.y}px)`;
-    target = nearestTarget(drag.targets(), x, y);
+    overRemove = removeBox !== null && inside(removeBox, x, y);
+    removeZone?.light(overRemove);
+    // Over the remove zone the panel lands nowhere: no ghost, no line.
+    ghost.hidden = overRemove;
+    target = overRemove ? undefined : nearestTarget(drag.targets(), x, y);
     line.hidden = !target?.line;
     if (target?.line) {
       line.style.left = `${target.line.left}px`;
@@ -238,9 +287,11 @@ function pickUp(drag: PanelDrag, start: { x: number; y: number }, pointerId: num
   return {
     follow,
     target: () => target,
+    overRemove: () => overRemove,
     remove: () => {
       holding = false;
       for (const element of [...zones, lit, line, ghost]) element.remove();
+      removeZone?.element.remove();
       root.removeAttribute("data-panel-dragging");
       drag.source.removeAttribute("data-panel-drag-source");
       try {
@@ -248,6 +299,49 @@ function pickUp(drag: PanelDrag, start: { x: number; y: number }, pointerId: num
       } catch {
         // Already released with the pointer.
       }
+    },
+  };
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+
+/** Lucide trash-2, drawn at 14 px in the zone's own color. */
+function trashIcon(): SVGSVGElement {
+  const svg = document.createElementNS(SVG, "svg");
+  const attributes: [string, string][] = [
+    ["viewBox", "0 0 24 24"],
+    ["width", "14"],
+    ["height", "14"],
+    ["fill", "none"],
+    ["stroke", "currentColor"],
+    ["stroke-width", "2"],
+    ["stroke-linecap", "round"],
+    ["stroke-linejoin", "round"],
+  ];
+  for (const [name, value] of attributes) {
+    svg.setAttribute(name, value);
+  }
+  for (const d of TRASH_PATHS) {
+    const path = document.createElementNS(SVG, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  return svg;
+}
+
+function removeZoneElement(zone: PanelRemoveZone, box: Box) {
+  const element = document.createElement("div");
+  element.setAttribute("data-panel-remove-zone", "");
+  element.setAttribute("aria-hidden", "true");
+  place(element, box);
+  const words = document.createElement("span");
+  words.textContent = zone.rest;
+  element.append(trashIcon(), words);
+  return {
+    element,
+    light: (lit: boolean) => {
+      element.toggleAttribute("data-lit", lit);
+      words.textContent = lit ? zone.lit : zone.rest;
     },
   };
 }

@@ -41,6 +41,9 @@ export const PANELS_WORDS = {
     get openOrCollapse() {
       return m.settingsPanelsKeysOpenOrCollapse();
     },
+    get remove() {
+      return m.settingsPanelsKeysRemove();
+    },
   },
 } as const;
 export const RAIL_WORDS: Record<RailSide, string> = {

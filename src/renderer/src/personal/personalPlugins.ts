@@ -85,6 +85,7 @@ function keyOf(view: PersonalExtensionView): string {
   return JSON.stringify([
     view.source,
     view.by,
+    view.runbook,
     view.title,
     view.placement,
     view.order,
@@ -194,6 +195,10 @@ export class PersonalPlugins {
               Body: FramedPanelBody,
               Status: FramedPanelStatus,
               CardBody: framedCardBody(pinned.source),
+              // A runbook's panel leaves with its runbook, never by itself.
+              ...(view.runbook
+                ? { runbook: true as const }
+                : { removal: { maker: installed ? (view.by ?? null) : null } }),
             }),
           },
         },

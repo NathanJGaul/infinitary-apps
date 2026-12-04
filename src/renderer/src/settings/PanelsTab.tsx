@@ -4,7 +4,7 @@ import type { RailSide, RailY } from "@shared/plugins/manifest";
 import { isPanelHidden } from "@shared/preferences";
 import { builtinSurface } from "@shared/surfaces";
 import type React from "react";
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Button, focusWithRing, KeyCap, MicroLabel, Switch } from "../design";
 import { thisDesktop } from "../design/core/desktop";
 import type { SidePanelContribution } from "../plugins/contributions";
@@ -15,10 +15,18 @@ import {
   type PanelDropTarget,
   pressPanel,
 } from "../plugins/panelDrag";
-import { PANEL_MOVE_KEYS, panelStepOf } from "../plugins/panelMoveKeys";
+import {
+  isPanelRemoveKey,
+  PANEL_MOVE_KEYS,
+  PANEL_REMOVE_KEYS,
+  panelStepOf,
+} from "../plugins/panelMoveKeys";
 import { panelRail } from "../plugins/panelRail";
+import { createRemoveFlow, removablePanel, useRemoveFlow } from "../plugins/panelRemoveQuestion";
+import { RemoveQuestion } from "../plugins/RemoveQuestion";
 import { railFolds } from "../plugins/railFolds";
 import { railStore, useRailLayout } from "../plugins/railStore";
+import { RowKeptLine, RowRemoveButton } from "./PanelRowRemove";
 import {
   GROUP_WORDS,
   groupLabel,
@@ -39,7 +47,8 @@ import { ROW_GAP, SECTION_GAP, SectionLabel } from "./settingRows";
  * hidden ones included, and the app's own panels still waiting on their
  * gate. A row moves by dragging or with ⌥ and an arrow, Space shows or
  * hides it, Enter opens or collapses it; Reset to defaults puts every panel
- * back where it asks to be. Every change is the rails' own (`railStore`), so
+ * back where it asks to be; ⌫ or a row's Remove button asks to remove one
+ * of the captain's own or added panels in the row. Every change is the rails' own (`railStore`), so
  * the rails and this list never disagree.
  */
 
@@ -134,6 +143,16 @@ export function PanelsTab() {
   const knowledgeKept = useKnowledgeKept();
   const [focused, setFocused] = useState<string | null>(null);
   const [resetArmed, setResetArmed] = useState(false);
+  // The list's own remove question, drawn in its row (../plugins/RemoveQuestion.tsx).
+  const removeFlow = useMemo(
+    () => createRemoveFlow((id) => window.infinitary.plugins.personal.remove(id)),
+    [],
+  );
+  const question = useRemoveFlow(removeFlow);
+  const asked = question.kind === "idle" ? null : question.panel.id;
+  // The row focus goes to once the question ends: its own, or after a removal the one in its place.
+  const askedFrom = useRef<{ id: string; next: string[] } | null>(null);
+  const [kept, setKept] = useState<{ id: string; kind: "app" | "runbook" } | null>(null);
 
   const byId = new Map(registered.map((panel) => [panel.id, panel]));
   const known = knownArrangedPanels(registered);
@@ -150,6 +169,43 @@ export function PanelsTab() {
   const current = focused !== null && order.includes(focused) ? focused : (order[0] ?? null);
 
   const atDefaults = !resetChangesLayout(layout, known);
+  const anyRemovable = registered.some((panel) => panel.removal !== undefined);
+
+  const previousQuestion = useRef(question);
+  // Before the frame the window's lost-focus guard acts in.
+  useLayoutEffect(() => {
+    const was = previousQuestion.current;
+    previousQuestion.current = question;
+    if (was.kind === "idle" || question.kind !== "idle") return;
+    const from = askedFrom.current;
+    askedFrom.current = null;
+    if (!from) return;
+    // Removing goes to idle only once the core removed the panel.
+    const ids = was.kind === "removing" ? from.next : [from.id];
+    for (const id of ids) {
+      const row = document.querySelector<HTMLElement>(`[data-panels-row="${CSS.escape(id)}"]`);
+      if (row) {
+        setFocused(id);
+        focusWithRing(row);
+        return;
+      }
+    }
+  }, [question]);
+
+  const askToRemove = (id: string) => {
+    const panel = byId.get(id);
+    const removable = panel ? removablePanel(panel) : null;
+    if (!removable) {
+      setKept({ id, kind: panel?.runbook ? "runbook" : "app" });
+      return;
+    }
+    const at = order.indexOf(id);
+    askedFrom.current = {
+      id,
+      next: [...order.slice(at + 1), ...order.slice(0, Math.max(at, 0)).reverse()],
+    };
+    removeFlow.dispatch({ kind: "ask", panel: removable });
+  };
 
   const titleOf = (id: string) => byId.get(id)?.title ?? builtinSurface(id)?.title ?? id;
   const stateOf = (id: string) => {
@@ -168,6 +224,19 @@ export function PanelsTab() {
   };
 
   const onRowKey = (event: React.KeyboardEvent<HTMLLIElement>, id: string) => {
+    if (asked === id) {
+      // The question's own buttons keep their keys; Escape puts the row back.
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      removeFlow.dispatch({ kind: "close" });
+      return;
+    }
+    if (event.target === event.currentTarget && isPanelRemoveKey(event)) {
+      event.preventDefault();
+      askToRemove(id);
+      return;
+    }
     const step = panelStepOf(event);
     if (step) {
       event.preventDefault();
@@ -194,6 +263,8 @@ export function PanelsTab() {
   };
 
   const onRowPress = (event: React.PointerEvent<HTMLLIElement>, id: string) => {
+    // A row asking about its removal does not drag.
+    if (asked === id) return;
     pressPanel(event.nativeEvent, {
       panelId: id,
       handle: event.currentTarget,
@@ -280,6 +351,9 @@ export function PanelsTab() {
                       const hidden = state === "hidden";
                       const title = titleOf(id);
                       const attribution = byId.get(id)?.attribution ?? null;
+                      const panel = byId.get(id);
+                      const removable = panel ? removablePanel(panel) : null;
+                      const keptLine = kept?.id === id ? kept.kind : null;
                       return (
                         <li
                           key={id}
@@ -287,8 +361,14 @@ export function PanelsTab() {
                           data-panels-state={state}
                           tabIndex={id === current ? 0 : -1}
                           aria-label={`${title}, ${PANEL_STATE_WORDS[state]}`}
-                          aria-keyshortcuts={`${PANEL_MOVE_KEYS} Space Enter`}
+                          aria-keyshortcuts={`${PANEL_MOVE_KEYS} Space Enter${removable ? ` ${PANEL_REMOVE_KEYS}` : ""}`}
+                          data-panels-asking={asked === id ? "" : undefined}
                           onFocus={() => setFocused(id)}
+                          onBlur={(event) => {
+                            // Leaving the row puts its state back.
+                            if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+                              setKept((line) => (line?.id === id ? null : line));
+                          }}
                           onKeyDown={(event) => onRowKey(event, id)}
                           onPointerDown={(event) => onRowPress(event, id)}
                           style={{
@@ -298,75 +378,95 @@ export function PanelsTab() {
                             alignItems: "center",
                             gap: "var(--space-3)",
                             padding: "var(--space-2) var(--space-3)",
-                            cursor: "grab",
+                            cursor: asked === id ? "default" : "grab",
                             outlineOffset: -1,
                           }}
                         >
-                          <svg
-                            aria-hidden="true"
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                            strokeLinecap="round"
-                            style={{ flexShrink: 0, color: "var(--fg-3)" }}
-                          >
-                            <circle cx="9" cy="5" r="1" />
-                            <circle cx="9" cy="12" r="1" />
-                            <circle cx="9" cy="19" r="1" />
-                            <circle cx="15" cy="5" r="1" />
-                            <circle cx="15" cy="12" r="1" />
-                            <circle cx="15" cy="19" r="1" />
-                          </svg>
-                          <span
-                            style={{
-                              fontSize: "var(--text-base)",
-                              fontWeight: 500,
-                              color: hidden ? "var(--fg-3)" : "var(--fg-1)",
-                              whiteSpace: "nowrap",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              minWidth: 0,
-                            }}
-                          >
-                            {title}
-                          </span>
-                          {attribution !== null && (
-                            <span
-                              style={{
-                                fontFamily: "var(--font-mono)",
-                                fontSize: "var(--text-xs)",
-                                color: "var(--fg-3)",
-                                whiteSpace: "nowrap",
-                                flexShrink: 0,
-                              }}
-                            >
-                              {attribution}
-                            </span>
+                          {asked === id && question.kind !== "idle" ? (
+                            <RemoveQuestion state={question} flow={removeFlow} />
+                          ) : (
+                            <>
+                              <svg
+                                aria-hidden="true"
+                                width="14"
+                                height="14"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.5"
+                                strokeLinecap="round"
+                                style={{ flexShrink: 0, color: "var(--fg-3)" }}
+                              >
+                                <circle cx="9" cy="5" r="1" />
+                                <circle cx="9" cy="12" r="1" />
+                                <circle cx="9" cy="19" r="1" />
+                                <circle cx="15" cy="5" r="1" />
+                                <circle cx="15" cy="12" r="1" />
+                                <circle cx="15" cy="19" r="1" />
+                              </svg>
+                              <span
+                                style={{
+                                  fontSize: "var(--text-base)",
+                                  fontWeight: 500,
+                                  color: hidden ? "var(--fg-3)" : "var(--fg-1)",
+                                  whiteSpace: "nowrap",
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
+                                  minWidth: 0,
+                                }}
+                              >
+                                {title}
+                              </span>
+                              {attribution !== null && (
+                                <span
+                                  style={{
+                                    fontFamily: "var(--font-mono)",
+                                    fontSize: "var(--text-xs)",
+                                    color: "var(--fg-3)",
+                                    whiteSpace: "nowrap",
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  {attribution}
+                                </span>
+                              )}
+                              {keptLine ? (
+                                <RowKeptLine kind={keptLine} />
+                              ) : (
+                                <span
+                                  data-panels-state-words=""
+                                  style={{
+                                    marginInlineStart: "auto",
+                                    fontSize: "var(--text-sm)",
+                                    color: "var(--fg-3)",
+                                    whiteSpace: "nowrap",
+                                    overflow: "hidden",
+                                    textOverflow: "ellipsis",
+                                    minWidth: 0,
+                                    textAlign: "end",
+                                  }}
+                                >
+                                  {PANEL_STATE_WORDS[state]}
+                                </span>
+                              )}
+                              <Switch
+                                tabIndex={-1}
+                                checked={!hidden}
+                                aria-label={PANELS_WORDS.show(title)}
+                                onChange={(show) =>
+                                  show ? railStore.show(id) : railStore.hide(id)
+                                }
+                              />
+                              {removable ? (
+                                <RowRemoveButton title={title} onPress={() => askToRemove(id)} />
+                              ) : (
+                                // Keeps every row's switch in one column beside a removable row's button.
+                                anyRemovable && (
+                                  <span aria-hidden="true" style={{ width: 24, flexShrink: 0 }} />
+                                )
+                              )}
+                            </>
                           )}
-                          <span
-                            data-panels-state-words=""
-                            style={{
-                              marginInlineStart: "auto",
-                              fontSize: "var(--text-sm)",
-                              color: "var(--fg-3)",
-                              whiteSpace: "nowrap",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              minWidth: 0,
-                              textAlign: "end",
-                            }}
-                          >
-                            {PANEL_STATE_WORDS[state]}
-                          </span>
-                          <Switch
-                            tabIndex={-1}
-                            checked={!hidden}
-                            aria-label={PANELS_WORDS.show(title)}
-                            onChange={(show) => (show ? railStore.show(id) : railStore.hide(id))}
-                          />
                         </li>
                       );
                     })}
@@ -399,6 +499,8 @@ export function PanelsTab() {
         <span>{PANELS_WORDS.keys.showOrHide}</span>
         <KeyCap>{chordLabel({ key: "Enter" }, keys)}</KeyCap>
         <span>{PANELS_WORDS.keys.openOrCollapse}</span>
+        <KeyCap>{chordLabel({ key: "Backspace" }, keys)}</KeyCap>
+        <span>{PANELS_WORDS.keys.remove}</span>
       </p>
       <div style={{ marginTop: SECTION_GAP }}>
         <Button

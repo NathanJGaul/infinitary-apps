@@ -50,6 +50,21 @@ When a rail runs out of room, the panels nearest its middle fold first.
 If even their headers do not fit, a row such as **2 more** lists the rest.
 Pick one there to bring it back to the rail.
 
+## Remove a panel
+
+You can remove a panel you asked for, or one you added.
+
+- **On the rails.**
+  Drag the panel's header onto the **Drop here to remove** box that appears above the message box, and let go.
+- **In Settings.**
+  Open **Settings**, then **Panels**, and click the trash button at the end of the panel's row.
+- **With the keyboard.**
+  Press ⌫ on the arrow in the panel's header, or on its row in **Settings**, **Panels**.
+
+Infinitary asks first: **Remove** takes the panel away with its saved data, and **Cancel** keeps it.
+While a crewmate is building the panel, it stays; remove it once that task's turn ends.
+The app's own panels cannot be removed, only hidden, and a panel that came with a runbook goes when you turn the runbook off.
+
 ## Use the keyboard
 
 - Press F6 to move to the next part of the window, a panel included.
@@ -73,7 +88,7 @@ Click its **Hide** to put it away for good.
 A panel you asked for lands at the top of the left rail unless you say where.
 You move it like any other panel.
 To change it, tell your first mate what you want different.
-To take it away, ask your first mate to remove it.
+To take it away, remove it as [Remove a panel](#remove-a-panel) says, or ask your first mate.
 
 ## Turn your panels off
 

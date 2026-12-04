@@ -1,0 +1,33 @@
+import { z } from "zod";
+
+/**
+ * What removing one of the captain's panels answered (`inf:plugins:remove`,
+ * src/core/personal/panelRemoval.ts): removed, or why not. `unknown` is a
+ * panel the core does not serve now, `runbook` one that leaves with its
+ * runbook, and `building` one a crewmate's live turn is building, named by
+ * its task.
+ */
+export const panelRemoveAnswerSchema = z.discriminatedUnion("removed", [
+  z.object({
+    removed: z.literal(true),
+    title: z.string(),
+    /** A panel of the workspace left it in one commit its history keeps. */
+    committed: z.boolean(),
+  }),
+  z.discriminatedUnion("why", [
+    z.object({ removed: z.literal(false), why: z.literal("unknown") }),
+    z.object({ removed: z.literal(false), why: z.literal("runbook") }),
+    z.object({
+      removed: z.literal(false),
+      why: z.literal("building"),
+      title: z.string(),
+      task: z.object({
+        id: z.string(),
+        key: z.string().optional(),
+        title: z.string().optional(),
+      }),
+    }),
+  ]),
+]);
+
+export type PanelRemoveAnswer = z.infer<typeof panelRemoveAnswerSchema>;

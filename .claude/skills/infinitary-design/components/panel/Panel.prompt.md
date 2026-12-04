@@ -99,6 +99,24 @@ From the keyboard, on a panel's chevron, ⌥↑ and ⌥↓ move it one place alo
 Focus stays on its chevron, which names the keys to assistive technology; Settings → Panels shows them in its key line.
 A move never changes the panel's collapse choice.
 
+**Removing a panel.**
+A panel the captain's crew built, or one they added from elsewhere, can be removed by dropping it in the middle of the main window; the app's own panels and a runbook's panels cannot, and holding one of them shows no zone.
+While such a panel is held on the rails, a remove zone shows above the message box, `--space-3` over its top edge: as wide as the message box and 40 px high, a 1 px dashed `--line-2` outline at `--radius-l` with no fill, and centered in it a 14 px Lucide trash-2 and "Drop here to remove", both `--text-sm` / `--fg-3`.
+It shows only while a panel is held, as an empty rail's outlines do, and draws over what is beneath it for that time; its box is read from the message box, so it follows the window's size, and with no message box drawn there is no zone.
+The zone is a landing of its own kind, chosen whenever the pointer is inside its box: its outline turns solid `--danger` on `--danger-dim`, its icon and words turn `--danger` and read "Remove {title}", the ghost is not drawn, so it never covers those words, and no rail line shows, so one lit color shows at a time.
+Letting go on the zone puts the panel back in its place, and the zone's place shows the question as a quiet bar of the same width: `--bg-2`, a 1 px `--line-1` border, `--radius-l`, `--shadow-2`, its sentence at `--text-sm` / `--fg-1` and, at its end, a `secondary` `sm` Cancel and a `danger` `sm` Remove.
+The sentence is "Remove {title}?
+Its saved data goes too."; for a panel added from elsewhere, "Remove {title} by {maker}?
+Its saved data goes, and adding it again asks you again."
+Cancel has focus, so Enter never removes; Cancel, Escape or a press outside the bar closes it with focus back on the panel's chevron.
+Remove reads "Removing..." while it runs; the panel then leaves its rail, the feed says what was removed, and focus goes to the next panel's chevron on that rail, else the message box.
+A panel a crewmate is building right now is not removed: the bar says "{title} is being built by {task}.
+Remove it once that task's turn ends.", the task's key a link to it, with one `secondary` `sm` OK.
+Letting go anywhere else, Escape while it is held, or the window losing focus puts the panel back and asks nothing, as a move does.
+From the keyboard, ⌫ or Delete on the chevron of a panel that can be removed asks the same question in the zone's place; on one of the app's own or a runbook's panels it does nothing.
+The chevron names the key to assistive technology beside ⌥ and the arrows.
+A drag of a row in Settings → Panels shows no zone: that row has its own Remove (`components/core/PanelsSettings.prompt.md`, "Removing a row").
+
 **When a rail runs out of room.**
 Expanded bodies keep four list rows (`--rail-body-min-height`, 124 px, owned by `tokens/rails.css`); a body whose complete content is shorter needs only its content height.
 When their shares would fall below that minimum, panels farthest from their anchored end fold to headers first: the lowest top panel or highest bottom panel, with top winning equal distances.

@@ -1,5 +1,5 @@
 ---
-source: 6f29448fa6eb6dcb
+source: 8e95502cd527c294
 title: Painéis
 description: Os painéis ficam nos lados esquerdo e direito da janela e mostram suas tarefas, a atividade da sua tripulação e qualquer outra coisa que você peça ao seu imediato para criar.
 ---
@@ -51,6 +51,21 @@ Quando falta espaço em uma barra lateral, os painéis mais perto do meio dela s
 Se nem os cabeçalhos deles couberem, uma linha como **mais 2** lista o resto.
 Escolha um ali para trazê-lo de volta à barra lateral.
 
+## Remover um painel {#remove-a-panel}
+
+Você pode remover um painel que pediu, ou um que adicionou.
+
+- **Nas barras laterais.**
+  Arraste o cabeçalho do painel até a caixa **Solte aqui para remover** que aparece acima da caixa de mensagem, e solte.
+- **Nos ajustes.**
+  Abra **Ajustes**, depois **Painéis**, e clique no botão de lixeira no fim da linha do painel.
+- **Com o teclado.**
+  Pressione ⌫ na seta do cabeçalho do painel, ou na linha dele em **Ajustes**, **Painéis**.
+
+O Infinitary pergunta primeiro: **Remover** tira o painel junto com os dados salvos dele, e **Cancelar** o mantém.
+Enquanto um tripulante está criando o painel, ele fica; remova-o quando o turno dessa tarefa terminar.
+Os painéis do próprio app não podem ser removidos, só ocultados, e um painel que veio com um manual sai quando você desativa esse manual.
+
 ## Usar o teclado {#use-the-keyboard}
 
 - Pressione F6 para ir à próxima parte da janela, painéis incluídos.
@@ -74,7 +89,7 @@ Clique em **Ocultar** nela para tirá-la de vez.
 Um painel que você pediu fica no alto da barra lateral esquerda, a não ser que você diga onde.
 Você o move como qualquer outro painel.
 Para mudá-lo, diga ao seu imediato o que você quer diferente.
-Para tirá-lo, peça ao seu imediato que o remova.
+Para tirá-lo, remova-o como diz [Remover um painel](#remove-a-panel), ou peça ao seu imediato que o remova.
 
 ## Desativar seus painéis {#turn-your-panels-off}
 

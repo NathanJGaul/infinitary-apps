@@ -89,6 +89,15 @@ export type SidePanelBinding<T> = {
    * manifest data (`cardViews`, `cards`, `header`, `commands`).
    */
   CardBody?: ComponentType<PanelCardBodyProps>;
+  /**
+   * The captain may remove this panel - one built in their workspace, or
+   * one added from elsewhere, never the app's own or a runbook's - from its
+   * Settings → Panels row, the main window's remove zone or ⌫ on its
+   * chevron (`inf:plugins:remove`). `maker` names who made an added panel.
+   */
+  removal?: { maker: string | null };
+  /** It came with a runbook, which takes it away when turned off. */
+  runbook?: true;
 } & (
   | {
       /** Renders inside the host-owned body region and styles only that. */

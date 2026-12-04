@@ -877,6 +877,11 @@ Every panel's place is one saved arrangement ("Preferences by talking"), and the
 - **The first mate's `panel` action** moves one panel to a slot's middle, or just above or below another, makes one a full rail's More pick, which moves it to its slot's edge, or, with `reset` alone, does what Reset to defaults does (`resetLayout`) ("Preferences by talking").
   A reset is the one first mate change that may move several panels at once, and only while it keeps every panel's visibility and collapse.
 
+**Removing a panel by hand.**
+While one of the captain's own or added panels is held on the rails, a remove zone shows above the message box, as wide as it (`removeZoneAbove`, `src/renderer/src/plugins/panelDrag.ts`); over it the zone names the panel and the ghost and line go, and letting go there puts the panel back and asks in the zone's place (`PanelRemoveBar.tsx`). ⌫ or Delete on the panel's chevron asks the same, and a Settings → Panels row asks in the row from its Remove button or ⌫.
+The question's Cancel has focus, Escape or a press outside it closes it, and only its Remove removes, through the one step every door takes (`stepRemove`, `panelRemoveFlow.ts`) and the core's one removal (`inf:plugins:remove`, `docs/personal-panels.md`, "Fix forward, remove").
+After a removal, focus goes to the next panel's chevron on that rail, or the row now in the removed row's place; the app's own panels and a runbook's offer no zone and no Remove, and their rows say why on ⌫ (the captain's pick: no zone for the app's own panels).
+
 A move names one panel on the Activity feed, with where it now sits ("Tokyo moved to the right rail, top, above Tasks"); a change that moves several at once is one line, and so is a More pick or a reset that moved nothing on screen.
 Two neighbours that trade places read the same either way, so the window's write names the panel the captain moved (`LayoutMove`, the optional second part of `inf:settings:layout:set`), and the first mate's `panel` action names its own.
 Settings' tabs run down a column on its left (the design skill's `components/core/SettingsTabs.prompt.md`), since the tabs no longer fit one row.

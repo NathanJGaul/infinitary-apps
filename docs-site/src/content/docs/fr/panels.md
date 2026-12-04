@@ -1,5 +1,5 @@
 ---
-source: 6f29448fa6eb6dcb
+source: 8e95502cd527c294
 title: Panneaux
 description: Les panneaux se trouvent sur les côtés gauche et droit de la fenêtre et affichent vos tâches, l’activité de votre équipage et tout ce que vous demandez à votre second de construire.
 ---
@@ -51,6 +51,21 @@ Quand une colonne manque de place, les panneaux les plus proches de son milieu s
 Si même leurs en-têtes ne tiennent pas, une ligne comme **2 de plus** liste les autres.
 Choisissez-en un là pour le ramener sur la colonne.
 
+## Retirer un panneau {#remove-a-panel}
+
+Vous pouvez retirer un panneau que vous avez demandé, ou un panneau que vous avez ajouté.
+
+- **Sur les colonnes.**
+  Faites glisser l’en-tête du panneau sur la zone **Déposer ici pour retirer** qui apparaît au-dessus du champ de message, puis relâchez.
+- **Dans les réglages.**
+  Ouvrez **Réglages**, puis **Panneaux**, et cliquez sur le bouton corbeille au bout de la ligne du panneau.
+- **Au clavier.**
+  Appuyez sur ⌫ sur la flèche de l’en-tête du panneau, ou sur sa ligne dans **Réglages**, **Panneaux**.
+
+Infinitary demande d’abord : **Retirer** enlève le panneau avec ses données enregistrées, et **Annuler** le garde.
+Tant qu’un équipier construit le panneau, il reste ; retirez-le une fois le tour de cette tâche terminé.
+Les panneaux de l’app ne peuvent pas être retirés, seulement masqués, et un panneau venu avec une procédure s’en va quand vous désactivez cette procédure.
+
 ## Utiliser le clavier {#use-the-keyboard}
 
 - Appuyez sur F6 pour passer à la partie suivante de la fenêtre, panneaux compris.
@@ -74,7 +89,7 @@ Cliquez sur son **Masquer** pour le ranger définitivement.
 Un panneau que vous avez demandé se place en haut de la colonne de gauche, sauf si vous dites où.
 Vous le déplacez comme n’importe quel autre panneau.
 Pour le changer, dites à votre second ce que vous voulez de différent.
-Pour l’enlever, demandez à votre second de le retirer.
+Pour l’enlever, retirez-le comme l’explique [Retirer un panneau](#remove-a-panel), ou demandez à votre second de le retirer.
 
 ## Désactiver vos panneaux {#turn-your-panels-off}
 

@@ -18,7 +18,7 @@ You can also ask your first mate to change a setting for you, such as "switch to
 | --- | --- | --- |
 | **General** | Start at login, notifications, dictation, your panels, how long a closed task's working files stay, Sharing, and the version you run | [Below](#general) |
 | **Appearance** | Size, cards, theme, fonts, language and ambient music | [Below](#appearance) |
-| **Panels** | Where each panel sits on the sides of the window, and which ones show | [Panels](/panels/#arrange-your-panels) |
+| **Panels** | Where each panel sits on the sides of the window, which ones show, and removing your own | [Panels](/panels/#arrange-your-panels) |
 | **Keyboard** | Your set of keys, keys for each command, and **Show key hint when input is out of focus** | [Keyboard](/keyboard/) |
 | **Projects** | Your projects, and for each one its rigor, how it merges and where it runs | [Projects](/projects/) |
 | **Intelligence** | Your AI subscriptions, your first mate's model, the models your crew uses and a spending limit | [Subscriptions and allowance](/subscriptions-and-quota/) |

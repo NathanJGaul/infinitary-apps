@@ -19,10 +19,12 @@ import type { PanelSource, SidePanelContribution } from "./contributions";
 import { FrameMount } from "./frames/FrameMount";
 import { knownArrangedPanels, pluginHost } from "./host";
 import { PanelHeaderButtons } from "./PanelHeaderButtons";
+import { askToRemovePanel } from "./PanelRemoveBar";
 import { pushPanelFocus } from "./panelCards";
-import { pressPanel, railTargets, railZones, shownOnRail } from "./panelDrag";
-import { PANEL_MOVE_KEYS, panelStepOf } from "./panelMoveKeys";
+import { pressPanel, promptRemoveZone, railTargets, railZones, shownOnRail } from "./panelDrag";
+import { isPanelRemoveKey, PANEL_MOVE_KEYS, PANEL_REMOVE_KEYS, panelStepOf } from "./panelMoveKeys";
 import { panelRail, type RailSaid, summaryLine, useRailSaid } from "./panelRail";
+import { removablePanel } from "./panelRemoveQuestion";
 import { railFolds, useRailFolds } from "./railFolds";
 import { railRoom } from "./railRoom";
 import { railStore, useBodyFocusAsk, usePanelCollapsed, useRailLayout } from "./railStore";
@@ -246,6 +248,7 @@ function PanelMount({
   };
   // The header is the panel's handle (INF-2344): a press that travels
   // picks it up, ⌥ and an arrow on its controls moves it one place.
+  const removable = removablePanel(panel);
   const onHeaderPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
     const section = event.currentTarget.closest<HTMLElement>("[data-side-panel]");
     if (!section) return;
@@ -258,9 +261,28 @@ function PanelMount({
       zones: railZones,
       drop: (move) =>
         railStore.move(panel.id, move, knownArrangedPanels(pluginHost.sidePanels.list())),
+      // Only a panel the captain may remove offers the remove zone.
+      ...(removable
+        ? {
+            remove: {
+              box: promptRemoveZone,
+              rest: m.panelRemoveZone(),
+              lit: m.panelRemoveNamed({ title: panel.title }),
+              ask: () => askToRemovePanel(removable),
+            },
+          }
+        : {}),
     });
   };
   const onHeaderKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    const onChevron = (event.target as HTMLElement).hasAttribute("data-side-panel-chevron");
+    if (onChevron && isPanelRemoveKey(event)) {
+      // On the app's own panels and a runbook's, ⌫ does nothing.
+      if (!removable) return;
+      event.preventDefault();
+      askToRemovePanel(removable);
+      return;
+    }
     const step = panelStepOf(event);
     if (!step) return;
     event.preventDefault();
@@ -285,7 +307,7 @@ function PanelMount({
       id={panel.id}
       onHeaderPointerDown={onHeaderPointerDown}
       onHeaderKeyDown={onHeaderKeyDown}
-      moveKeys={PANEL_MOVE_KEYS}
+      moveKeys={removable ? `${PANEL_MOVE_KEYS} ${PANEL_REMOVE_KEYS}` : PANEL_MOVE_KEYS}
       hidden={offRail || overflow}
       offRail={offRail}
       folded={folded}

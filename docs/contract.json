@@ -100875,6 +100875,125 @@
         "type": "boolean"
       }
     },
+    "inf:plugins:remove": {
+      "effect": "change",
+      "reach": "views",
+      "request": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 48,
+            "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+          }
+        ],
+        "items": false,
+        "minItems": 1,
+        "maxItems": 1
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "removed": {
+                "type": "boolean",
+                "const": true
+              },
+              "title": {
+                "type": "string"
+              },
+              "committed": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "removed",
+              "title",
+              "committed"
+            ]
+          },
+          {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "removed": {
+                    "type": "boolean",
+                    "const": false
+                  },
+                  "why": {
+                    "type": "string",
+                    "const": "unknown"
+                  }
+                },
+                "required": [
+                  "removed",
+                  "why"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "removed": {
+                    "type": "boolean",
+                    "const": false
+                  },
+                  "why": {
+                    "type": "string",
+                    "const": "runbook"
+                  }
+                },
+                "required": [
+                  "removed",
+                  "why"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "removed": {
+                    "type": "boolean",
+                    "const": false
+                  },
+                  "why": {
+                    "type": "string",
+                    "const": "building"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "task": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ]
+                  }
+                },
+                "required": [
+                  "removed",
+                  "why",
+                  "title",
+                  "task"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
     "inf:plugins:ask-firstmate": {
       "effect": "change",
       "reach": "views",

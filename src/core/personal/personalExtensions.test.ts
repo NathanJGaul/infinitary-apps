@@ -869,22 +869,117 @@ describe("PersonalExtensions live build loop (Step 4)", () => {
     }
   });
 
-  it("refuses a removal while a task is building the extension, and allows it once the task closed", async () => {
+  it("refuses a removal while a live turn is building the extension, and removes it once that turn ended", async () => {
     const h = await harness();
     seedTask(h.tasks, { id: "t-b", title: "Build clock", status: "running" });
     h.write("clock/panel.tsx", PANEL);
     h.write("clock/manifest.json", JSON.stringify({ title: "Clock", origin: { taskId: "t-b" } }));
     const service = await PersonalExtensions.start({ ...h, watch: false });
     try {
+      commitAll(h.workspaceDir, "chore: the clock as task B first left it");
+      service.beginLiveTask("t-b");
+      h.write("clock/panel.tsx", `${PANEL}\n// task B's revision`);
+      await service.refresh();
+      expect(await service.remove("clock")).toEqual({
+        removed: false,
+        committed: false,
+        building: "t-b",
+      });
+      expect(existsSync(join(h.workspaceDir, "clock"))).toBe(true);
       await service.commitTurn("t-b", "Clock added");
-      await expect(service.remove("clock")).rejects.toThrow(/still being built/);
-      h.tasks.close("t-b", { status: "done", reason: "finished", actor: "host" });
+      service.endLiveTask("t-b");
       expect(await service.remove("clock")).toEqual({ removed: true, committed: true });
       expect(log(h.workspaceDir)[0]).toBe("chore: remove clock on the captain's word");
       expect(service.snapshot().extensions).toEqual([]);
     } finally {
       service.dispose();
     }
+  });
+
+  // Outside issue #318: a panel whose crewmate finished its work and waits
+  // on the captain (the task still active, its session over) was refused as
+  // "still being built". Only a live session building it refuses.
+  it("removes a panel whose building task finished its work and waits, with no live session", async () => {
+    const h = await harness();
+    seedTask(h.tasks, { id: "t-waits", title: "Build clock", status: "completed" });
+    h.write("clock/panel.tsx", PANEL);
+    h.write(
+      "clock/manifest.json",
+      JSON.stringify({ title: "Clock", origin: { taskId: "t-waits" } }),
+    );
+    const service = await PersonalExtensions.start({ ...h, watch: false });
+    try {
+      commitAll(h.workspaceDir, "chore: the clock as its task left it");
+      await service.refresh();
+      expect(h.tasks.get("t-waits")?.status).toBe("active");
+      expect(await service.remove("clock")).toMatchObject({ removed: true, committed: true });
+      expect(existsSync(join(h.workspaceDir, "clock"))).toBe(false);
+    } finally {
+      service.dispose();
+    }
+  });
+
+  // Formal verification, rule 1 (the captain's report that a panel could
+  // not be removed, and outside issue #318): a removal is refused exactly
+  // while a live crewmate session is building that panel, and otherwise
+  // removes. Bounded over the panel's own task's states, whether its
+  // session is live, another task's session, and whether the panel has
+  // changes no turn has committed yet.
+  describe("refuses a removal exactly while a live turn is building the panel", () => {
+    const builder = ["queued", "running", "idle", "interrupted", "completed", "cancelled"] as const;
+    const other = ["none", "live-idle", "live-running"] as const;
+    const cases = builder.flatMap((status) =>
+      [true, false].flatMap((live) =>
+        other.flatMap((elsewhere) =>
+          [true, false].map((changed) => ({ status, live, elsewhere, changed })),
+        ),
+      ),
+    );
+    it.each(cases)(
+      "builder $status, live $live; other task $elsewhere; uncommitted changes $changed",
+      async ({ status, live, elsewhere, changed }) => {
+        const h = await harness();
+        seedTask(h.tasks, { id: "t-a", title: "Build clock", status });
+        if (elsewhere !== "none")
+          seedTask(h.tasks, {
+            id: "t-b",
+            title: "Work elsewhere",
+            status: elsewhere === "live-running" ? "running" : "idle",
+          });
+        h.write("clock/panel.tsx", PANEL);
+        h.write(
+          "clock/manifest.json",
+          JSON.stringify({ title: "Clock", origin: { taskId: "t-a" } }),
+        );
+        const service = await PersonalExtensions.start({ ...h, watch: false });
+        try {
+          commitAll(h.workspaceDir, "chore: the clock as task A left it");
+          if (live) service.beginLiveTask("t-a");
+          if (elsewhere !== "none") service.beginLiveTask("t-b");
+          if (changed) h.write("clock/panel.tsx", `${PANEL}\n// a revision no turn committed`);
+          await service.refresh();
+          // Typed from the rule: a live session's turn is underway only for a
+          // running task. The panel's own task builds it, saved yet or not;
+          // another builds it only through changes its turn's commit would take.
+          const aBuilds = live && status === "running";
+          const bBuilds = changed && elsewhere === "live-running";
+          const answer = await service.remove("clock");
+          if (aBuilds || bBuilds) {
+            expect(answer).toEqual({
+              removed: false,
+              committed: false,
+              building: aBuilds ? "t-a" : "t-b",
+            });
+            expect(existsSync(join(h.workspaceDir, "clock"))).toBe(true);
+          } else {
+            expect(answer).toEqual({ removed: true, committed: true });
+            expect(existsSync(join(h.workspaceDir, "clock"))).toBe(false);
+          }
+        } finally {
+          service.dispose();
+        }
+      },
+    );
   });
 
   it("removes an extension that was never committed, with no commit to make", async () => {

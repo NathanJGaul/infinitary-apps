@@ -32,3 +32,22 @@ export function panelStepOf(press: {
 /** The same keys as `aria-keyshortcuts` names them. */
 // i18n-exempt: not shown (key names)
 export const PANEL_MOVE_KEYS = "Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight";
+
+/**
+ * ⌫ or Delete with no modifier asks to remove the panel, on a removable
+ * panel's chevron on the rails or its row in Settings → Panels (design
+ * skill Panel.prompt.md, "Removing a panel").
+ */
+export function isPanelRemoveKey(press: {
+  key: string;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+}): boolean {
+  if (press.altKey || press.ctrlKey || press.metaKey || press.shiftKey) return false;
+  return press.key === "Backspace" || press.key === "Delete";
+}
+
+// i18n-exempt: not shown (key names)
+export const PANEL_REMOVE_KEYS = "Backspace Delete";
