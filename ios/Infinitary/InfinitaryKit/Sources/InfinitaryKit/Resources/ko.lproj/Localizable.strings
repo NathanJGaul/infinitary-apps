@@ -958,6 +958,8 @@
 "commandMessageScrollCardUpWords" = "페이지 위로, 이전 화면";
 "commandMessageTakeBack" = "마지막 메시지 되돌리기";
 "commandMessageTakeBackWords" = "되돌리기, 취소, 보내기 취소, 메시지";
+"commandModelsCheck" = "새 모델 확인";
+"commandModelsCheckWords" = "모델, 새로고침, 새, 목록, 구독, 계정";
 "commandMoveDown" = "아래로 이동";
 "commandMoveDownWords" = "화살표, 아래, 다음";
 "commandMoveFirst" = "처음으로 이동";
@@ -2227,6 +2229,7 @@
 "panelChangeKeptJobCheck" = "유지 중인 작업 확인";
 "panelChangeLanguage" = "언어";
 "panelChangeModelPins" = "작업 종류별 모델";
+"panelChangeModelsCheck" = "새 모델 확인";
 "panelChangeNoDelete" = "패널은 내 것을 절대 삭제하지 않아요. 아무것도 바뀌지 않았어요.";
 "panelChangeNotAsked" = "이 패널 안에서 직접 클릭하거나 키를 누를 때만 설정이 바뀝니다. 아무것도 바뀌지 않았습니다.";
 "panelChangeNotGranted" = "이 패널은 %1$@을(를) 바꿀 수 없습니다. 아무것도 바뀌지 않았습니다.";
@@ -4885,6 +4888,8 @@
 "settingsSubscriptionsFirstmateAccountTagTitle" = "일등항해사가 이 계정에서 실행돼요";
 "settingsSubscriptionsHeading" = "AI 구독";
 "settingsSubscriptionsKindSubscription" = "구독";
+"settingsSubscriptionsMenuCheckModels" = "새 모델 확인";
+"settingsSubscriptionsMenuCheckModelsDetail" = "사용 한도를 쓰지 않음";
 "settingsSubscriptionsMenuDisconnect" = "연결 해제";
 "settingsSubscriptionsMenuKeepGoing" = "크레딧으로 계속하기";
 "settingsSubscriptionsMenuKeepGoingDetail" = "포함된 사용 한도를 모두 쓴 뒤에만";
@@ -4901,6 +4906,14 @@
 "settingsSubscriptionsMenuUseResetDetail" = "Codex가 로그인해 가장 먼저 만료되는 재설정을 사용해요";
 "settingsSubscriptionsMenuUseResets" = "저장된 재설정 자동 사용";
 "settingsSubscriptionsMenuUseResetsDetail" = "작업이 기다리고 남은 사용 한도가 있는 계정이 없을 때만";
+"settingsSubscriptionsModelCheckBusy" = "확인하지 못함: 이 계정이 사용 중입니다. 나중에 자동으로 다시 확인합니다.";
+"settingsSubscriptionsModelCheckDone" = "방금 확인함";
+"settingsSubscriptionsModelCheckFailed" = "확인에 실패했습니다. 나중에 자동으로 다시 확인합니다.";
+"settingsSubscriptionsModelCheckMissing" = "확인하지 못함: 이 컴퓨터에 %1$@이(가) 설치되어 있지 않습니다.";
+"settingsSubscriptionsModelCheckNone" = "이 계정에는 확인할 것이 없습니다.";
+"settingsSubscriptionsModelCheckRunning" = "새 모델을 확인하는 중…";
+"settingsSubscriptionsModelCheckSignedOut" = "확인하지 못함: 먼저 다시 로그인하세요.";
+"settingsSubscriptionsModelCheckTimedOut" = "확인이 너무 오래 걸렸습니다. 나중에 자동으로 다시 확인합니다.";
 "settingsSubscriptionsNoReader" = "Infinitary는 이 제공자의 사용 한도를 읽지 않아요.";
 "settingsSubscriptionsNoReaderKey" = "%1$@ 설정됨 · Infinitary는 이 제공자의 사용 한도를 읽지 않아요.";
 "settingsSubscriptionsNotChosenYet" = "아직 고르지 않음";
@@ -5609,6 +5622,7 @@
 "viewHomeUpdateStarting" = "%1$@에서 업데이트를 시작하고 있어요.";
 "viewHomeUpdateTryAgain" = "다시 시도";
 "viewHomeUpdateWaitingFor" = "%1$@이 실행 중인 일을 마치기를 기다리고 있어요.";
+"viewModelCheckUpdateThere" = "여기서 새 모델을 확인하려면 %1$@의 Infinitary를 업데이트하세요.";
 "viewPillNewer" = "%1$@에서 더 최신 버전의 Infinitary를 사용하고 있습니다. 변경하려면 이 컴퓨터의 Infinitary를 업데이트하세요.";
 "viewPillNewerHears" = "%1$@의 Infinitary가 더 새로워요. 일등항해사는 계속 메시지를 듣고 있고, 이 컴퓨터의 Infinitary를 업데이트하면 버튼이 돌아와요.";
 "viewPillOlderHears" = "%1$@의 Infinitary가 더 오래됐어요. 일등항해사는 계속 메시지를 듣고 있고, 그곳의 Infinitary를 업데이트하면 버튼이 돌아와요.";

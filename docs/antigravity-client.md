@@ -144,6 +144,7 @@ A session it opened that offers a Gemini model hands its Gemini models to `Antig
 Any other answer (the protocol's sign-in error, the time limit, an exit, a malformed answer, or no Gemini model offered) keeps the offers and the tier in hand and logs once until its reason changes.
 The check never runs `agy acp --login`, `agy -p /usage` or `agy models`, opens no browser, reads no saved sign-in and records no cut-off: sessions and the person's press stay the only judges of the sign-in.
 It leaves a paused account and one with a `signed_out` cut-off alone, does nothing on a computer without the program or while the program's own sign-in runs, and checks one account at a time; a trigger while a pass runs joins that pass.
+The row's Check for new models (`AntigravityHome.checkAccount`, `docs/model-lists.md`, "Checking one account now") runs the same check for that one account now, whatever its age, after any pass already running, and answers how it ended for the row: checked, signed out (the protocol's sign-in error, or a `signed_out` cut-off), too slow, the program missing, busy while the sign-in runs, or failed.
 
 The program asks Google which models a sign-in may use, so the offer changes on Google's side whatever the program's version.
 The shipped list names the model choice of the program's recorded `session/new` answer, `tests/fixtures/antigravity/session-new.json`, and `antigravityHome.integration.test.ts` holds the list to that answer and runs a new account's first turn on it.

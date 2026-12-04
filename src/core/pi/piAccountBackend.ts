@@ -453,14 +453,24 @@ export class PiAccountBackend implements AccountBackend {
    * OpenRouter's own model list again. A runtime still being created is
    * skipped: creating it runs this refresh. Bedrock and custom connections
    * take no pi.dev catalog.
+   *
+   * `force` is a person's own press (Check for new models): it asks pi.dev
+   * inside Pi's window too, waits for a runtime still being created rather
+   * than skip it, and answers whether the refresh landed, so a press never
+   * says checked for a catalog nobody asked for.
    */
-  refreshCatalog(account: Pick<AccountRef, "accountId" | "providerId">): Promise<void> {
+  async refreshCatalog(
+    account: Pick<AccountRef, "accountId" | "providerId">,
+    options: { force?: boolean } = {},
+  ): Promise<boolean> {
     if (account.providerId === BEDROCK_PROVIDER_ID || isCustomApiProvider(account.providerId))
-      return Promise.resolve();
-    const runtime = this.ready.get(account.accountId);
-    return runtime
-      ? refreshCatalogInBackground(runtime, this.onCatalogRefreshed)
-      : Promise.resolve();
+      return false;
+    const runtime =
+      this.ready.get(account.accountId) ??
+      (options.force
+        ? await this.runtimes.get(account.accountId)?.catch(() => undefined)
+        : undefined);
+    return runtime ? refreshCatalogInBackground(runtime, this.onCatalogRefreshed, options) : false;
   }
 
   /**

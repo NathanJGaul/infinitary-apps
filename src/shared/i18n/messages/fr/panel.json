@@ -40,6 +40,7 @@
   "panelChangeKeptJobCheck": "Vérifier une tâche conservée",
   "panelChangeLanguage": "Langue",
   "panelChangeModelPins": "Le modèle de chaque type de tâche",
+  "panelChangeModelsCheck": "Rechercher de nouveaux modèles",
   "panelChangeNoDelete": "Un panneau ne supprime jamais rien qui vous appartient. Rien n’a été modifié.",
   "panelChangeNotAsked": "Seul votre propre clic ou appui sur une touche dans ce panneau modifie un réglage. Rien n’a été modifié.",
   "panelChangeNotGranted": "Ce panneau ne peut pas modifier {setting}. Rien n’a été modifié.",

@@ -8,6 +8,7 @@ import {
   modelGoneLead,
   modelGoneNote,
 } from "../../src/core/routing/modelNews";
+import * as m from "../../src/shared/i18n/messages.generated";
 import { levelList } from "../../src/shared/levelWords";
 import { CLAUDE_PROVIDER_ID, catalogEntry } from "../../src/shared/providers";
 import { scratchDir } from "../helpers/scratchDirs";
@@ -23,6 +24,7 @@ import { modelsSection } from "./modelsBoard";
 import { regionShot } from "./pictures";
 import { feedLine } from "./rails";
 import { claudeStarter } from "./starters";
+import { focusOn, pressKey, runFromSearch } from "./windowKeys";
 
 /**
  * Lean model lists (captain, 2026-09-23; docs/model-lists.md), end to end
@@ -360,6 +362,70 @@ test("opening Settings reads a list again: a model the account gained since show
     await regionShot(low, test.info().outputPath("evidence", "settings-open-gained-model.png"));
 
     // Every read was a model-list read: no catalog session sent a turn.
+    expect(answered().filter((line) => line === "message user")).toEqual([]);
+  } finally {
+    await app.close();
+  }
+});
+
+// INF-8664's approved plan, part 3: "Check for new models" in an account
+// row's menu, with the line "Uses no allowance", reads that account's list
+// now and says "Checked just now"; it is reached by keys and from command
+// search, and no read runs a turn.
+test("Check for new models reads an account's list now, from its row's menu or command search", async () => {
+  test.setTimeout(2 * 60_000);
+  const userDataDir = scratchDir("infinitary-e2e-");
+  seedClaudeAccount(userDataDir);
+  const listing = join(userDataDir, "claude-listing.json");
+  const reads = join(userDataDir, "claude-list-reads.log");
+  const answered = () =>
+    existsSync(reads) ? readFileSync(reads, "utf8").split("\n").filter(Boolean) : [];
+  const readCount = () => answered().filter((line) => line === "initialize").length;
+  writeClaudeModelListing(listing, CLAUDE_CURRENT);
+  const app = await claudeLaunch(userDataDir, { listModelsFile: listing, listModelsLog: reads });
+  try {
+    await expectClaudeConnected(app.page, CLAUDE_ACCOUNT);
+    await openModels(app.page);
+    await expect.poll(readCount, { timeout: 25_000 }).toBeGreaterThanOrEqual(1);
+    // The account gains a model just after Settings opened, inside the ten
+    // minutes that keep Settings from reading it again.
+    writeClaudeModelListing(listing, WITH_SONNET_5_6);
+    const before = readCount();
+
+    const row = app.page.locator(`[data-account-row="${CLAUDE_ACCOUNT}"]`);
+    const kebab = row.getByRole("button", {
+      name: m.settingsSubscriptionsRowActions({ account: "Personal Max" }),
+    });
+    await focusOn(kebab);
+    await pressKey(kebab, "Enter");
+    const item = app.page.getByRole("menuitem", {
+      name: new RegExp(m.settingsSubscriptionsMenuCheckModels()),
+    });
+    await expect(item).toContainText(m.settingsSubscriptionsMenuCheckModelsDetail());
+    await focusOn(item);
+    await pressKey(item, "Enter");
+    const line = app.page.locator(`[data-model-check="${CLAUDE_ACCOUNT}"]`);
+    await expect(line).toHaveText(m.settingsSubscriptionsModelCheckDone(), { timeout: 25_000 });
+    expect(readCount()).toBe(before + 1);
+
+    const models = await openModels(app.page);
+    const low = models.locator('[data-slot-group="low"]');
+    await low.getByRole("button", { name: "Add model" }).click();
+    const picker = low.getByRole("group", { name: `Add a model to ${levelList(["low"])}` });
+    await picker
+      .getByRole("textbox", { name: `Find a model to add to ${levelList(["low"])}` })
+      .fill("sonnet 5.6");
+    await expect(
+      picker.getByRole("button", { name: `Add Claude Sonnet 5.6 to ${levelList(["low"])}` }),
+    ).toBeVisible({ timeout: 25_000 });
+
+    // From command search, wherever the person is: every such row checks.
+    await app.page.getByRole("tab", { name: "General", exact: true }).click();
+    // The menu press's line still shows for its minute, so only the read
+    // count tells that the command ran.
+    await runFromSearch(app.app, app.page, "models.check");
+    await expect.poll(readCount, { timeout: 25_000 }).toBeGreaterThanOrEqual(before + 2);
+
     expect(answered().filter((line) => line === "message user")).toEqual([]);
   } finally {
     await app.close();

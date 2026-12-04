@@ -105,6 +105,8 @@
   "commandMessageScrollCardUpWords": "retroceso de página, pantalla anterior",
   "commandMessageTakeBack": "Revertir tu último mensaje",
   "commandMessageTakeBackWords": "revertir, deshacer, retirar, mensaje",
+  "commandModelsCheck": "Buscar modelos nuevos",
+  "commandModelsCheckWords": "modelos, actualizar, nuevo, lista, suscripción, cuenta",
   "commandMoveDown": "Mover hacia abajo",
   "commandMoveDownWords": "flecha, abajo, siguiente",
   "commandMoveFirst": "Ir al principio",

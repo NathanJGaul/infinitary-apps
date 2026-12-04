@@ -643,6 +643,8 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
     models: {
       onChanged: (listener) => subscribe("inf:models:changed", listener),
       available: () => invoke("inf:models:available"),
+      check: (accountId) =>
+        readableRequest("inf:models:check", () => invoke("inf:models:check", accountId)),
       slots: () => readableRequest("inf:models:slots", () => invoke("inf:models:slots")),
       setSlotMembership: (key, slot, on) =>
         readableRequest("inf:models:slots:set", () =>

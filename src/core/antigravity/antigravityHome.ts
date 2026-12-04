@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { CutOff } from "@shared/authFailure";
+import type { ModelCheckOutcome } from "@shared/modelCheck";
 import type { QuotaSnapshotView } from "@shared/quota";
 import type { IntegrationsService } from "../integrations/service";
 import type { ServedModels } from "../models/servedModels";
@@ -176,36 +177,82 @@ export class AntigravityHome {
     return pass;
   }
 
+  /**
+   * The person's Check for new models on one Antigravity account's row
+   * (docs/antigravity-client.md, "The model list"): the background check,
+   * run now for that account alone, answering how it ended. It waits for a
+   * pass already running, so one account is still checked at a time. A
+   * paused account, one that is gone and one a session found signed out
+   * are left alone, as a pass leaves them. Never rejects.
+   */
+  async checkAccount(accountId: string): Promise<ModelCheckOutcome> {
+    while (this.checks) await this.checks;
+    let outcome: ModelCheckOutcome = "none";
+    const pass = this.checkOne(accountId)
+      .then((checked) => {
+        outcome = checkOutcome(checked);
+      })
+      .finally(() => {
+        this.checks = undefined;
+      });
+    this.checks = pass;
+    await pass;
+    return outcome;
+  }
+
+  /**
+   * Check for new models on any account's row: an Antigravity account's list
+   * is what its program offers, so its check is the offer check above; every
+   * other account goes to `otherwise`, the account store's model-list read.
+   */
+  checkModels(
+    accountId: string,
+    otherwise: (accountId: string) => Promise<ModelCheckOutcome>,
+  ): Promise<ModelCheckOutcome> {
+    return this.vault?.get(accountId)?.providerId === ANTIGRAVITY_PROVIDER_ID
+      ? this.checkAccount(accountId)
+      : otherwise(accountId);
+  }
+
   private async runChecks(staleOnly: boolean): Promise<void> {
+    for (const { id } of this.vault?.list(ANTIGRAVITY_PROVIDER_ID) ?? []) {
+      if (staleOnly && this.fresh(id)) continue;
+      const checked = await this.checkOne(id);
+      if (checked !== "left" && checked.outcome === "skipped") return;
+    }
+  }
+
+  /** One account's check, or `left` when the account is not one to check now. */
+  private async checkOne(id: string): Promise<OfferCheck | "left"> {
     const vault = this.vault;
     const accountsDir = this.accountsDir;
-    if (!vault || !accountsDir) return;
-    for (const { id } of vault.list(ANTIGRAVITY_PROVIDER_ID)) {
-      // Read again before each check: an earlier one may have taken seconds.
-      if (!vault.get(id)?.enabled || vault.cutOff(id)?.class === "signed_out") continue;
-      if (staleOnly && this.fresh(id)) continue;
-      const ref = {
-        providerId: ANTIGRAVITY_PROVIDER_ID,
-        accountId: id,
-        dir: join(accountsDir, ANTIGRAVITY_PROVIDER_ID, id),
-      };
-      this.checkedAt.set(id, this.now());
-      let checked: OfferCheck;
-      try {
-        checked = await this.backend.checkOffers(ref);
-      } catch (caught) {
-        this.logFailure(id, `other: ${caught instanceof Error ? caught.message : String(caught)}`);
-        continue;
-      }
-      if (checked.outcome === "skipped") return;
-      if (checked.outcome === "failed") {
-        this.logFailure(id, checked.why);
-        continue;
-      }
-      this.loggedFailure.delete(id);
-      if (this.offers.note(id, checked.offered)) await this.served?.refresh(id).catch(() => {});
-      if (checked.tierChanged) await vault.health(id, { refresh: true }).catch(() => {});
+    if (!vault || !accountsDir) return "left";
+    // Read again before each check: an earlier one may have taken seconds.
+    const account = vault.get(id);
+    if (account?.providerId !== ANTIGRAVITY_PROVIDER_ID || !account.enabled) return "left";
+    if (vault.cutOff(id)?.class === "signed_out") return { outcome: "failed", why: "signed-out" };
+    const ref = {
+      providerId: ANTIGRAVITY_PROVIDER_ID,
+      accountId: id,
+      dir: join(accountsDir, ANTIGRAVITY_PROVIDER_ID, id),
+    };
+    this.checkedAt.set(id, this.now());
+    let checked: OfferCheck;
+    try {
+      checked = await this.backend.checkOffers(ref);
+    } catch (caught) {
+      this.logFailure(id, `other: ${caught instanceof Error ? caught.message : String(caught)}`);
+      return { outcome: "failed", why: "other" };
     }
+    if (checked.outcome === "skipped") return checked;
+    if (checked.outcome === "failed") {
+      this.logFailure(id, checked.why);
+      return checked;
+    }
+    this.loggedFailure.delete(id);
+    if (this.offers.note(id, checked.offered)) await this.served?.refresh(id).catch(() => {});
+    if (checked.tierChanged) await vault.health(id, { refresh: true }).catch(() => {});
+    return checked;
   }
 
   /** Whether an account's offers, or its last check, are too recent to check again on opening. */
@@ -220,4 +267,16 @@ export class AntigravityHome {
     // i18n-exempt: a log line for developers
     this.log(`${accountId}: the offer check kept the offers in hand (${why})`);
   }
+}
+
+/** How an offer check reads on the row that asked for it. */
+function checkOutcome(checked: OfferCheck | "left"): ModelCheckOutcome {
+  if (checked === "left") return "none";
+  if (checked.outcome === "opened") return "checked";
+  if (checked.outcome === "skipped") return checked.why === "missing" ? "missing" : "busy";
+  return checked.why === "signed-out"
+    ? "signed-out"
+    : checked.why === "timed-out"
+      ? "timed-out"
+      : "failed";
 }

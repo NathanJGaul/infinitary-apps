@@ -958,6 +958,8 @@
 "commandMessageScrollCardUpWords" = "Bild auf, vorherige Seite";
 "commandMessageTakeBack" = "Deine letzte Nachricht zurücknehmen";
 "commandMessageTakeBackWords" = "zurücknehmen, rückgängig, widerrufen, Nachricht";
+"commandModelsCheck" = "Nach neuen Modellen suchen";
+"commandModelsCheckWords" = "Modelle, aktualisieren, neu, Liste, Abo, Konto";
 "commandMoveDown" = "Nach unten";
 "commandMoveDownWords" = "Pfeil, unten, runter, nächste";
 "commandMoveFirst" = "Zum Anfang";
@@ -2227,6 +2229,7 @@
 "panelChangeKeptJobCheck" = "Behaltenen Auftrag prüfen";
 "panelChangeLanguage" = "Sprache";
 "panelChangeModelPins" = "Welches Modell jede Art von Aufgabe nutzt";
+"panelChangeModelsCheck" = "Nach neuen Modellen suchen";
 "panelChangeNoDelete" = "Ein Panel löscht nie etwas von dir. Nichts wurde geändert.";
 "panelChangeNotAsked" = "Nur dein eigener Klick oder Tastendruck in diesem Panel ändert eine Einstellung. Nichts wurde geändert.";
 "panelChangeNotGranted" = "Dieses Panel darf %1$@ nicht ändern. Nichts wurde geändert.";
@@ -4883,6 +4886,8 @@
 "settingsSubscriptionsFirstmateAccountTagTitle" = "Dein erster Offizier läuft mit diesem Konto";
 "settingsSubscriptionsHeading" = "KI-Abos";
 "settingsSubscriptionsKindSubscription" = "Abo";
+"settingsSubscriptionsMenuCheckModels" = "Nach neuen Modellen suchen";
+"settingsSubscriptionsMenuCheckModelsDetail" = "Verbraucht kein Kontingent";
 "settingsSubscriptionsMenuDisconnect" = "Trennen";
 "settingsSubscriptionsMenuKeepGoing" = "Mit Guthaben weitermachen";
 "settingsSubscriptionsMenuKeepGoingDetail" = "Erst nach jedem enthaltenen Kontingent";
@@ -4899,6 +4904,14 @@
 "settingsSubscriptionsMenuUseResetDetail" = "Codex meldet sich an und löst den ein, der zuerst abläuft";
 "settingsSubscriptionsMenuUseResets" = "Gespeicherte Resets selbst einlösen";
 "settingsSubscriptionsMenuUseResetsDetail" = "Nur wenn Arbeit wartet und kein Konto Kontingent hat";
+"settingsSubscriptionsModelCheckBusy" = "Nicht geprüft: Dieses Konto ist gerade beschäftigt. Die Prüfung wird später automatisch wiederholt.";
+"settingsSubscriptionsModelCheckDone" = "Gerade geprüft";
+"settingsSubscriptionsModelCheckFailed" = "Die Prüfung ist fehlgeschlagen. Sie wird später automatisch wiederholt.";
+"settingsSubscriptionsModelCheckMissing" = "Nicht geprüft: %1$@ ist auf diesem Computer nicht installiert.";
+"settingsSubscriptionsModelCheckNone" = "Für dieses Konto gibt es nichts zu prüfen.";
+"settingsSubscriptionsModelCheckRunning" = "Suche nach neuen Modellen…";
+"settingsSubscriptionsModelCheckSignedOut" = "Nicht geprüft: Melde dich zuerst erneut an.";
+"settingsSubscriptionsModelCheckTimedOut" = "Die Prüfung hat zu lange gedauert. Sie wird später automatisch wiederholt.";
 "settingsSubscriptionsNoReader" = "Infinitary liest das Kontingent dieses Anbieters nicht.";
 "settingsSubscriptionsNoReaderKey" = "%1$@ gesetzt · Infinitary liest das Kontingent dieses Anbieters nicht.";
 "settingsSubscriptionsNotChosenYet" = "Noch nicht gewählt";
@@ -5607,6 +5620,7 @@
 "viewHomeUpdateStarting" = "Das Update auf %1$@ wird gestartet.";
 "viewHomeUpdateTryAgain" = "Erneut versuchen";
 "viewHomeUpdateWaitingFor" = "Warte darauf, dass %1$@ beendet, was gerade läuft.";
+"viewModelCheckUpdateThere" = "Aktualisiere Infinitary auf %1$@, bevor du hier nach neuen Modellen suchst.";
 "viewPillNewer" = "Auf %1$@ läuft eine neuere Version von Infinitary. Aktualisiere Infinitary auf diesem Computer, um Änderungen vorzunehmen.";
 "viewPillNewerHears" = "%1$@ hat ein neueres Infinitary. Dein erster Offizier hört deine Nachrichten weiterhin, und die Schaltflächen kommen zurück, sobald Infinitary auf diesem Computer aktualisiert ist.";
 "viewPillOlderHears" = "%1$@ hat ein älteres Infinitary. Dein erster Offizier hört deine Nachrichten weiterhin, und die Schaltflächen kommen zurück, sobald Infinitary dort aktualisiert ist.";

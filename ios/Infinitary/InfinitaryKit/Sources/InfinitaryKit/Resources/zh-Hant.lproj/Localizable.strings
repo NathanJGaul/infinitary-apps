@@ -958,6 +958,8 @@
 "commandMessageScrollCardUpWords" = "向上翻頁，上一頁";
 "commandMessageTakeBack" = "撤回你的上一則訊息";
 "commandMessageTakeBackWords" = "撤回, 復原, 取消傳送, 訊息";
+"commandModelsCheck" = "檢查新模型";
+"commandModelsCheckWords" = "模型, 重新整理, 新, 列表, 訂閱, 帳號";
 "commandMoveDown" = "向下移動";
 "commandMoveDownWords" = "方向鍵, 下, 下一個";
 "commandMoveFirst" = "移到開頭";
@@ -2227,6 +2229,7 @@
 "panelChangeKeptJobCheck" = "檢查保留的作業";
 "panelChangeLanguage" = "語言";
 "panelChangeModelPins" = "每類任務使用的模型";
+"panelChangeModelsCheck" = "檢查新模型";
 "panelChangeNoDelete" = "面板從不刪除你的任何內容。沒有任何更改。";
 "panelChangeNotAsked" = "只有你在此面板中親自點按或按鍵才會變更設定。沒有任何變更。";
 "panelChangeNotGranted" = "此面板不能變更 %1$@。沒有任何變更。";
@@ -4883,6 +4886,8 @@
 "settingsSubscriptionsFirstmateAccountTagTitle" = "你的大副在這個帳號上運作";
 "settingsSubscriptionsHeading" = "AI 訂閱方案";
 "settingsSubscriptionsKindSubscription" = "訂閱方案";
+"settingsSubscriptionsMenuCheckModels" = "檢查新模型";
+"settingsSubscriptionsMenuCheckModelsDetail" = "不佔用額度";
 "settingsSubscriptionsMenuDisconnect" = "中斷連結";
 "settingsSubscriptionsMenuKeepGoing" = "用點數繼續";
 "settingsSubscriptionsMenuKeepGoingDetail" = "僅在所有包含的額度用完之後";
@@ -4899,6 +4904,14 @@
 "settingsSubscriptionsMenuUseResetDetail" = "Codex 登入後使用最先到期的那一次";
 "settingsSubscriptionsMenuUseResets" = "自動使用已儲存的重設";
 "settingsSubscriptionsMenuUseResetsDetail" = "僅在有工作等待且沒有帳號還有額度時";
+"settingsSubscriptionsModelCheckBusy" = "未檢查：此帳號正忙。稍後會自動重新檢查。";
+"settingsSubscriptionsModelCheckDone" = "剛剛已檢查";
+"settingsSubscriptionsModelCheckFailed" = "檢查失敗。稍後會自動重試。";
+"settingsSubscriptionsModelCheckMissing" = "未檢查：這台電腦上未安裝 %1$@。";
+"settingsSubscriptionsModelCheckNone" = "此帳號沒有可檢查的內容。";
+"settingsSubscriptionsModelCheckRunning" = "正在檢查新模型…";
+"settingsSubscriptionsModelCheckSignedOut" = "未檢查：請先重新登入。";
+"settingsSubscriptionsModelCheckTimedOut" = "檢查耗時過長。稍後會自動重試。";
 "settingsSubscriptionsNoReader" = "Infinitary 不會讀取這個供應商的方案額度。";
 "settingsSubscriptionsNoReaderKey" = "已設定 %1$@ · Infinitary 不會讀取這個供應商的方案額度。";
 "settingsSubscriptionsNotChosenYet" = "尚未選擇";
@@ -5607,6 +5620,7 @@
 "viewHomeUpdateStarting" = "正在 %1$@ 上開始更新。";
 "viewHomeUpdateTryAgain" = "再試一次";
 "viewHomeUpdateWaitingFor" = "正在等待 %1$@ 完成正在執行的內容。";
+"viewModelCheckUpdateThere" = "請先更新 %1$@ 上的 Infinitary，再在這裡檢查新模型。";
 "viewPillNewer" = "%1$@ 上的 Infinitary 版本較新。請更新這部電腦上的 Infinitary 後再進行變更。";
 "viewPillNewerHears" = "%1$@ 上的 Infinitary 較新。你的大副仍能收到你的訊息，在這台電腦上更新 Infinitary 後按鈕就會回來。";
 "viewPillOlderHears" = "%1$@ 上的 Infinitary 較舊。你的大副仍能收到你的訊息，在那裡更新 Infinitary 後按鈕就會回來。";

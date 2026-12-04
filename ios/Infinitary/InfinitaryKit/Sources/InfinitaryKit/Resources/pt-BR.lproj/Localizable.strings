@@ -958,6 +958,8 @@
 "commandMessageScrollCardUpWords" = "página acima, tela anterior";
 "commandMessageTakeBack" = "Reverter sua última mensagem";
 "commandMessageTakeBackWords" = "reverter, desfazer, retirar, mensagem";
+"commandModelsCheck" = "Verificar novos modelos";
+"commandModelsCheckWords" = "modelos, atualizar, novo, lista, assinatura, conta";
 "commandMoveDown" = "Mover para baixo";
 "commandMoveDownWords" = "seta, baixo, próximo";
 "commandMoveFirst" = "Mover para o início";
@@ -2227,6 +2229,7 @@
 "panelChangeKeptJobCheck" = "Verificar um trabalho mantido";
 "panelChangeLanguage" = "Idioma";
 "panelChangeModelPins" = "Qual modelo cada tipo de tarefa usa";
+"panelChangeModelsCheck" = "Verificar novos modelos";
 "panelChangeNoDelete" = "Um painel nunca apaga nada seu. Nada foi alterado.";
 "panelChangeNotAsked" = "Só o seu próprio clique ou tecla neste painel altera uma configuração. Nada foi alterado.";
 "panelChangeNotGranted" = "Este painel não pode alterar %1$@. Nada foi alterado.";
@@ -4883,6 +4886,8 @@
 "settingsSubscriptionsFirstmateAccountTagTitle" = "Seu imediato roda nesta conta";
 "settingsSubscriptionsHeading" = "Assinaturas de IA";
 "settingsSubscriptionsKindSubscription" = "assinatura";
+"settingsSubscriptionsMenuCheckModels" = "Verificar novos modelos";
+"settingsSubscriptionsMenuCheckModelsDetail" = "Não usa a franquia";
 "settingsSubscriptionsMenuDisconnect" = "Desconectar";
 "settingsSubscriptionsMenuKeepGoing" = "Continuar com créditos";
 "settingsSubscriptionsMenuKeepGoingDetail" = "Só depois de toda a franquia incluída";
@@ -4899,6 +4904,14 @@
 "settingsSubscriptionsMenuUseResetDetail" = "O Codex faz login e usa a que vence primeiro";
 "settingsSubscriptionsMenuUseResets" = "Usar redefinições salvas por conta própria";
 "settingsSubscriptionsMenuUseResetsDetail" = "Só quando há trabalho esperando e nenhuma conta tem franquia";
+"settingsSubscriptionsModelCheckBusy" = "Não verificado: esta conta está ocupada. A verificação será repetida sozinha mais tarde.";
+"settingsSubscriptionsModelCheckDone" = "Verificado agora mesmo";
+"settingsSubscriptionsModelCheckFailed" = "A verificação falhou. Ela será repetida sozinha mais tarde.";
+"settingsSubscriptionsModelCheckMissing" = "Não verificado: %1$@ não está instalado neste computador.";
+"settingsSubscriptionsModelCheckNone" = "Nada a verificar nesta conta.";
+"settingsSubscriptionsModelCheckRunning" = "Verificando novos modelos…";
+"settingsSubscriptionsModelCheckSignedOut" = "Não verificado: entre novamente primeiro.";
+"settingsSubscriptionsModelCheckTimedOut" = "A verificação demorou demais. Ela será repetida sozinha mais tarde.";
 "settingsSubscriptionsNoReader" = "O Infinitary não lê a franquia deste provedor.";
 "settingsSubscriptionsNoReaderKey" = "%1$@ definida · O Infinitary não lê a franquia deste provedor.";
 "settingsSubscriptionsNotChosenYet" = "Ainda não escolhida";
@@ -5607,6 +5620,7 @@
 "viewHomeUpdateStarting" = "Iniciando a atualização em %1$@.";
 "viewHomeUpdateTryAgain" = "Tentar de novo";
 "viewHomeUpdateWaitingFor" = "Esperando %1$@ terminar o que está rodando.";
+"viewModelCheckUpdateThere" = "Atualize o Infinitary em %1$@ antes de verificar novos modelos aqui.";
 "viewPillNewer" = "%1$@ tem uma versão mais recente do Infinitary. Atualize o Infinitary neste computador para fazer alterações.";
 "viewPillNewerHears" = "%1$@ tem um Infinitary mais novo. Seu imediato continua ouvindo suas mensagens, e os botões voltam quando o Infinitary deste computador for atualizado.";
 "viewPillOlderHears" = "%1$@ tem um Infinitary mais antigo. Seu imediato continua ouvindo suas mensagens, e os botões voltam quando o Infinitary de lá for atualizado.";
