@@ -31,6 +31,7 @@ import {
   SPAWN_PROMPT_MARKER,
   TALL_ANSWER_PROMPT_MARKER,
 } from "./mockProvider";
+import { pausePageClock } from "./pageClock";
 import { heroShot, regionShot } from "./pictures";
 import { promptInput } from "./prompt";
 import {
@@ -653,8 +654,7 @@ test("once the older round has dissolved, the whole newest row lights and a pres
   await expect(promptInput(page)).toBeEnabled({ timeout: 30_000 });
   await askFirstmate(page, BACKLOG_ASK);
   await expect(shownCard(page, BACKLOG_CARD_TITLE)).toBeVisible({ timeout: 30_000 });
-  await page.clock.install();
-  await page.clock.pauseAt(new Date(Date.now() + 100));
+  await pausePageClock(page);
   await noteDone(page).click();
   await expect(shownCard(page, BACKLOG_CARD_TITLE)).toHaveCount(0);
   const row = cardRound(page);

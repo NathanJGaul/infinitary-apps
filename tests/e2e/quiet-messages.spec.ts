@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { READING_MS } from "../../src/renderer/src/app/lastTurnFade";
 import { askFirstmate, mateBubble, olderRound } from "./lastTurn";
 import { launchApp } from "./launch";
+import { pausePageClock } from "./pageClock";
 import { promptInput } from "./prompt";
 import { lastTurnWords, SALUTE_PROMPT_MARKER } from "./scenarios/lastTurnWords";
 import { QUIET_WORK_MARKER, quietMessages } from "./scenarios/quietMessages";
@@ -22,8 +23,7 @@ test("the second-to-last round fades during newer work, but not while its reply 
   const { page } = launched;
   try {
     await askFirstmate(page, `${SALUTE_PROMPT_MARKER}, keep my earlier clue visible`);
-    await page.clock.install();
-    await page.clock.pauseAt(new Date(Date.now() + 100));
+    await pausePageClock(page);
     const input = promptInput(page);
     await input.fill(QUIET_WORK_MARKER);
     await input.press("Enter");

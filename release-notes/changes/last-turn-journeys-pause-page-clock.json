@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "last-turn-journeys-pause-page-clock",
+      "reason": "Two end-to-end tests of the last turn's reading fade now stop the page's virtual clock at a moment it cannot have passed, so a slow command on a busy computer no longer fails them; nothing a person sees changes."
+    }
+  ]
+}
