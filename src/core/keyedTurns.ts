@@ -2,8 +2,8 @@
  * One operation per key at a time, in the order asked: each runs after
  * everything queued under its key settles, whether that settled or failed,
  * so one failure never holds the key's later work. The home and a computer
- * that runs work keep their working-copy steps with it (docs/helper.md,
- * "A new feature").
+ * that runs work keep their working-copy steps and a task's files sent in
+ * pieces with it (docs/helper.md, "A new feature").
  */
 export class KeyedTurns {
   private readonly chains = new Map<string, Promise<unknown>>();
