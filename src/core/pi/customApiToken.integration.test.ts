@@ -188,7 +188,7 @@ describe("Settings-approved token commands (accepted enterprise access plan)", (
     abort.abort();
     await expect(result).rejects.toMatchObject({ category: "cancelled" });
     transport.close();
-    // Waiting for the shared renewal's rejection also observes child close, not just kill dispatch.
+    // The renewal settles when the kill is sent; the wait below observes the helper's exit.
     await expect(list(transport)).rejects.toMatchObject({ category: "closed" });
     await vi.waitFor(() => expect(() => process.kill(-pid, 0)).toThrow());
     expect(requests).toBe(0);

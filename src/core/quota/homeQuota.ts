@@ -340,8 +340,9 @@ export function startHomeQuota(options: {
     setAllowanceReader: async (accountId, command) => {
       vault.setAllowanceReader(accountId, command ?? undefined);
       allowance.forget(accountId);
-      // Forced but asking nothing: only this account's reader, whose last
-      // reading was just forgotten, runs; Claude's usage service is not re-asked.
+      // Forced but prompting nothing: this account's reader, whose last
+      // reading was just forgotten, runs at once; every other reading is
+      // taken as on an ordinary tick.
       await quota.refresh("account-changed");
     },
     checkReader: (command) => allowance.checkReader(command),

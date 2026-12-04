@@ -248,7 +248,8 @@ export async function startComputerAccounts(
     setAllowanceReader: (accountId, command) => {
       vault.setAllowanceReader(accountId, command);
       sensor.forget(accountId);
-      // As the home's: only this account's reader runs; nothing is asked for.
+      // As the home's: this account's reader runs at once and nothing
+      // prompts; every other reading is taken as on an ordinary tick.
       void readAllowance("account-changed");
     },
     ...servedLists(served),

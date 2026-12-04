@@ -161,7 +161,7 @@ An allowance reader is a command the person gives the account that asks their hu
   One run at a time per account: a read while one runs waits for it.
 - **When.**
   Each allowance tick asks the reader once the last reading is five minutes old (`CLAUDE_ASK_INTERVAL_MS`, less the timer slack `ASK_SLACK_MS`, so a tick landing a little early still runs it), and Recheck allowance (`demand`) asks it at once.
-  Saving or removing it reads the allowance at once with `account-changed`: that account's reader runs, and nothing else is asked again or prompts.
+  Saving or removing it reads the allowance at once with `account-changed`: that account's reader runs at once and nothing prompts, while every other reading is taken as on an ordinary tick.
   The home runs its own accounts' readers; a computer that runs work runs its own accounts' readers on its own ticks and tells the home the rows, and the home sends it a reader only when it lists the `allowance-reader` contract change (`docs/helper.md`, "Its own sign-ins").
 - **Outcomes** (`readerOutcome` in `src/core/accounts/ownAccounts.ts`):
   - a reading with windows is an `ok` row with those windows and `measuredAt`, the time the run started, which the row shows as its age and routing ranks as any measured reading;
