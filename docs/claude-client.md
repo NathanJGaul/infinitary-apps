@@ -85,13 +85,13 @@ The Terminal's login stays as it is; access set up for Claude Code has no sign-i
 ### On a computer that runs work
 
 A computer that runs work keeps its Claude accounts the same way, each in a folder of its own in that macOS user's home folder, signed in from a code pasted back at the home and signed out on Disconnect (`docs/helper.md`, "Its own sign-ins").
-A task placed there is ranked among that computer's own accounts alone: the pin, then the allowance band and spend priority of that computer's own reading (`docs/helper.md`, "Claude work, ranked within this computer's own accounts").
-Each account's row there names its plan side when the home lists `claude-plan-side-on-rows` (`rowsForHome`), and a task starting there keeps to its project's side: an account whose row names the other side is left out, with what it serves (`keptToSide`), and the side is read from the project's most recent other task, on this Mac or a computer that runs work (`projectSideAnywhere`).
+A task placed there takes an account among that computer's own alone, by the same rule this Mac's accounts are chosen by, read from that computer's own reading (`docs/quota.md`, "Which account serves"; `docs/helper.md`, "Claude work, chosen within this computer's own accounts").
+Each account's row there names its plan side when the home lists `claude-plan-side-on-rows` (`rowsForHome`), and a task starting there keeps to its project's side as on this Mac: an account whose row names the other side is left out, with what it serves, and the side is read from the project's most recent other task, on this Mac or a computer that runs work (`projectSides`).
 When only the other side's accounts are signed in there, no Claude model is offered there; a row that names no side, as an older computer's, stays.
 A reopened task keeps the account it ran on there.
 An account there that still uses that computer's Terminal login is asked about once on its own card (`ClaudeAccountCardsThere`, "Sign in to … on … once more"), whose Sign in starts that account's sign-in there, as its row's Sign in does; the card goes once the row reads its own folder.
-When a spent allowance cuts an account there off (`no_headroom`), each started task there still bound to it moves by itself between turns, with its conversation, to the same-side account of that computer's own with the most room that serves its model, ranked by room alone as on this Mac (`compareRunOutRoom`), never to this Mac's or another computer's (`claudeRunOutTargetThere`, `runOutThere`, `TaskMoves.switchAccount`), and its timeline and the feed say so.
-When only the other side has room there (`roomThere`), a switch card names the computer, lists the tasks waiting on it there, says the move crosses sides and moves them to that account there on the captain's click.
+When a spent allowance cuts an account there off (`no_headroom`), each started task there still bound to it moves by itself between turns, with its conversation, to the same-side account of that computer's own with the most room that serves its model, ranked by room alone as on this Mac (`compareRunOutRoom`), never to this Mac's or another computer's (`claudeRunOutTargetThere`, `AccountSelector.runOutTarget`, `TaskMoves.switchAccount`), and its timeline and the feed say so.
+When only the other side has room there (`AccountSelector.roomElsewhere`), a switch card names the computer, lists the tasks waiting on it there, says the move crosses sides and moves them to that account there on the captain's click.
 
 ### Moving work between Claude accounts
 

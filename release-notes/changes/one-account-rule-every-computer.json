@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "one-account-rule-every-computer",
+      "kind": "fix",
+      "area": "devices",
+      "title": "Work on your other computers picks a Claude account the way this Mac does",
+      "body": "A task that runs on another computer now picks among that computer's own subscriptions by the same rule this Mac uses for its own: your preferred account while it has room, then the one with the most allowance left, taking turns among equal ones and skipping any that is used up. Before, a task there could be given an account whose allowance was already spent and fail to start even though another account there had room.",
+      "noPicture": "This changes which account a task on another computer uses, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

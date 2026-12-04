@@ -243,6 +243,22 @@ The fact lives on the account's registry row (`cutOff`, additive: a row an older
   `AccountVault.renew` answers `withheld` without asking the backend while a refusal stands; the health tick already skips a degraded account, and the sensor's 401 path reads `withheld` as `renewal_withheld` (not knowing), never a sign-out.
   A lost sign-in may still renew: only a 401 renews, and that is the path to proof.
 
+## Which account serves
+
+One rule chooses the account for a task on every computer: this Mac's own accounts and each computer that runs work's own are read by the same selector (`AccountSelector`, `selectAccount` in `src/core/routing/accountRouter.ts`), the home's over its vault and a computer's over what it last said of its sign-ins (`reportedAccountPool` in `src/core/computers/accountChoice.ts`; `AccountSelectors.at`, where null is this Mac).
+Only the home picks, on this Mac and for every computer, so a computer that runs work keeps nothing of the pick.
+
+- An account serves when it is on, signed in, needs no new sign-in and nothing withholds it: on a computer that runs work, a missing or outdated client its row names, or a standing refusal or lost sign-in, withholds it as the vault withholds its own.
+- The Prefer for crew work pin wins while it serves and its allowance is not spent.
+- Otherwise the allowance band, then spend priority, then headroom rank the rest, an account whose allowance is spent passed over; accounts whose allowance is unknown or tied take turns, the least recently picked first.
+  The home keeps when it last picked each account of a computer that runs work by its key (`SelectionMarks`, `<accountId>@<deviceId>`), in memory, so after a restart equal accounts there start again in the order that computer lists them.
+- A standing spent-allowance cut-off counts as no room, even while the account's reading still shows some (`AccountPool.heldSpent`).
+- Allowance is read through `effectiveFromProvider` against the home's clock, on every computer.
+- A task keeps to its project's plan side, read by one reader for every computer (`projectSides` in `src/core/routing/projectSide.ts`): the side of the account the project's most recent other task of the provider bound, on this Mac or a computer that runs work.
+  With no such task, the side is the pin's, else the first mate's account's on this Mac, else that of the account picked most recently.
+  Work waiting on its side's spent account waits there until the captain moves it across, and that move holds for the task on every computer (`docs/claude-client.md`, "Moving work between Claude accounts").
+- Each pick records every account it weighed, why each was passed over and why the winner won (`account-candidates`), with the computer named for a computer that runs work's pick and each account by its key there.
+
 ## Credits past the allowance
 
 INF-4104 piece 1.

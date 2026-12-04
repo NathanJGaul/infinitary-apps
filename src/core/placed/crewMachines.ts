@@ -470,7 +470,7 @@ export type CrewMachines = {
    * open is accepted on what it serves now, not a report a change outran,
    * and throws when it did not answer. `taskId` names a task starting
    * there, whose project keeps to one plan side: a Claude account there on
-   * the other side is left out (`keptToSide`).
+   * the other side is left out (`AccountSelector.offers`).
    */
   served(machine: string, fresh?: boolean, taskId?: string): Promise<ComputerPool>;
   /**
