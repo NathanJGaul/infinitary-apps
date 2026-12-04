@@ -395,6 +395,7 @@ export function CrewOrbit({
   const wrapRef = useRef<HTMLDivElement>(null);
   const cameraFrame = useRef<CameraFrame | null>(null);
   const camera = useRef<Camera | null>(null);
+  const cameraIntent = useRef<{ camera: Camera; room: CameraFrame["room"] } | null>(null);
   const paintedCenter = useRef<{ x: number; y: number } | null>(null);
   const applyCamera = useCallback((next: Camera | null) => {
     camera.current = next;
@@ -413,6 +414,13 @@ export function CrewOrbit({
         wrap.style.removeProperty(`--crew-camera-${suffix}`);
     }
   }, []);
+  const chooseCamera = useCallback(
+    (next: Camera | null, frame = cameraFrame.current) => {
+      cameraIntent.current = next && frame ? { camera: next, room: frame.room } : null;
+      applyCamera(next);
+    },
+    [applyCamera],
+  );
   const rootRef = useRef<HTMLDivElement>(null);
   const farRef = useRef<HTMLCanvasElement>(null);
   const nearRef = useRef<HTMLCanvasElement>(null);
@@ -799,7 +807,7 @@ export function CrewOrbit({
       frame: () => cameraFrame.current,
       current: (frame) => camera.current ?? frame.rest,
       change: (next) => {
-        applyCamera(next);
+        chooseCamera(next);
         invalidate();
         leave();
       },
@@ -824,7 +832,10 @@ export function CrewOrbit({
             : 0;
       if (dx || dy) {
         const current = camera.current ?? frame.rest;
-        applyCamera(boundCamera(frame, { ...current, x: current.x + dx, y: current.y + dy }));
+        chooseCamera(
+          boundCamera(frame, { ...current, x: current.x + dx, y: current.y + dy }),
+          frame,
+        );
         invalidate();
       }
     };
@@ -947,7 +958,7 @@ export function CrewOrbit({
       // Nobody is watching the pointer any more: the stage runs at full speed.
       stageClock.target = 1;
     };
-  }, [applyCamera, setHovered]);
+  }, [chooseCamera, setHovered]);
   useEffect(() => {
     if (interactive) return;
     delete document.documentElement.dataset.crewBrowsing;
@@ -1104,8 +1115,10 @@ export function CrewOrbit({
         const previous = cameraFrame.current;
         cameraFrame.current = next;
         const current = camera.current;
-        if (current && previous && !sameRoom(previous.room, next.room)) {
-          applyCamera(keepCameraPoint(next, current, previous.room));
+        const intent = cameraIntent.current;
+        // A temporary room bound, including a card's rail fold, must not replace the user's view.
+        if (intent && previous && !sameRoom(previous.room, next.room)) {
+          applyCamera(keepCameraPoint(next, intent.camera, intent.room));
         } else if (current) applyCamera(current);
         const root = document.documentElement;
         writeStyle(root, "--crew-outline-left", `${next.room.left}px`);
