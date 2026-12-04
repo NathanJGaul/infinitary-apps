@@ -25,9 +25,9 @@ import type { PersonalRemoval } from "./personalExtensions";
  */
 export type PanelRemovalDeps = {
   personal: () => PersonalSnapshot;
-  offPanels?: () => Promise<OffPanel[]>;
+  offPanel?: (id: string, source: RemovablePanelSource) => Promise<OffPanel | null>;
   removePersonal: (id: string) => Promise<PersonalRemoval>;
-  uninstallPlugin: (id: string) => Promise<{ removed: boolean }>;
+  uninstallPlugin: (id: string) => Promise<{ removed: boolean; keptSharedState?: boolean }>;
   clearPanel: (id: string) => void;
   broadcastEvent: (event: FmEvent) => void;
   /** A task's key and title, to name the one building a panel. */
@@ -42,14 +42,14 @@ export async function removePanel(
   // General names the source as well as the id: an own panel can shadow an
   // added panel without giving either row authority over the other's files.
   const panel = source
-    ? (await deps.offPanels?.())?.find((entry) => entry.id === id && entry.source === source)
+    ? await deps.offPanel?.(id, source)
     : deps.personal().extensions.find((entry) => entry.id === id);
   if (!panel) return { removed: false, why: "unknown" };
   if ("runbook" in panel && panel.runbook) return { removed: false, why: "runbook" };
   if (panel.source === "installed") {
     const taken = await deps.uninstallPlugin(id);
     if (!taken.removed) return { removed: false, why: "unknown" };
-    deps.clearPanel(id);
+    if (!taken.keptSharedState) deps.clearPanel(id);
     deps.broadcastEvent({ type: "personalized", text: panelRemovedLine(panel.title, panel.by) });
     return { removed: true, title: panel.title, committed: false };
   }
@@ -64,7 +64,7 @@ export async function removePanel(
     };
   }
   if (!result.removed) return { removed: false, why: "unknown" };
-  deps.clearPanel(id);
+  if (!result.keptSharedState) deps.clearPanel(id);
   deps.broadcastEvent({ type: "personalized", text: personalPanelRemovedLine(panel.title) });
   return { removed: true, title: panel.title, committed: result.committed };
 }
@@ -73,10 +73,12 @@ export async function removePanel(
 export type PanelRemovalParts = {
   personal: {
     snapshot: () => PersonalSnapshot;
-    offPanels: () => Promise<OffPanel[]>;
+    offPanel: (id: string, source: RemovablePanelSource) => Promise<OffPanel | null>;
     remove: (id: string) => Promise<PersonalRemoval>;
   };
-  pluginInstaller: { uninstallPanel: (id: string) => Promise<{ removed: boolean }> };
+  pluginInstaller: {
+    uninstallPanel: (id: string) => Promise<{ removed: boolean; keptSharedState?: boolean }>;
+  };
   preferences: { clearPanel: (id: string) => unknown };
   broadcastEvent: (event: FmEvent) => void;
   tasks: { get: (id: string) => { key: string; title: string } | undefined | null };
@@ -86,7 +88,7 @@ export function panelRemovalDeps(parts: PanelRemovalParts): PanelRemovalDeps {
   return {
     personal: () => parts.personal.snapshot(),
     removePersonal: (id) => parts.personal.remove(id),
-    offPanels: () => parts.personal.offPanels(),
+    offPanel: (id, source) => parts.personal.offPanel(id, source),
     uninstallPlugin: (id) => parts.pluginInstaller.uninstallPanel(id),
     clearPanel: (id) => {
       parts.preferences.clearPanel(id);

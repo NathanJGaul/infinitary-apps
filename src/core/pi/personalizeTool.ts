@@ -85,7 +85,7 @@ export type PersonalizeDelegate = {
   /** Takes a personal extension out of the workspace; `removed: false` when the id is not one. */
   removePersonal: (id: string) => Promise<PersonalRemoval>;
   /** Takes a panel the captain added away; `removed: false` when the id is not one. */
-  uninstallPlugin: (id: string) => Promise<{ removed: boolean }>;
+  uninstallPlugin: (id: string) => Promise<{ removed: boolean; keptSharedState?: boolean }>;
   /** `userData/fleet/personal`, the personal workspace. */
   personalWorkspaceDir: string;
   isCaptainTurn: () => boolean;

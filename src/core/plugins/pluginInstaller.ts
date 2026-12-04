@@ -103,6 +103,7 @@ export type PluginInstallerOptions = {
   refresh: () => Promise<void>;
   /** Ids an added plugin may not take: the app's own panels and the captain's own. */
   reservedIds: () => Promise<string[]>;
+  hasOwnPanel?: (id: string) => Promise<boolean>;
   /** Whether the one switch has the panels on (A3a); an add while off says so. */
   panelsOn: () => boolean;
   fetch?: PluginFetcher;
@@ -152,12 +153,14 @@ export class PluginInstaller {
   }
 
   /** Remove an installed item and its records, with the same queue as add. */
-  uninstall(id: string): Promise<{ removed: boolean; title?: string }> {
+  uninstall(id: string): Promise<{ removed: boolean; title?: string; keptSharedState?: boolean }> {
     return this.serial(() => this.runUninstall(id));
   }
 
   /** A panel row cannot remove a runbook that has since taken the same id. */
-  uninstallPanel(id: string): Promise<{ removed: boolean; title?: string }> {
+  uninstallPanel(
+    id: string,
+  ): Promise<{ removed: boolean; title?: string; keptSharedState?: boolean }> {
     return this.serial(() => this.runUninstall(id, "panel"));
   }
 
@@ -458,7 +461,7 @@ export class PluginInstaller {
   private async runUninstall(
     id: string,
     kind?: "panel",
-  ): Promise<{ removed: boolean; title?: string }> {
+  ): Promise<{ removed: boolean; title?: string; keptSharedState?: boolean }> {
     const record = this.options.records.get(id);
     if (!record?.installedAt || (kind && record.kind !== kind)) return { removed: false };
     const title = await readTitle(join(this.options.pluginsDir, id), id, record.kind);
@@ -473,10 +476,11 @@ export class PluginInstaller {
     await rm(join(this.options.stagingDir, id), { recursive: true, force: true });
     this.options.cards.withdraw(consentCardId(id), "removed");
     this.options.records.delete(id);
-    this.options.store.clearExtension(id);
+    const keptSharedState = record.kind === "panel" && (await this.options.hasOwnPanel?.(id));
+    if (!keptSharedState) this.options.store.clearExtension(id);
     for (const slice of slices) this.options.store.clearExtension(slice);
     await this.options.refresh();
-    return { removed: true, title };
+    return { removed: true, title, ...(keptSharedState ? { keptSharedState } : {}) };
   }
 }
 

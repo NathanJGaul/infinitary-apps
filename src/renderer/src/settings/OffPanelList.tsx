@@ -29,17 +29,25 @@ export function OffPanelList({ focusSwitch }: { focusSwitch: () => void }) {
   const question = useRemoveFlow(flow);
 
   useEffect(() => {
-    let live = true;
-    void window.infinitary.plugins.personal.offPanels().then(
-      (found) => {
-        if (live) setPanels(found);
-      },
-      () => {
-        if (live) setLoadFailed(true);
-      },
-    );
+    let revision = 0;
+    const refresh = () => {
+      const requested = ++revision;
+      void window.infinitary.plugins.personal.offPanels().then(
+        (found) => {
+          if (requested !== revision) return;
+          setPanels(found);
+          setLoadFailed(false);
+        },
+        () => {
+          if (requested === revision) setLoadFailed(true);
+        },
+      );
+    };
+    const unsubscribe = window.infinitary.plugins.personal.onSnapshot(refresh);
+    refresh();
     return () => {
-      live = false;
+      ++revision;
+      unsubscribe();
     };
   }, []);
 

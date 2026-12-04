@@ -30,10 +30,9 @@ import {
   type PluginSource,
   personalIdSchema,
   personalManifestSchema,
-  personalTitleSchema,
   presenceSatisfied,
 } from "@shared/personal/manifest";
-import type { OffPanel } from "@shared/personal/panelRemoval";
+import type { OffPanel, RemovablePanelSource } from "@shared/personal/panelRemoval";
 import { type PluginCapabilities, unservableGrants } from "@shared/plugins/manifest";
 import { panelCardsProblem, withoutPanelCards } from "@shared/plugins/panelCards";
 import { isPublishedView, sqlQuerySchema, sqlRefusal } from "@shared/sql";
@@ -73,6 +72,7 @@ import {
   workingTree,
   writeCommittedTree,
 } from "./liveWorkspace";
+import { findOffPanel, hasOwnPanelFolder, listOffPanels } from "./offPanelInventory";
 import {
   PanelBuildTools,
   type PanelCaptureImage,
@@ -119,9 +119,9 @@ import { seedPersonalWorkspace } from "./workspace";
  * The host-owned switch (Step 5) is the one thing above all of that:
  * `setEnabled(false)` disposes every server module, forgets every compiled
  * panel and pushes ONE empty snapshot, which is what unmounts every panel
- * in the renderer - and while it is off the service seeds nothing, scans
- * nothing, compiles nothing and watches nothing, so no code the captain's
- * crewmate wrote runs anywhere. `setEnabled(true)` seeds and scans again,
+ * in the renderer - and while it is off the service seeds nothing, compiles
+ * nothing and stops its runtime watcher. General only reads metadata, so
+ * no code a panel contains runs. `setEnabled(true)` seeds and scans again,
  * which is the only way back. The switch lives in the core's preferences
  * (`panels` in src/shared/preferences.ts) because turning the panels off
  * has to stop the server modules too, not just hide the rails.
@@ -166,7 +166,12 @@ export const SERVED_PANEL_APIS: readonly number[] = [2];
  * What `remove` did: removed, or not, with the task whose live turn is
  * building the panel when that is why (`building`).
  */
-export type PersonalRemoval = { removed: boolean; committed: boolean; building?: string };
+export type PersonalRemoval = {
+  removed: boolean;
+  committed: boolean;
+  building?: string;
+  keptSharedState?: boolean;
+};
 
 /** What a live turn's commit did, for the task's timeline. */
 export type LiveTurnCommit = {
@@ -419,32 +424,18 @@ export class PersonalExtensions {
 
   async offPanels(): Promise<OffPanel[]> {
     if (this.enabled || this.disposed) return [];
-    const installed = this.options.installed;
-    const own = (await this.discover()).map((id) => ({
-      id,
-      dir: this.options.workspaceDir,
-      source: "yours" as const,
-      by: null,
-    }));
-    const added = installed
-      ? installed.list().map(({ id, name }) => ({
-          id,
-          dir: installed.dir,
-          source: "installed" as const,
-          by: name,
-        }))
-      : [];
-    const panels = await Promise.all(
-      [...own, ...added]
-        .filter(({ id }) => personalIdSchema.safeParse(id).success)
-        .map(async ({ id, dir, source, by }): Promise<OffPanel> => {
-          const title = await readFile(join(dir, id, "manifest.json"), "utf8")
-            .then((text) => personalTitleSchema.safeParse(JSON.parse(text)?.title))
-            .catch(() => null);
-          return { id, source, by, title: title?.success ? title.data : id };
-        }),
-    );
+    const panels = await listOffPanels(this.options.workspaceDir, this.options.installed);
     return this.enabled || this.disposed ? [] : panels;
+  }
+
+  async offPanel(id: string, source: RemovablePanelSource): Promise<OffPanel | null> {
+    if (this.enabled || this.disposed) return null;
+    const panel = await findOffPanel(this.options.workspaceDir, this.options.installed, id, source);
+    return this.enabled || this.disposed ? null : panel;
+  }
+
+  hasOwnFolder(id: string): Promise<boolean> {
+    return hasOwnPanelFolder(this.options.workspaceDir, id);
   }
 
   snapshot(): PersonalSnapshot {
@@ -531,13 +522,16 @@ export class PersonalExtensions {
    * commit. Stamps first, as a reconcile does, so a save that landed since
    * the last pass already names its task.
    */
-  async buildingTask(id: string): Promise<string | null> {
+  private async buildingTaskInQueue(id: string): Promise<string | null> {
+    if (!this.liveTasks.size) return null;
     const entry = this.loaded.get(id);
-    const own =
-      entry?.source === "yours" ? (entry.builder ?? entry.manifest.origin?.taskId) : undefined;
+    const own = this.enabled
+      ? entry?.source === "yours"
+        ? (entry.builder ?? entry.manifest.origin?.taskId)
+        : null
+      : await readStamp(this.options.workspaceDir, id);
     if (own && this.liveTasks.has(own) && this.underway(own)) return own;
-    const touched =
-      this.liveTasks.size === 0 ? await this.touched() : await this.serialWrite(() => this.stamp());
+    const touched = await this.stamp();
     if (!touched.includes(id)) return null;
     const holder = await this.holder(id, null);
     if (holder && this.underway(holder)) return holder;
@@ -834,11 +828,14 @@ export class PersonalExtensions {
   }
 
   /**
-   * Rescans the workspace and reconciles what is loaded. Serialized: a
-   * change arriving mid-refresh queues exactly one more pass.
+   * Rescans and reconciles runtime entries, or just invalidates the recovery
+   * list while off. A change mid-reconcile queues one more pass.
    */
   refresh(): Promise<void> {
-    if (!this.enabled) return Promise.resolve();
+    if (!this.enabled) {
+      if (!this.disposed) this.options.emit("inf:plugins:personal", this.lastSnapshot);
+      return Promise.resolve();
+    }
     if (this.refreshing) {
       this.refreshAgain = true;
       return this.refreshing;
@@ -882,29 +879,25 @@ export class PersonalExtensions {
    * discovery used by the inventory takes the place of the loaded entries.
    */
   async remove(id: string): Promise<PersonalRemoval> {
-    // A panel the captain added leaves through the installer, never the workspace.
-    if (!(await this.canRemoveOwn(id))) return { removed: false, committed: false };
-    // A live turn is building it (Step 4): the crewmate would be writing
-    // into a hole. Nothing is removed; the answer names that task.
-    const building = await this.buildingTask(id);
-    if (building) return { removed: false, committed: false, building };
-    const dir = join(this.options.workspaceDir, id);
-    const committed = await this.serialWrite(async () => {
-      // Discovery and the live-turn check can wait behind another removal.
-      if (!(await this.canRemoveOwn(id))) return null;
+    const result = await this.serialWrite(async (): Promise<PersonalRemoval> => {
+      if (!(await this.canRemoveOwn(id))) return { removed: false, committed: false };
+      const building = await this.buildingTaskInQueue(id);
+      if (building) return { removed: false, committed: false, building };
+      if (!(await this.canRemoveOwn(id))) return { removed: false, committed: false };
       this.stopRemovedOwn(id);
-      return this.deleteOwnFolder(id, dir);
+      const committed = await this.deleteOwnFolder(id, join(this.options.workspaceDir, id));
+      const keptSharedState = this.options.installed?.list().some((panel) => panel.id === id);
+      if (!keptSharedState) this.options.store.clearExtension(id);
+      return { removed: true, committed, ...(keptSharedState ? { keptSharedState } : {}) };
     });
-    if (committed === null) return { removed: false, committed: false };
-    this.options.store.clearExtension(id);
-    await this.refresh();
-    return { removed: true, committed };
+    if (result.removed) await this.refresh();
+    return result;
   }
 
   private async canRemoveOwn(id: string): Promise<boolean> {
     if (this.disposed || !personalIdSchema.safeParse(id).success) return false;
     if (this.enabled) return this.loaded.get(id)?.source === "yours";
-    const found = (await this.discover()).includes(id);
+    const found = await this.hasOwnFolder(id);
     return !this.disposed && (this.enabled ? this.loaded.get(id)?.source === "yours" : found);
   }
 

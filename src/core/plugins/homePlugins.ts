@@ -32,7 +32,7 @@ export async function startHomePlugins({
   personalStore: PersonalStore;
   supervisor: Pick<CrewSupervisor, "cards" | "hostOps">;
   broadcastEvent: (event: FmEvent) => void;
-  personal: Pick<PersonalExtensions, "refresh">;
+  personal: Pick<PersonalExtensions, "refresh" | "hasOwnFolder">;
   preferences: Pick<ShellPreferencesService, "get">;
 }): Promise<PluginInstaller> {
   // Install by talking (Phase A, A2a): the installer stages a plugin and
@@ -52,6 +52,7 @@ export async function startHomePlugins({
     },
     broadcast: (event) => broadcastEvent(event),
     refresh: () => personal.refresh(),
+    hasOwnPanel: (id) => personal.hasOwnFolder(id),
     // An added plugin may not take the id of an app panel or of one of the
     // captain's own, whether or not the switch has them mounted right now.
     reservedIds: async () => [

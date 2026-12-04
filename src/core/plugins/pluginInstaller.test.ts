@@ -20,6 +20,7 @@ import * as m from "@shared/i18n/messages.generated";
 import { englishOf, said, wordSaidMarks } from "@shared/i18n/said";
 import { PANEL_CHANGE_NAMES } from "@shared/panelChanges";
 import { retiredGrantWords } from "@shared/plugins/manifest";
+import { runbookPanelSlice } from "@shared/runbooks";
 import { BUILTIN_SURFACES } from "@shared/surfaces";
 import { READ_WORDS, viewWords } from "@shared/vocabulary";
 import { describe, expect, it, vi } from "vitest";
@@ -32,6 +33,7 @@ import { agreedGrant } from "../personal/framedPanels";
 import { panelRemovalDeps, removePanel } from "../personal/panelRemoval";
 import { PersonalExtensions } from "../personal/personalExtensions";
 import { PersonalStore } from "../personal/personalStore";
+import { ShellPreferencesService } from "../preferences/shellPreferences";
 import { Runbooks, stageRunbookSkills } from "../runbooks/runbooks";
 import { runbookAddedLine, runbookRemovedLine } from "../runbooks/words";
 import { CardStore } from "../storage/cardStore";
@@ -133,6 +135,7 @@ async function harness() {
     },
     broadcast: (event) => events.push(event),
     refresh: () => personal.refresh(),
+    hasOwnPanel: (id) => personal.hasOwnFolder(id),
     reservedIds: async () => [
       ...BUILTIN_SURFACES.map((surface) => surface.id),
       ...books
@@ -685,10 +688,27 @@ describe("PluginInstaller", () => {
       writeFileSync(join(sibling, "progress.md"), "Intervals: completed lesson 4.");
       h.store.set("tokyo-clock", "zone", "Asia/Tokyo");
       h.store.set("token-watch", "seen", 3);
+      const book = join(h.paths.pluginsDir, "batches");
+      cpSync(join(process.cwd(), "resources/runbooks/batches"), book, { recursive: true });
+      h.records.commit("batches", {
+        kind: "runbook",
+        source: "path",
+        spec: book,
+        pinned: "sha256:fixture-batches",
+        name: "Infinitary",
+        title: "Batches",
+        version: "1.0.0",
+        capabilities: {},
+        panels: { panel: {} },
+        stagedAt: 1,
+      });
+      const bookSlice = runbookPanelSlice("batches", "panel");
+      h.store.set(bookSlice, "shownBatch", "next");
+      const preferences = new ShellPreferencesService(new SettingsStore(h.db), () => {});
       const deps = panelRemovalDeps({
         personal: h.personal,
         pluginInstaller: h.installer,
-        preferences: { clearPanel: () => {} },
+        preferences,
         tasks: { get: () => undefined },
         broadcastEvent: (event) => h.events.push(event),
       });
@@ -701,6 +721,7 @@ describe("PluginInstaller", () => {
         "lessons",
         "activity",
         "batches-panel",
+        "batches",
       ];
       for (const id of unsafe) {
         for (const kind of ["yours", "installed"] as const) {
@@ -736,10 +757,55 @@ describe("PluginInstaller", () => {
       expect(readFileSync(join(sibling, "progress.md"), "utf8")).toBe(
         "Intervals: completed lesson 4.",
       );
+      expect(existsSync(join(book, "panel", "manifest.json"))).toBe(true);
+      expect(h.records.get("batches")?.kind).toBe("runbook");
+      expect(h.store.get(bookSlice, "shownBatch")).toBe("next");
     } finally {
       h.personal.dispose();
     }
   });
+
+  it.each(["yours", "installed"] as const)(
+    "keeps the other source's files, data and layout when removing %s while off (approved manual removal plan)",
+    async (selected) => {
+      const h = await harness();
+      const id = "token-watch";
+      const source = h.plugin(id, { "manifest.json": manifest(), "panel.tsx": PANEL });
+      const added = join(h.paths.pluginsDir, id);
+      const own = join(h.paths.personalWorkspaceDir, id);
+      try {
+        await h.installer.install({ source: "path", spec: source });
+        await h.installer.add(id);
+        await h.personal.setEnabled(false);
+        mkdirSync(own);
+        writeFileSync(join(own, "panel.tsx"), PANEL);
+        writeFileSync(join(own, "manifest.json"), JSON.stringify({ title: "My token watch" }));
+        h.store.set(id, "period", "week");
+        const prefs = new ShellPreferencesService(new SettingsStore(h.db), () => {});
+        prefs.setPanelHidden(id, true);
+        const deps = panelRemovalDeps({
+          personal: h.personal,
+          pluginInstaller: h.installer,
+          preferences: prefs,
+          tasks: { get: () => undefined },
+          broadcastEvent: () => {},
+        });
+        const kept = selected === "yours" ? "installed" : "yours";
+        expect(await removePanel(deps, id, selected)).toMatchObject({ removed: true });
+        expect(existsSync(join(selected === "yours" ? added : own, "panel.tsx"))).toBe(true);
+        expect(existsSync(selected === "yours" ? own : added)).toBe(false);
+        expect(h.personal.snapshot().extensions).toEqual([]);
+        await h.personal.setEnabled(true);
+        expect(h.personal.snapshot().extensions.find((panel) => panel.id === id)?.source).toBe(
+          kept,
+        );
+        expect(h.store.get(id, "period")).toBe("week");
+        expect(prefs.get().layout.hiddenPanels?.[id]).toBe(true);
+      } finally {
+        h.personal.dispose();
+      }
+    },
+  );
 
   it("drops a staged install whose card is gone when the app starts again", async () => {
     const h = await harness();

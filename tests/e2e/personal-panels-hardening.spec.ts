@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { PANEL_UPDATE_ASKED_OPENING } from "../../src/core/orchestrator/noticeWakes";
@@ -165,6 +165,8 @@ test.describe
     }
 
     test("two launches that never settle bring the third up in safe mode, and a clean quit after it is not another crash", async () => {
+      const paths = appPathsFor(userDataDir);
+      const marker = join(userDataDir, "open-items-server-started.txt");
       // Each step keeps the minute it had as a test of its own.
       test.setTimeout(2 * 60_000);
       await test.step("two launches that never settle, then the third comes up with the panels off and says why", async () => {
@@ -181,6 +183,13 @@ test.describe
           else child.once("exit", () => resolve());
         });
 
+        // An unseen server revision gives a direct compile and start signal while off.
+        const cache = join(paths.personalCacheDir, "open-items");
+        const compiledBefore = readdirSync(cache).sort();
+        appendFileSync(
+          join(paths.personalWorkspaceDir, "open-items", "server.ts"),
+          `\nimport { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(marker)}, "Open items background module started");\n`,
+        );
         const safe = await launchApp({ userDataDir, env: EARLY_WINDOW });
         try {
           await expect
@@ -200,6 +209,9 @@ test.describe
           // The approved manual-removal plan: safe mode can remove a panel without mounting it.
           const row = safe.page.locator('[data-off-panel="yours:shaky"]');
           const remove = row.locator("[data-panels-remove]");
+          await expect(remove).toBeVisible();
+          expect(readdirSync(cache).sort()).toEqual(compiledBefore);
+          expect(existsSync(marker)).toBe(false);
           await pressKey(remove, "Enter");
           const cancel = row.getByRole("button", { name: m.panelRemoveCancel(), exact: true });
           await expect(cancel).toBeFocused();
@@ -234,6 +246,8 @@ test.describe
             .poll(() => mountedIds(next), { timeout: 30_000 })
             .toEqual(["bad", "open-items"]);
           await expect(next.page.locator('[data-side-panel="shaky"]')).toHaveCount(0);
+          await expect.poll(() => existsSync(marker)).toBe(true);
+          expect(readFileSync(marker, "utf8")).toBe("Open items background module started");
         } finally {
           await next.close();
         }
