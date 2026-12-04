@@ -5,9 +5,9 @@
       "kind": "fix",
       "area": "crewmates",
       "title": "A crewmate hears once when a restart ends its background work",
-      "body": "When Infinitary quits, crashes or restarts on any of your computers while a crewmate's long build or test runs, the crewmate now hears exactly once that it ended. Before, a crewmate on another computer could wait on work a restart had already ended, a background task of its Claude conversation was forgotten after a crash, and an end could arrive twice. A turn cut by such a restart now carries on as it does after this Mac quits, instead of counting as a failed turn.",
-      "noPicture": "Nothing on screen changes; the crewmate's next turn says the work ended.",
-      "noDocsSite": "No docs site page describes what happens to background work across a restart.",
+      "body": "When Infinitary quits, crashes or restarts on any of your computers while a crewmate's long build or test runs, the crewmate now hears exactly once that it ended. Before, a crewmate on another computer could wait on work a restart had already ended, a background task of its Claude conversation was forgotten after a crash, and an end could arrive twice. A turn cut by such a restart now carries on as it does after this Mac quits, instead of counting as a failed turn. When a Claude Code policy on another of your computers turns off permission bypass, a notice now names that computer.",
+      "noPicture": "The only new view is a text notice naming the computer whose Claude Code policy turns off permission bypass; the rest shows in the crewmate's next turn.",
+      "noDocsSite": "No docs site page describes what happens to background work across a restart, or the permission bypass notice.",
       "provenance": {
         "origin": "change"
       }
