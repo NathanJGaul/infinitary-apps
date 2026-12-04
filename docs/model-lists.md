@@ -157,9 +157,9 @@ Provider-reported allowance meters are unchanged.
 
 ## Codex instructions
 
-The same facade sends every Codex request's instructions as the first message of its input, a developer message, and fixes its `instructions` field to one short line (`src/core/pi/codexInstructions.ts`).
-GPT-6.2 never answers the `instructions` field from its prompt cache, so a long instruction text there is paid for in full on every request, while the input's leading items are reused like the rest of the conversation.
-Pi's OpenAI Responses driver sends a system prompt the same way, and the one fixed line keeps a conversation's requests alike, so its WebSocket still sends only what is new.
+Pi's Codex driver sends a request's instructions as the first message of its input, a developer message, and sends no `instructions` field.
+GPT-6.2 never answers the `instructions` field from its prompt cache, so a long instruction text there would be paid for in full on every request, while the input's leading items are reused like the rest of the conversation.
+`src/core/orchestrator/crewSession.test.ts` holds a crewmate's real Pi session on Codex to that.
 
 ## The Codex prompt cache
 

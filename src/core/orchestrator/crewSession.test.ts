@@ -29,7 +29,6 @@ import {
   crewmateEvidenceDir,
   crewmateTempDir,
 } from "../paths";
-import { CODEX_INSTRUCTIONS } from "../pi/codexInstructions";
 import { catalogRefreshesSettled, createModelRuntime } from "../pi/modelRuntime";
 import { createPiSessionFactory } from "../pi/sessionFactory";
 import { languageCompletionHeadings } from "../prompts/captainLanguage";
@@ -491,11 +490,16 @@ it("a crewmate's real Pi session on Codex sends its instructions first in the co
     await session.prompt("Build the parser.");
     await session.prompt("Now the tests.");
     const [first, second] = requests;
-    expect(requests.map((request) => request.instructions)).toEqual([
-      CODEX_INSTRUCTIONS,
-      CODEX_INSTRUCTIONS,
-    ]);
-    const opening = (first?.input as { role: string; content: string }[] | undefined)?.[0];
+    // A top-level `instructions` field is never reused from the cache.
+    expect(requests.map((request) => request.instructions)).toEqual([undefined, undefined]);
+    // Pi 1.8.0 lists the tools ahead of the instructions, as fixed across the
+    // conversation as they are.
+    const [tools, opening] = (first?.input ?? []) as {
+      type?: string;
+      role: string;
+      content: string;
+    }[];
+    expect(tools?.type).toBe("additional_tools");
     expect(opening?.role).toBe("developer");
     expect(opening?.content).toContain(spec.instructions.base);
     // The second request continues the first on the same socket: it sends
