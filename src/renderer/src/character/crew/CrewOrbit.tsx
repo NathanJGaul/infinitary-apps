@@ -343,7 +343,7 @@ function sceneGlide(wrap: HTMLElement | null): { rails: SceneReach; reach: Scene
 function roomKeyOf(wrap: HTMLElement | null): string {
   if (!wrap) return "";
   const styles = getComputedStyle(wrap);
-  return `${styles.getPropertyValue("--occupied-rail-left")}:${styles.getPropertyValue("--occupied-rail-right")}`;
+  return `${styles.getPropertyValue("--crew-stage-rail-left")}:${styles.getPropertyValue("--crew-stage-rail-right")}`;
 }
 
 /**
@@ -1427,8 +1427,8 @@ export function CrewOrbit({
           // The room the open panels leave, gliding as a rail opens or folds
           // (./scene.css), and the fit and slide that read it; the loop
           // writes the scene's reach and, with several computers, its fit.
-          "--crew-room-left": "var(--occupied-rail-left)",
-          "--crew-room-right": "var(--occupied-rail-right)",
+          "--crew-room-left": "var(--crew-stage-rail-left)",
+          "--crew-room-right": "var(--crew-stage-rail-right)",
           "--crew-reach-left": "0px",
           "--crew-reach-right": "0px",
           "--crew-rest-scale": frameSceneScaleCss(sceneHeightFitCss(undefined, extent)),

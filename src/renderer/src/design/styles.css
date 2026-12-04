@@ -42,7 +42,8 @@
   );
   /* With no card up, the foot stands on those headers instead of being
      drawn over them (docs/renderer.md, "Collapsed headers under the input"). */
-  --prompt-floor: max(var(--prompt-floor-base), var(--prompt-panels));
+  --home-prompt-floor: max(var(--prompt-floor-base), var(--prompt-panels));
+  --prompt-floor: var(--home-prompt-floor);
 }
 /* While a card is up the card keeps its room: the foot stays where the
    window and the notices put it, and the collapsed headers it would stand
@@ -153,6 +154,13 @@ html {
   --rail-docked-right: 0px;
   --occupied-rail-left: var(--rail-docked-left);
   --occupied-rail-right: var(--rail-docked-right);
+  --crew-stage-rail-left: var(--rail-docked-left);
+  --crew-stage-rail-right: var(--rail-docked-right);
+}
+/* A card borrows rail space without changing the room the crew returns to. */
+html[data-rails-folded-for-prompt] {
+  --crew-stage-rail-left: 0px;
+  --crew-stage-rail-right: 0px;
 }
 /* The rails stay where a person docked them in a right-to-left language
    too: the left rail on the left, the right rail on the right, though the

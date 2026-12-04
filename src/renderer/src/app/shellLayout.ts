@@ -94,7 +94,9 @@ export function foldRails(reason: RailFold, folds: boolean): void {
   const was = folding.size > 0;
   if (folds) folding.add(reason);
   else folding.delete(reason);
-  document.documentElement.toggleAttribute("data-rails-folded", folding.size > 0);
+  const root = document.documentElement;
+  root.toggleAttribute("data-rails-folded", folding.size > 0);
+  root.toggleAttribute("data-rails-folded-for-prompt", folding.has("prompt"));
   if (was !== folding.size > 0) for (const listener of [...foldListeners]) listener();
 }
 

@@ -31,8 +31,10 @@ import { isHeldEntry, type StackEntry } from "../stack";
  * air the stage gives back (`--prompt-floor`, `--stage-yield-*`,
  * design/styles.css): halfway between the stack's new top and its new foot.
  */
-export const STAGE_TOP =
-  "calc(50% - 60px + (var(--space-9) - var(--prompt-floor) - var(--prompt-rise) - var(--stage-yield-top) + var(--stage-yield-lane)) / 2)";
+const stageTop = (floor: string) =>
+  `calc(50% - 60px + (var(--space-9) - var(${floor}) - var(--prompt-rise) - var(--stage-yield-top) + var(--stage-yield-lane)) / 2)`;
+export const STAGE_TOP = stageTop("--prompt-floor");
+export const HOME_STAGE_TOP = stageTop("--home-prompt-floor");
 /** The lift eases; under reduced motion it lands at once (design/styles.css). */
 export const STAGE_LIFT_EASE = "top var(--stage-lift-duration) var(--ease-out)";
 
