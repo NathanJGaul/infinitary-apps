@@ -229,12 +229,7 @@ export async function createServices(
       log: (line) => console.warn(`[models] ${line}`),
       info: (line) => console.info(`[models] ${line}`),
     },
-    claude: {
-      access: () => claudeBackend.access(),
-      configDir: defaultClaudeConfigDir,
-      keychain: host.keychain,
-      mayAsk: true,
-    },
+    claude: { access: () => claudeBackend.access(), keychain: host.keychain, mayAsk: true },
   });
   const { vault, served, refreshCatalogs, checkAccount, readStale } = own;
   await vault.warm();
