@@ -93,6 +93,9 @@ To take it away, remove it as [Remove a panel](#remove-a-panel) says, or ask you
 ## Turn your panels off
 
 **Settings**, **General**, **Your panels** turns off every panel your first mate built for you at once.
+While it is off, the list under **Your panels** lets you remove one of your own or added panels without running it.
+Confirm **Remove** to take away that panel and its saved data.
+If another panel shares that data, it stays with the remaining panel.
 The app's own panels stay.
 Turn the switch back on to bring your panels back.
 

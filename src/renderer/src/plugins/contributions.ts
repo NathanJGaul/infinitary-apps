@@ -95,7 +95,7 @@ export type SidePanelBinding<T> = {
    * Settings → Panels row, the main window's remove zone or ⌫ on its
    * chevron (`inf:plugins:remove`). `maker` names who made an added panel.
    */
-  removal?: { maker: string | null };
+  removal?: { maker: string | null; sharedData?: true };
   /** It came with a runbook, which takes it away when turned off. */
   runbook?: true;
 } & (

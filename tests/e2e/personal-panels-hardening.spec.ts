@@ -1,4 +1,11 @@
-import { mkdirSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { PANEL_UPDATE_ASKED_OPENING } from "../../src/core/orchestrator/noticeWakes";
@@ -14,6 +21,7 @@ import {
   MARK_STOPPED,
 } from "../../src/renderer/src/personal/panelBoundaryWords";
 import { YOUR_PANELS_WORDS } from "../../src/renderer/src/settings/generalWords";
+import * as m from "../../src/shared/i18n/messages.generated";
 import { scratchDir } from "../helpers/scratchDirs";
 import { panelBody } from "./frames";
 import { type LaunchedApp, launchApp } from "./launch";
@@ -164,6 +172,8 @@ test.describe
     }
 
     test("two launches that never settle bring the third up in safe mode, and a clean quit after it is not another crash", async () => {
+      const paths = appPathsFor(userDataDir);
+      const marker = join(userDataDir, "open-items-server-started.txt");
       // Each step keeps the minute it had as a test of its own.
       test.setTimeout(2 * 60_000);
       await test.step("two launches that never settle, then the third comes up with the panels off and says why", async () => {
@@ -180,6 +190,14 @@ test.describe
           else child.once("exit", () => resolve());
         });
 
+        // An unseen server revision gives a direct compile and start signal while off.
+        const cache = join(paths.personalCacheDir, "open-items");
+        const compiledBefore = readdirSync(cache).sort();
+        appendFileSync(
+          join(paths.personalWorkspaceDir, "open-items", "server.ts"),
+          `\nimport { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(marker)}, "Open items background module started");\n`,
+        );
+        const workspace = paths.personalWorkspaceDir;
         const safe = await launchApp({ userDataDir, env: EARLY_WINDOW });
         try {
           await expect
@@ -196,6 +214,38 @@ test.describe
           await expect(
             settingRow(safe.page, "your-panels").getByText(YOUR_PANELS_WORDS.safeMode),
           ).toBeVisible();
+          // The approved manual-removal plan: safe mode can remove a panel without mounting it.
+          const row = safe.page.locator('[data-off-panel="yours:shaky"]');
+          const remove = row.locator("[data-panels-remove]");
+          await expect(remove).toBeVisible();
+          expect(readdirSync(cache).sort()).toEqual(compiledBefore);
+          expect(existsSync(marker)).toBe(false);
+          await pressKey(remove, "Enter");
+          const cancel = row.getByRole("button", { name: m.panelRemoveCancel(), exact: true });
+          await expect(cancel).toBeFocused();
+          await safe.page.keyboard.press("Escape");
+          await expect(remove).toBeFocused();
+          await pressKey(remove, "Enter");
+          const manifest = join(workspace, "shaky", "manifest.json");
+          writeFileSync(
+            manifest,
+            JSON.stringify({
+              ...JSON.parse(readFileSync(manifest, "utf8")),
+              title: "Revised status",
+            }),
+          );
+          const confirm = row.getByRole("button", { name: m.panelRemoveConfirm(), exact: true });
+          await confirm.click();
+          await expect(row.getByText("Revised status", { exact: true })).toBeVisible();
+          await expect(remove).toBeFocused();
+          expect(existsSync(manifest)).toBe(true);
+          await pressKey(remove, "Enter");
+          await confirm.click();
+          await expect(row).toHaveCount(0);
+          expect(existsSync(join(appPathsFor(userDataDir).personalWorkspaceDir, "shaky"))).toBe(
+            false,
+          );
+          expect(await mountedIds(safe)).toEqual([]);
           await safe.page.keyboard.press("Escape");
         } finally {
           await safe.close();
@@ -216,7 +266,10 @@ test.describe
           await next.page.keyboard.press("Escape");
           await expect
             .poll(() => mountedIds(next), { timeout: 30_000 })
-            .toEqual(["bad", "open-items", "shaky"]);
+            .toEqual(["bad", "open-items"]);
+          await expect(next.page.locator('[data-side-panel="shaky"]')).toHaveCount(0);
+          await expect.poll(() => existsSync(marker)).toBe(true);
+          expect(readFileSync(marker, "utf8")).toBe("Open items background module started");
         } finally {
           await next.close();
         }

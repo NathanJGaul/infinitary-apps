@@ -2412,6 +2412,8 @@ public enum PhoneMessages {
     public static func `panelRemoveOk`() -> String { PhoneWords.format("panelRemoveOk", []) }
     public static func `panelRemoveQuestion`(`title`: String) -> String { PhoneWords.format("panelRemoveQuestion", [`title`]) }
     public static func `panelRemoveQuestionAdded`(`maker`: String, `title`: String) -> String { PhoneWords.format("panelRemoveQuestionAdded", [`maker`, `title`]) }
+    public static func `panelRemoveQuestionAddedShared`(`maker`: String, `title`: String) -> String { PhoneWords.format("panelRemoveQuestionAddedShared", [`maker`, `title`]) }
+    public static func `panelRemoveQuestionShared`(`title`: String) -> String { PhoneWords.format("panelRemoveQuestionShared", [`title`]) }
     public static func `panelRemoveZone`() -> String { PhoneWords.format("panelRemoveZone", []) }
     public static func `panelRemoving`() -> String { PhoneWords.format("panelRemoving", []) }
     public static func `panelRetry`() -> String { PhoneWords.format("panelRetry", []) }
@@ -8294,6 +8296,8 @@ extension PhoneWords {
         "panelRemoveOk": [],
         "panelRemoveQuestion": ["title"],
         "panelRemoveQuestionAdded": ["maker", "title"],
+        "panelRemoveQuestionAddedShared": ["maker", "title"],
+        "panelRemoveQuestionShared": ["title"],
         "panelRemoveZone": [],
         "panelRemoving": [],
         "panelRetry": [],

@@ -916,7 +916,11 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
         retry: (extensionId, options) => invoke("inf:plugins:retry", extensionId, options),
         update: (extensionId) => invoke("inf:plugins:update", extensionId),
         askFirstmate: (extensionId) => invoke("inf:plugins:ask-firstmate", extensionId),
-        remove: (extensionId) => invoke("inf:plugins:remove", extensionId),
+        offPanels: () => invoke("inf:plugins:off-panels"),
+        remove: (extensionId, source) =>
+          source
+            ? invoke("inf:plugins:remove", extensionId, source)
+            : invoke("inf:plugins:remove", extensionId),
         askAgain: (extensionId, integration, action) =>
           invoke("inf:plugins:ask-again", extensionId, integration, action),
       },

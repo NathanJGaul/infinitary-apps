@@ -2310,6 +2310,8 @@
 "panelRemoveOk" = "حسنًا";
 "panelRemoveQuestion" = "إزالة %1$@؟ تُحذف بياناتها المحفوظة أيضًا.";
 "panelRemoveQuestionAdded" = "إزالة %2$@ من %1$@؟ تُحذف بياناتها المحفوظة، وإضافتها مجددًا تسألك من جديد.";
+"panelRemoveQuestionAddedShared" = "إزالة %2$@ من %1$@؟ تبقى بياناتها المحفوظة مع اللوحة الأخرى، وستُسأل مجددًا عند إضافتها.";
+"panelRemoveQuestionShared" = "إزالة %1$@؟ تبقى بياناتها المحفوظة مع اللوحة الأخرى.";
 "panelRemoveZone" = "أفلِت هنا للإزالة";
 "panelRemoving" = "جارٍ الإزالة...";
 "panelRetry" = "إعادة المحاولة";

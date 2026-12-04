@@ -85,9 +85,10 @@ export type PersonalizeDelegate = {
   /** Takes a personal extension out of the workspace; `removed: false` when the id is not one. */
   removePersonal: (id: string) => Promise<PersonalRemoval>;
   /** Takes a panel the captain added away; `removed: false` when the id is not one. */
-  uninstallPlugin: (id: string) => Promise<{ removed: boolean }>;
+  uninstallPlugin: (id: string) => Promise<{ removed: boolean; keptSharedState?: boolean }>;
   /** `userData/fleet/personal`, the personal workspace. */
   personalWorkspaceDir: string;
+  runbookOwnsLayout?: (id: string) => boolean;
   isCaptainTurn: () => boolean;
   broadcastEvent: (event: FmEvent) => void;
   /** The gates open now: a gated app panel is a surface only while its gate is. */
@@ -218,7 +219,7 @@ export function panelsOffLine(panels: PersonalPanels): string | null {
     panels.offReason === "safe-mode"
       ? "the app closed twice just after starting, so it came up with them off"
       : "the captain turned them off";
-  return `the captain's panels are off right now (${because}). Nothing built for them and nothing they added is mounted, and a new one will not show until they are back on. Only the switch in Settings turns them on - you have no tool for it, so say where it is.`;
+  return `the captain's panels are off right now (${because}). Nothing built for them and nothing they added is mounted, and a new one will not show until they are back on. They can remove a panel from the list below Your panels in Settings → General without turning panels back on. Only the switch in Settings turns them on - you have no tool for it.`;
 }
 
 /** A panel whose `server.ts` the app refused for an older panel API, on its surfaces row (INF-2470). */
@@ -369,7 +370,7 @@ export function createPersonalizeTool(delegate: PersonalizeDelegate) {
     name: "personalize",
     label: "Personalize",
     description:
-      "Remove a surface, only on the captain's own turn, with evidence of their words. remove hides an app panel and forgets its records, removes a personal panel from the workspace in one commit, or takes an added panel away with its data. Name a surface by id from your-surfaces.",
+      "Remove a surface, only on the captain's own turn, with evidence of their words. remove hides an app panel and forgets its records, removes a personal panel from the workspace in one commit, or takes an added panel away. Saved data stays if another panel shares it. Name a surface by id from your-surfaces.",
     parameters: Type.Object({
       action: stringEnum(["remove"]),
       evidence: Type.String({ description: "The captain's words that asked for this" }),
@@ -417,6 +418,7 @@ async function runRemove(delegate: PersonalizeDelegate, params: Params): Promise
       personal: delegate.personal,
       removePersonal: delegate.removePersonal,
       uninstallPlugin: delegate.uninstallPlugin,
+      runbookOwnsLayout: delegate.runbookOwnsLayout,
       clearPanel: (id) => {
         delegate.preferences.clearPanel(id);
       },
@@ -426,11 +428,15 @@ async function runRemove(delegate: PersonalizeDelegate, params: Params): Promise
   );
   if (result.removed) {
     if (surface.kind === "installed") {
-      return `${surface.title} is taken away with its data; install_plugin adds it again.`;
+      // i18n-exempt: a tool answer served to the agent, not shown to a person
+      return result.keptSharedState
+        ? `${surface.title} is taken away. Its saved data stays with the other panel; install_plugin adds it again.`
+        : `${surface.title} is taken away with its data; install_plugin adds it again.`;
     }
+    // i18n-exempt: a tool answer served to the agent, not shown to a person
     return `${surface.title} removed from your workspace${
       result.committed ? " in one commit; git keeps its history" : ""
-    }.`;
+    }.${result.keptSharedState ? " Its saved data stays with the other panel." : ""}`;
   }
   if (result.why === "building") {
     // i18n-exempt: a tool answer served to the agent, not shown to a person
@@ -453,7 +459,7 @@ function resolveSurface(
   // typo.
   const off = preferences.panels.enabled
     ? ""
-    : " The captain's panels - their own and the ones they added - are off right now, so none of them is listed; the switch is in Settings.";
+    : " The captain's panels - their own and the ones they added - are off right now, so none of them is listed among the mounted surfaces. They can remove one from the list below Your panels in Settings → General.";
   if (!id?.trim()) return { refusal: `Name a surface by id. Your surfaces: ${ids}.${off}` };
   const wanted = id.trim();
   const surface =

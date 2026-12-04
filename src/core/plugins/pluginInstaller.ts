@@ -11,6 +11,7 @@ import {
   PLUGIN_HOST_SUPPORT,
   personalManifestSchema,
 } from "@shared/personal/manifest";
+import { type OffPanel, sameOffPanel } from "@shared/personal/panelRemoval";
 import {
   canonicalCapabilities,
   type PluginCapabilities,
@@ -103,6 +104,8 @@ export type PluginInstallerOptions = {
   refresh: () => Promise<void>;
   /** Ids an added plugin may not take: the app's own panels and the captain's own. */
   reservedIds: () => Promise<string[]>;
+  hasOwnPanel?: (id: string) => Promise<boolean>;
+  offPanel?: (id: string) => Promise<OffPanel | null>;
   /** Whether the one switch has the panels on (A3a); an add while off says so. */
   panelsOn: () => boolean;
   fetch?: PluginFetcher;
@@ -151,9 +154,17 @@ export class PluginInstaller {
     return this.serial(() => this.runDecline(id));
   }
 
-  /** `personalize remove` for a panel he added: its files, its record, its store slice. */
-  uninstall(id: string): Promise<{ removed: boolean; title?: string }> {
+  /** Remove an installed item and its records, with the same queue as add. */
+  uninstall(id: string): Promise<{ removed: boolean; title?: string; keptSharedState?: boolean }> {
     return this.serial(() => this.runUninstall(id));
+  }
+
+  /** A panel row cannot remove a runbook that has since taken the same id. */
+  uninstallPanel(
+    id: string,
+    confirmed?: OffPanel,
+  ): Promise<{ removed: boolean; title?: string; keptSharedState?: boolean }> {
+    return this.serial(() => this.runUninstall(id, "panel", confirmed));
   }
 
   /**
@@ -450,9 +461,13 @@ export class PluginInstaller {
     this.log(`plugins: the captain did not add ${id}`);
   }
 
-  private async runUninstall(id: string): Promise<{ removed: boolean; title?: string }> {
+  private async runUninstall(
+    id: string,
+    kind?: "panel",
+    confirmed?: OffPanel,
+  ): Promise<{ removed: boolean; title?: string; keptSharedState?: boolean }> {
     const record = this.options.records.get(id);
-    if (!record?.installedAt) return { removed: false };
+    if (!record?.installedAt || (kind && record.kind !== kind)) return { removed: false };
     const title = await readTitle(join(this.options.pluginsDir, id), id, record.kind);
     // A runbook's panels keep their data under the runbook's own name; every
     // slice it owns goes with it, whatever its files list now.
@@ -461,14 +476,21 @@ export class PluginInstaller {
       record.kind === "runbook"
         ? this.options.store.slices().filter((slice) => slice.startsWith(owned))
         : [];
+    let keptSharedState: boolean | undefined;
+    if (confirmed) {
+      const current = await this.options.offPanel?.(id);
+      if (!current || !sameOffPanel(current, confirmed)) return { removed: false };
+      keptSharedState = current.sharedData === true;
+    }
     await rm(join(this.options.pluginsDir, id), { recursive: true, force: true });
     await rm(join(this.options.stagingDir, id), { recursive: true, force: true });
     this.options.cards.withdraw(consentCardId(id), "removed");
     this.options.records.delete(id);
-    this.options.store.clearExtension(id);
+    keptSharedState ??= record.kind === "panel" && (await this.options.hasOwnPanel?.(id));
+    if (!keptSharedState) this.options.store.clearExtension(id);
     for (const slice of slices) this.options.store.clearExtension(slice);
     await this.options.refresh();
-    return { removed: true, title };
+    return { removed: true, title, ...(keptSharedState ? { keptSharedState } : {}) };
   }
 }
 

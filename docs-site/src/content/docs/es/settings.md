@@ -1,5 +1,5 @@
 ---
-source: dd6b8efde550769e
+source: d2dff7065eba9216
 title: Configuración
 description: Lo que contiene cada sección de Configuración, con General y Apariencia explicadas aquí y un enlace para el resto.
 ---
@@ -65,6 +65,9 @@ Consulta [Tus otras computadoras](/es/your-other-computers/).
 
 En una computadora que controla a tu primer oficial desde otro lugar, General también enumera **Inicios de sesión en sitios web**: los sitios en los que iniciaste sesión en el [navegador de una tarea](/es/the-crews-browser/#signed-in-sites) ahí.
 En la computadora donde vive tu primer oficial, están en **Sitios con sesión iniciada**, en **Secretos**.
+
+Puedes quitar un panel propio o añadido desde la lista sin volver a activar los paneles, incluso en modo seguro.
+Con **Tus paneles** desactivado, la lista aparece debajo del interruptor en **Ajustes → General**. Elige **Quitar** junto al panel y confirma.
 
 ## Apariencia {#appearance}
 

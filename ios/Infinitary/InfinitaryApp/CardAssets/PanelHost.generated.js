@@ -63030,6 +63030,63 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Remove ${title} by ${maker}? Its saved data goes, and adding it again asks you again.`;
   }
+  function panelRemoveQuestionAddedShared(input2) {
+    const maker = input2.maker;
+    const title = input2.title;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة ${title} من ${maker}؟ تبقى بياناتها المحفوظة مع اللوحة الأخرى، وستُسأل مجددًا عند إضافتها.`;
+      case "de":
+        return `${title} von ${maker} entfernen? Die gespeicherten Daten bleiben beim anderen Panel. Beim erneuten Hinzufügen wirst du wieder gefragt.`;
+      case "es":
+        return `¿Quitar ${title} de ${maker}? Sus datos guardados se conservan en el otro panel. Si lo vuelves a añadir, se te pedirá permiso otra vez.`;
+      case "fr":
+        return `Retirer ${title} de ${maker} ? Les données enregistrées restent avec l’autre panneau. Un nouvel ajout vous redemandera votre accord.`;
+      case "ja":
+        return `${maker} の ${title} を削除しますか？保存されたデータはもう一方のパネルに残ります。もう一度追加するときは改めて確認します。`;
+      case "ko":
+        return `${maker}의 ${title}을(를) 제거할까요? 저장된 데이터는 다른 패널에 남으며, 다시 추가할 때 다시 묻습니다.`;
+      case "pt-BR":
+        return `Remover ${title} de ${maker}? Os dados salvos permanecem no outro painel. Ao adicioná-lo de novo, você precisará confirmar outra vez.`;
+      case "zh-Hans":
+        return `移除 ${maker} 的 ${title}？已保存的数据将保留在另一个面板中，再次添加时会重新征求你的同意。`;
+      case "zh-Hant":
+        return `移除 ${maker} 的 ${title}？已儲存的資料將保留在另一個面板中，再次新增時會重新徵求你的同意。`;
+      case "en-XA":
+        return `[Ŕéɱöṽé ${title} ƀý ${maker}? Îţš šáṽéð ðáţá šţáýš ŵîţĥ ţĥé öţĥéŕ þáñéļ, áñð áððîñĝ îţ áĝáîñ ášķš ýöû áĝáîñ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Remove ‬${title}‮ by ‬${maker}‮? Its saved data stays with the other panel, and adding it again asks you again.‬`;
+    }
+    return `Remove ${title} by ${maker}? Its saved data stays with the other panel, and adding it again asks you again.`;
+  }
+  function panelRemoveQuestionShared(input2) {
+    const title = input2.title;
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة ${title}؟ تبقى بياناتها المحفوظة مع اللوحة الأخرى.`;
+      case "de":
+        return `${title} entfernen? Die gespeicherten Daten bleiben beim anderen Panel.`;
+      case "es":
+        return `¿Quitar ${title}? Sus datos guardados se conservan en el otro panel.`;
+      case "fr":
+        return `Retirer ${title} ? Les données enregistrées restent avec l’autre panneau.`;
+      case "ja":
+        return `${title} を削除しますか？保存されたデータはもう一方のパネルに残ります。`;
+      case "ko":
+        return `${title}을(를) 제거할까요? 저장된 데이터는 다른 패널에 남습니다.`;
+      case "pt-BR":
+        return `Remover ${title}? Os dados salvos permanecem no outro painel.`;
+      case "zh-Hans":
+        return `移除 ${title}？已保存的数据将保留在另一个面板中。`;
+      case "zh-Hant":
+        return `移除 ${title}？已儲存的資料將保留在另一個面板中。`;
+      case "en-XA":
+        return `[Ŕéɱöṽé ${title}? Îţš šáṽéð ðáţá šţáýš ŵîţĥ ţĥé öţĥéŕ þáñéļ. ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Remove ‬${title}‮? Its saved data stays with the other panel.‬`;
+    }
+    return `Remove ${title}? Its saved data stays with the other panel.`;
+  }
   function panelRemoveZone() {
     switch (currentLanguage()) {
       case "ar":
@@ -145793,6 +145850,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     panelRemoveOk,
     panelRemoveQuestion,
     panelRemoveQuestionAdded,
+    panelRemoveQuestionAddedShared,
+    panelRemoveQuestionShared,
     panelRemoveZone,
     panelRemoving,
     panelRetry,
@@ -150454,6 +150513,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "panelRemoveOk": [],
     "panelRemoveQuestion": ["title"],
     "panelRemoveQuestionAdded": ["maker", "title"],
+    "panelRemoveQuestionAddedShared": ["maker", "title"],
+    "panelRemoveQuestionShared": ["title"],
     "panelRemoveZone": [],
     "panelRemoving": [],
     "panelRetry": [],
@@ -154969,13 +155030,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     x: _enum(["left", "right"]),
     y: _enum(["top", "bottom"])
   });
+  const personalTitleSchema = string().min(1).max(40);
   strictObject({
     api: union([literal(1), literal(2)], {
       message: "this panel is written for a version of the panel API this app does not serve"
     }).optional(),
     name: string().min(1).max(40).optional(),
     version: string().regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, "semver").optional(),
-    title: string().min(1).max(40).optional(),
+    title: personalTitleSchema.optional(),
     placement: personalPlacementSchema.optional(),
     order: number().int().min(0).max(1e3).optional(),
     size: _enum(["content", "fill"]).optional(),
@@ -155050,6 +155112,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
      */
     runbook: string().min(1).max(100).optional(),
     title: string().min(1).max(40),
+    sharedData: literal(true).optional(),
     placement: personalPlacementSchema,
     order: number().int(),
     size: _enum(["content", "fill"]),

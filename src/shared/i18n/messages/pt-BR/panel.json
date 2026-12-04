@@ -130,6 +130,8 @@
   "panelRemoveOk": "OK",
   "panelRemoveQuestion": "Remover {title}? Os dados salvos dele também são apagados.",
   "panelRemoveQuestionAdded": "Remover {title} de {maker}? Os dados salvos dele são apagados, e adicioná-lo de novo pergunta a você outra vez.",
+  "panelRemoveQuestionAddedShared": "Remover {title} de {maker}? Os dados salvos permanecem no outro painel. Ao adicioná-lo de novo, você precisará confirmar outra vez.",
+  "panelRemoveQuestionShared": "Remover {title}? Os dados salvos permanecem no outro painel.",
   "panelRemoveZone": "Solte aqui para remover",
   "panelRemoving": "Removendo...",
   "panelRetry": "Tentar de novo",

@@ -21,6 +21,7 @@ import { purgedTasksText, YOUR_PANELS_WORDS } from "./generalWords";
 import { HomeUpdateRow } from "./HomeUpdateRow";
 import { KeptFilesRow } from "./KeptFilesRow";
 import { LocalSeatSection } from "./LocalSeatSection";
+import { OffPanelList } from "./OffPanelList";
 import { ResetRow } from "./ResetRow";
 import { SharingSection } from "./SharingSection";
 import { ROW_GAP, SECTION_GAP, SectionLabel, SettingRow } from "./settingRows";
@@ -52,6 +53,7 @@ function YourPanelsRow() {
     async () => (await window.infinitary.settings.getPreferences()).panels,
   );
   const panels = save.value;
+  const switchRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     void save.refresh();
@@ -76,14 +78,22 @@ function YourPanelsRow() {
       error={save.error}
       title={YOUR_PANELS_WORDS.title}
       description={description}
+      below={
+        panels?.enabled === false && (
+          <OffPanelList focusSwitch={() => switchRef.current?.querySelector("button")?.focus()} />
+        )
+      }
       control={
-        <Switch
-          checked={panels?.enabled ?? true}
-          disabled={!panels || save.saving}
-          onChange={(checked) => {
-            void save.save(() => window.infinitary.settings.setPanels(checked));
-          }}
-        />
+        <div ref={switchRef}>
+          <Switch
+            aria-label={YOUR_PANELS_WORDS.title}
+            checked={panels?.enabled ?? true}
+            disabled={!panels || save.saving}
+            onChange={(checked) => {
+              void save.save(() => window.infinitary.settings.setPanels(checked));
+            }}
+          />
+        </div>
       }
     />
   );

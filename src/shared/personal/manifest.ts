@@ -239,6 +239,8 @@ export const personalPlacementSchema = z.strictObject({
  * reads them as the grant block `unservableGrants` and `consentSummary`
  * take; the capability schema re-checks them there.
  */
+export const personalTitleSchema = z.string().min(1).max(40);
+
 export const personalManifestSchema: z.ZodType<PersonalManifest> = z.strictObject({
   api: z
     .union([z.literal(1), z.literal(2)], {
@@ -250,7 +252,7 @@ export const personalManifestSchema: z.ZodType<PersonalManifest> = z.strictObjec
     .string()
     .regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/, "semver")
     .optional(),
-  title: z.string().min(1).max(40).optional(),
+  title: personalTitleSchema.optional(),
   placement: personalPlacementSchema.optional(),
   order: z.number().int().min(0).max(1_000).optional(),
   size: z.enum(["content", "fill"]).optional(),
@@ -394,6 +396,7 @@ export const personalExtensionViewSchema = z.object({
    */
   runbook: z.string().min(1).max(100).optional(),
   title: z.string().min(1).max(40),
+  sharedData: z.literal(true).optional(),
   placement: personalPlacementSchema,
   order: z.number().int(),
   size: z.enum(["content", "fill"]),

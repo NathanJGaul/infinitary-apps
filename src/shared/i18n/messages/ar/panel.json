@@ -136,6 +136,8 @@
   "panelRemoveOk": "حسنًا",
   "panelRemoveQuestion": "إزالة {title}؟ تُحذف بياناتها المحفوظة أيضًا.",
   "panelRemoveQuestionAdded": "إزالة {title} من {maker}؟ تُحذف بياناتها المحفوظة، وإضافتها مجددًا تسألك من جديد.",
+  "panelRemoveQuestionAddedShared": "إزالة {title} من {maker}؟ تبقى بياناتها المحفوظة مع اللوحة الأخرى، وستُسأل مجددًا عند إضافتها.",
+  "panelRemoveQuestionShared": "إزالة {title}؟ تبقى بياناتها المحفوظة مع اللوحة الأخرى.",
   "panelRemoveZone": "أفلِت هنا للإزالة",
   "panelRemoving": "جارٍ الإزالة...",
   "panelRetry": "إعادة المحاولة",

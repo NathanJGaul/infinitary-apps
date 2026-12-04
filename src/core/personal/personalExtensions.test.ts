@@ -919,6 +919,27 @@ describe("PersonalExtensions live build loop (Step 4)", () => {
     }
   });
 
+  it("refuses off-mode removal before the owning live builder's first save (approved manual removal plan)", async () => {
+    const h = await harness();
+    seedTask(h.tasks, { id: "t-a", title: "Build clock", status: "running" });
+    h.write("clock/panel.tsx", PANEL);
+    h.write("clock/manifest.json", JSON.stringify({ title: "Clock", origin: { taskId: "t-a" } }));
+    const service = await PersonalExtensions.start({ ...h, watch: false });
+    try {
+      commitAll(h.workspaceDir, "chore: keep the clock from the last turn");
+      await service.setEnabled(false);
+      service.beginLiveTask("t-a");
+      expect(await service.remove("clock")).toEqual({
+        removed: false,
+        committed: false,
+        building: "t-a",
+      });
+      expect(existsSync(join(h.workspaceDir, "clock", "panel.tsx"))).toBe(true);
+    } finally {
+      service.dispose();
+    }
+  });
+
   // Formal verification, rule 1 (the captain's report that a panel could
   // not be removed, and outside issue #318): a removal is refused exactly
   // while a live crewmate session is building that panel, and otherwise

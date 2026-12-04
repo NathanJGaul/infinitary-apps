@@ -119,8 +119,8 @@ export async function startHomePersonal(options: {
     // the same tree the Firstmate reads itself from (Step 3).
     skillsSourceDir: options.skillsSourceDir,
     cacheRoot: paths.personalCacheDir,
-    // The host-owned switch (Step 5): off, the service never seeds, scans,
-    // compiles, or loads a server module.
+    // The host-owned switch (Step 5): off, the service never seeds, compiles,
+    // or loads a server module. General can still read panel metadata.
     enabled: options.enabled,
     store: options.store,
     tasks: { get: (id) => tasks.get(id), onChange: (listener) => tasks.onChange(listener) },

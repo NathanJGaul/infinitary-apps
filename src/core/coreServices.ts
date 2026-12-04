@@ -3,7 +3,7 @@ import type { DeviceChip, DeviceInvite, DeviceInviteRequest, DeviceSystem } from
 import type { FmEvent } from "@shared/events";
 import type { ForgeChangesView } from "@shared/forges";
 import type { ModelCheckOutcome } from "@shared/modelCheck";
-import type { PanelRemoveAnswer } from "@shared/personal/panelRemoval";
+import type { OffPanel, PanelRemoveAnswer } from "@shared/personal/panelRemoval";
 import type { ProviderView } from "@shared/providers";
 import type { QuotaSnapshotView } from "@shared/quota";
 import type { SavedResetResult } from "@shared/savedResets";
@@ -214,7 +214,7 @@ export type CoreServices = {
   /** Personal extensions (talk-to-personalize Step 2): the seeded workspace, compiled and served. */
   personal: PersonalExtensions;
   /** Removes one of the captain's own or added panels, as the first mate's remove does (`inf:plugins:remove`). */
-  removePanel: (id: string) => Promise<PanelRemoveAnswer>;
+  removePanel: (id: string, confirmed?: OffPanel) => Promise<PanelRemoveAnswer>;
   /** What the window did with each panel, as it last said (`inf:plugins:personal:mounts`). */
   panelMounts: PanelMountsHolder;
   /**

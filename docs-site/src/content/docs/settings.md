@@ -41,6 +41,7 @@ See [Your other computers](/your-other-computers/).
   Off leaves the key and the microphone to other apps.
   See [The first mate](/the-first-mate/#talk-instead-of-typing).
 - **Your panels** takes down every panel your first mate built for you, and the ones you added, until you turn it back on.
+  While it is off, use the list under the switch to remove an own or added panel without turning panels back on.
 - **Keep a closed task's working files** sets how long a crewmate's evidence, temporary folder and scratch stay after its task closes: **A week**, **30 days**, **90 days**, **A year** or **Until I remove them**.
   A longer time moves them into a Kept working files folder, apart from the task's record, and deletes them when the time ends.
   **Open folder** shows them, and **Remove** deletes them all after one question; a shorter time says how many tasks' files it deletes and asks first.

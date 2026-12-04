@@ -141,6 +141,15 @@ export class Runbooks {
   private changed(): void {
     for (const listener of this.listeners) listener();
   }
+  /** Layout outlives a runbook switch, but bundled guidance contributes no panels. */
+  ownsPanelLayout(id: string): boolean {
+    return this.entries.some(
+      ({ manifest, source }) =>
+        source !== "builtin" &&
+        manifest.panels?.some((folder) => runbookPanelId(manifest, folder) === id),
+    );
+  }
+
   /**
    * The panels the runbooks you made or added show while they are on
    * (docs/runbooks.md, "Panels"), in runbook then manifest order. A built-in

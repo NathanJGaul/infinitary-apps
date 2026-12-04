@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "remove-a-panel-while-off",
+      "kind": "improvement",
+      "area": "other",
+      "title": "Remove a panel without turning it back on",
+      "body": "When Your panels is off, even in safe mode, Settings, General lists your own and added panels below the switch. Confirm Remove to delete one panel without running it. Saved data stays if another panel shares it.",
+      "picture": {
+        "dark": "remove-a-panel-while-off-dark.webp",
+        "light": "remove-a-panel-while-off-light.webp",
+        "alt": "Settings, General with Your panels off; the Open items row warns that its saved data goes too, beside Cancel and Remove"
+      },
+      "docsSite": ["panels", "settings"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -2310,6 +2310,8 @@
 "panelRemoveOk" = "Aceptar";
 "panelRemoveQuestion" = "¿Quitar %1$@? Sus datos guardados también se borran.";
 "panelRemoveQuestionAdded" = "¿Quitar %2$@ de %1$@? Sus datos guardados se borran y, si lo vuelves a añadir, se te pregunta de nuevo.";
+"panelRemoveQuestionAddedShared" = "¿Quitar %2$@ de %1$@? Sus datos guardados se conservan en el otro panel. Si lo vuelves a añadir, se te pedirá permiso otra vez.";
+"panelRemoveQuestionShared" = "¿Quitar %1$@? Sus datos guardados se conservan en el otro panel.";
 "panelRemoveZone" = "Suelta aquí para quitar";
 "panelRemoving" = "Quitando...";
 "panelRetry" = "Reintentar";

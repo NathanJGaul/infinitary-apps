@@ -258,5 +258,11 @@ export type FirstmateTurnOutcome =
 
 type PersonalizeOptions = Pick<
   PersonalizeDelegate,
-  "personal" | "removePersonal" | "uninstallPlugin" | "personalWorkspaceDir" | "gates" | "mounts"
+  | "personal"
+  | "removePersonal"
+  | "uninstallPlugin"
+  | "personalWorkspaceDir"
+  | "runbookOwnsLayout"
+  | "gates"
+  | "mounts"
 > & { preferences: ShellPreferencesService };

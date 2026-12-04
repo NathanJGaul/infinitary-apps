@@ -126,6 +126,8 @@
   "panelRemoveOk": "확인",
   "panelRemoveQuestion": "{title}을(를) 제거할까요? 저장된 데이터도 함께 삭제됩니다.",
   "panelRemoveQuestionAdded": "{maker}의 {title}을(를) 제거할까요? 저장된 데이터가 삭제되며, 다시 추가할 때 다시 묻습니다.",
+  "panelRemoveQuestionAddedShared": "{maker}의 {title}을(를) 제거할까요? 저장된 데이터는 다른 패널에 남으며, 다시 추가할 때 다시 묻습니다.",
+  "panelRemoveQuestionShared": "{title}을(를) 제거할까요? 저장된 데이터는 다른 패널에 남습니다.",
   "panelRemoveZone": "여기에 놓아 제거",
   "panelRemoving": "제거 중...",
   "panelRetry": "다시 시도",

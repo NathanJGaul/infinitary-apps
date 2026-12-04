@@ -79,7 +79,7 @@ export const mainRemoveFlow: RemoveFlow = createRemoveFlow((id) =>
 export function removablePanel(panel: {
   id: string;
   title: string;
-  removal?: { maker: string | null };
+  removal?: { maker: string | null; sharedData?: true };
 }): RemovablePanel | null {
-  return panel.removal ? { id: panel.id, title: panel.title, maker: panel.removal.maker } : null;
+  return panel.removal ? { id: panel.id, title: panel.title, ...panel.removal } : null;
 }

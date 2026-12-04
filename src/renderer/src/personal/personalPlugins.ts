@@ -198,7 +198,12 @@ export class PersonalPlugins {
               // A runbook's panel leaves with its runbook, never by itself.
               ...(view.runbook
                 ? { runbook: true as const }
-                : { removal: { maker: installed ? (view.by ?? null) : null } }),
+                : {
+                    removal: {
+                      maker: installed ? (view.by ?? null) : null,
+                      ...(view.sharedData ? { sharedData: true as const } : {}),
+                    },
+                  }),
             }),
           },
         },

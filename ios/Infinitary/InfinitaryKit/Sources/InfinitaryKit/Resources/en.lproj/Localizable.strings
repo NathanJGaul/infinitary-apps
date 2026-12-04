@@ -2310,6 +2310,8 @@
 "panelRemoveOk" = "OK";
 "panelRemoveQuestion" = "Remove %1$@? Its saved data goes too.";
 "panelRemoveQuestionAdded" = "Remove %2$@ by %1$@? Its saved data goes, and adding it again asks you again.";
+"panelRemoveQuestionAddedShared" = "Remove %2$@ by %1$@? Its saved data stays with the other panel, and adding it again asks you again.";
+"panelRemoveQuestionShared" = "Remove %1$@? Its saved data stays with the other panel.";
 "panelRemoveZone" = "Drop here to remove";
 "panelRemoving" = "Removing...";
 "panelRetry" = "Retry";

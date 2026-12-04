@@ -2310,6 +2310,8 @@
 "panelRemoveOk" = "OK";
 "panelRemoveQuestion" = "%1$@ entfernen? Seine gespeicherten Daten werden ebenfalls gelöscht.";
 "panelRemoveQuestionAdded" = "%2$@ von %1$@ entfernen? Seine gespeicherten Daten werden gelöscht, und wenn du es wieder hinzufügst, wirst du erneut gefragt.";
+"panelRemoveQuestionAddedShared" = "%2$@ von %1$@ entfernen? Die gespeicherten Daten bleiben beim anderen Panel. Beim erneuten Hinzufügen wirst du wieder gefragt.";
+"panelRemoveQuestionShared" = "%1$@ entfernen? Die gespeicherten Daten bleiben beim anderen Panel.";
 "panelRemoveZone" = "Hier ablegen zum Entfernen";
 "panelRemoving" = "Wird entfernt ...";
 "panelRetry" = "Erneut versuchen";
