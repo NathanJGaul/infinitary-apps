@@ -483,8 +483,8 @@ export type CrewMachines = {
   signInsOf(machine: string): Promise<ComputerSignIns | null>;
   /**
    * The computer's own account a conversation held there is bound to, as
-   * that computer last said (`PlacedState.accountId`): the one its usage is
-   * booked on. Never one of this Mac's accounts; undefined when it named none.
+   * that computer last said (`PlacedState.accountId`). Never one of this
+   * Mac's accounts; undefined when it named none.
    */
   servingAccount(session: ModelSession): string | undefined;
   /**
