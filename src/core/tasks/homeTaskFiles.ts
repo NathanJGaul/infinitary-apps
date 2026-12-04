@@ -41,44 +41,44 @@ export function tempRemovalOf(result: WorkOrderResponse<"inf:session:clean-temp"
   return { status: "absent", bytes: 0 };
 }
 
-/** Home wiring for what a closed task leaves on disk (docs/task-retention.md); each owner keeps its own passes. */
-export function startHomeTaskFiles({
-  paths,
-  tasks,
-  placed,
-  workspace,
-  leftoverPrograms,
-  workDevices,
-  ticker,
-  settings,
-  outsideReads,
-  devices,
-  devicesReadable,
-  homeName,
-}: {
-  paths: ClosedTaskFilesOptions["paths"] & KeptWorkingFilesOptions["paths"];
-  tasks: ClosedTaskFilesOptions["tasks"] & TaskTempFilesOptions["tasks"];
-  placed: Pick<PlacedSessions, "removeClosedTaskFiles" | "removeClosedTaskTemp">;
-  workspace: Pick<WorkspaceService, "deleteInBackground">;
-  leftoverPrograms: Pick<LeftoverPrograms, "settled">;
-  workDevices: Pick<WorkDevices, "onWorkDevice" | "inReach" | "ask" | "version">;
-  ticker: Pick<Ticker, "now" | "register">;
-  settings: Pick<
-    SettingsStore,
-    | "getKeptFilesLength"
-    | "setKeptFilesLength"
-    | "getKeptFilesRemovedAt"
-    | "setKeptFilesRemovedAt"
-    | "getKeptFilesThere"
-    | "setKeptFilesThere"
-  >;
-  outsideReads: Pick<OutsideReads, "filesOf" | "removed">;
-  /** The home's list of devices, for the computers that run work and their names. */
-  devices: () => readonly Pick<DeviceView, "id" | "kind" | "name">[];
-  /** Whether the home's list of devices could be read (`Pairing.readable`). */
-  devicesReadable: () => boolean;
-  homeName: () => string;
-}): KeptFilesControl {
+/**
+ * Home wiring for what a closed task leaves on disk (docs/task-retention.md);
+ * each owner keeps its own passes. `devices` is the home's list of devices,
+ * for the computers that run work and their names; `homeName` names this one.
+ */
+export function startHomeTaskFiles(
+  devices: { list(): readonly Pick<DeviceView, "id" | "kind" | "name">[]; readable(): boolean },
+  homeName: () => string,
+  {
+    paths,
+    tasks,
+    placed,
+    workspace,
+    leftoverPrograms,
+    workDevices,
+    ticker,
+    settings,
+    outsideReads,
+  }: {
+    paths: ClosedTaskFilesOptions["paths"] & KeptWorkingFilesOptions["paths"];
+    tasks: ClosedTaskFilesOptions["tasks"] & TaskTempFilesOptions["tasks"];
+    placed: Pick<PlacedSessions, "removeClosedTaskFiles" | "removeClosedTaskTemp">;
+    workspace: Pick<WorkspaceService, "deleteInBackground">;
+    leftoverPrograms: Pick<LeftoverPrograms, "settled">;
+    workDevices: Pick<WorkDevices, "onWorkDevice" | "inReach" | "ask" | "version">;
+    ticker: Pick<Ticker, "now" | "register">;
+    settings: Pick<
+      SettingsStore,
+      | "getKeptFilesLength"
+      | "setKeptFilesLength"
+      | "getKeptFilesRemovedAt"
+      | "setKeptFilesRemovedAt"
+      | "getKeptFilesThere"
+      | "setKeptFilesThere"
+    >;
+    outsideReads: Pick<OutsideReads, "filesOf" | "removed">;
+  },
+): KeptFilesControl {
   const removals = {
     last: () => settings.getKeptFilesRemovedAt(),
     record: (at: number) => settings.setKeptFilesRemovedAt(at),
@@ -102,8 +102,9 @@ export function startHomeTaskFiles({
   const elsewhere = new KeptFilesElsewhere({
     work: workDevices,
     computers: () =>
-      devicesReadable()
-        ? devices()
+      devices.readable()
+        ? devices
+            .list()
             .filter((device) => deviceRunsWork(device.kind))
             .map((device) => device.id)
         : null,
@@ -200,7 +201,7 @@ export function startHomeTaskFiles({
     folder: () => kept.folder(),
     computers: () => {
       const here = kept.view();
-      const names = new Map(devices().map((device) => [device.id, device.name]));
+      const names = new Map(devices.list().map((device) => [device.id, device.name]));
       const others = [...elsewhere.heldBy()]
         .filter(([, tasks]) => tasks.length > 0)
         .map(([deviceId, tasks]) => ({

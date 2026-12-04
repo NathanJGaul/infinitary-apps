@@ -1216,7 +1216,7 @@ export async function createServices(
   // Retired worktrees a quit left half-deleted finish deleting, below the UI.
   workspace.sweepTrash();
   // What a closed task left on disk goes on its owners' clocks (docs/task-retention.md).
-  const keptFiles = startHomeTaskFiles({
+  const keptFiles = startHomeTaskFiles(devices, homeName, {
     paths,
     tasks,
     placed,
@@ -1226,9 +1226,6 @@ export async function createServices(
     ticker,
     settings,
     outsideReads,
-    devices: () => devices.list(),
-    devicesReadable: () => devices.readable(),
-    homeName,
   });
   const flagship = new Flagship({
     vault,
