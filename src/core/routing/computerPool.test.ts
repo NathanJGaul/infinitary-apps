@@ -36,13 +36,27 @@ const computerPool = (
   signIns: ComputerSignIns | null | undefined,
   catalog: Parameters<typeof poolBy>[2],
   nowMs: number,
-) => poolBy(who, signIns, catalog, nowMs, choiceOver(who, signIns, () => nowMs));
+) =>
+  poolBy(
+    who,
+    signIns,
+    catalog,
+    nowMs,
+    choiceOver(who, signIns, () => nowMs),
+  );
 const actualComputerPool = (
   who: string,
   signIns: ComputerSignIns | null,
   catalog: Parameters<typeof actualPoolBy>[2],
   nowMs: number,
-) => actualPoolBy(who, signIns, catalog, nowMs, choiceOver(who, signIns, () => nowMs));
+) =>
+  actualPoolBy(
+    who,
+    signIns,
+    catalog,
+    nowMs,
+    choiceOver(who, signIns, () => nowMs),
+  );
 
 function account(id: string, providerId: string, extra: Partial<AccountView> = {}): AccountView {
   return {
@@ -275,6 +289,62 @@ describe("computerPool", () => {
       for (const id of ids.filter((id) => !spent(id)))
         expect(band(bound)).toBeLessThanOrEqual(band(id));
     }
+  });
+
+  // INF-8853: on a computer that runs work, every Claude sign-in sat at or under 10% of
+  // its weekly allowance, so all shared the near-floor band, and the spent one (0%,
+  // resetting soonest) had the highest spend priority. Opus was bound to it, read as
+  // spent, and a review that asked for Opus found "no serveable catalog model".
+  it("passes over a spent sign-in that resets soonest when every sign-in is near the floor, and routes to a model there", () => {
+    const DAY = 86_400_000;
+    const weekly = (accountId: string, percentRemaining: number, resetsInDays: number) => ({
+      provider: "claude",
+      label: "Claude",
+      accountId,
+      status: "ok" as const,
+      stale: false,
+      windows: [
+        {
+          id: "seven_day",
+          label: "7d",
+          percentRemaining,
+          resetsAtMs: NOW + resetsInDays * DAY,
+          windowSeconds: 7 * 86_400,
+        },
+      ],
+    });
+    const ids = ["acct_spent", "acct_gmail", "acct_four", "acct_three"];
+    const models = [{ provider: "anthropic-claude", id: "claude-opus-5-5" }];
+    const signIns = {
+      ...said(
+        ids.map((id) => account(id, "anthropic-claude")),
+        {
+          generatedAt: new Date(NOW).toISOString(),
+          fetchedAt: NOW,
+          providers: [
+            weekly("acct_spent", 0, 0.5),
+            weekly("acct_gmail", 6, 3),
+            weekly("acct_four", 4, 4),
+            weekly("acct_three", 3, 5),
+          ],
+        },
+      ),
+      served: ids.map((accountId) => ({ accountId, models })),
+    };
+    const pool = actualComputerPool("Mac mini", signIns, CATALOG, NOW);
+    const bound = pool?.modelAccounts.get("anthropic-claude/claude-opus-5-5");
+    expect(bound).not.toBe("acct_spent");
+    expect(["acct_gmail", "acct_four", "acct_three"]).toContain(bound);
+    const opus = pool?.catalog.find((model) => model.id === "claude-opus-5-5");
+    expect(opus?.effectivePercentRemaining).toBeGreaterThan(0);
+    const routed = route({
+      catalog: pool?.catalog ?? [],
+      available: pool?.available ?? [],
+      slotted: [{ provider: "anthropic-claude", id: "claude-opus-5-5", slot: "medium" }],
+      pins: [],
+      bucket: "medium",
+    });
+    expect(routed.choice).toEqual({ provider: "anthropic-claude", id: "claude-opus-5-5" });
   });
 
   it("carries the allowance as that computer read it, and none it did not read", () => {
