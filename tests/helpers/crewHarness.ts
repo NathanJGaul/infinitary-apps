@@ -939,8 +939,8 @@ export const bundledRunbooks = () =>
 
 /**
  * One computer that runs work, as the crew reads it: named, in reach unless
- * `ready` says otherwise, serving no account of its own, and answering
- * whatever else a case names in `fields`.
+ * `ready` says otherwise, serving no account of its own and saying none,
+ * and answering whatever else a case names in `fields`.
  */
 export function workComputer(
   id: string,
@@ -953,6 +953,7 @@ export function workComputer(
     nameOf: () => name,
     placeOf: () => signInPlace({ name, onThisMac: false }),
     accountOf: () => undefined,
+    signInsOf: async () => null,
     ...fields,
   } as unknown as CrewMachines;
 }

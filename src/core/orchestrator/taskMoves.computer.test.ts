@@ -230,6 +230,7 @@ describe("a started task moves to another computer (INF-1713, real git)", {
       served: async () => ({ accounts: { has: () => true }, modelAccounts: { has: () => true } }),
       servingAccount: () => undefined,
       accountOf: () => undefined,
+      signInsOf: async () => null,
       cutOffOf: () => undefined,
       knows: () => false,
       install,

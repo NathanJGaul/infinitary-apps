@@ -96,6 +96,7 @@ async function reopenedElsewhere(listsSections: boolean) {
     served: async () => ({ accounts: new Map() }),
     servingAccount: () => undefined,
     accountOf: () => undefined,
+    signInsOf: async () => null,
     cutOffOf: () => undefined,
     knows: () => false,
     listsChange: (_machine: string, change: string) => listsSections && change === "story-sections",
