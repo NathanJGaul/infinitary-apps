@@ -116,7 +116,7 @@ The captain's two rules:
       Opening it twice inside that gap reads once.
       A Pi account's catalog is asked for through Pi, whose own 4-hour window still decides whether pi.dev is asked, except OpenRouter's, which has none, so each such open asks pi.dev and OpenRouter again; Bedrock and custom connections are not asked at all.
     - A read deferred because a session held its store is no try: the one before it stands, and the next allowance reading starts it again (`ServedModels.retryDeferred`), not the next day.
-      It starts where the allowance read ends (`startHomeQuota`'s refresh), never on a snapshot push: a list read's own settle pushes the snapshot again, so a retry started from a push would start itself.
+      It starts where the allowance read ends (`OwnAllowance.reading`, on this Mac and on every computer that runs work), never on a snapshot push: a list read's own settle pushes the snapshot again, so a retry started from a push would start itself.
     - An allowance reading that names a different plan than the account's previous reading did (Claude's saved `subscriptionType`, Codex's `plan_type`) starts that account's read once (`PlanWatch`); the first reading only sets what later ones are compared with.
       Computers that run work read on a plan change too.
   - No user path awaits one: not launch, the first-run gate, opening Settings, starting a crewmate, or routing.

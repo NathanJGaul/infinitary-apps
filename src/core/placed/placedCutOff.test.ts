@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import type { CutOff } from "@shared/authFailure";
 import type { Card } from "@shared/cards";
 import type { FmEvent } from "@shared/events";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
@@ -23,6 +24,7 @@ import {
 } from "../../shared/ipc";
 import { type AccountBackend, statusFromHealth } from "../accounts/accountBackend";
 import { CredentialHealthService } from "../accounts/credentialHealthService";
+import { ownAllowance } from "../accounts/ownAccounts";
 import { CLAUDE_MODELS, claudeAvailableModels } from "../claude/claudeModels";
 import { CLAUDE_CONTROL_PROFILE } from "../claude/claudeQueryCore";
 import { resetStoreLeasesForTest } from "../claude/claudeStoreLease";
@@ -40,6 +42,7 @@ import { type HelperRun, startHelper } from "../helper/run";
 import { SessionHost } from "../helper/sessionHost";
 import { startSignIns } from "../helper/signIns";
 import { WorkingCopies } from "../helper/workingCopies";
+import { absentKeychain } from "../host";
 import { jobExitWake } from "../jobs/jobManager";
 import { createAccountStore } from "../models/accountStore";
 import { CrewSupervisor } from "../orchestrator/crewSupervisor";
@@ -484,7 +487,7 @@ async function world(options: { api?: boolean } = {}) {
   // starts, in the store `startComputerAccounts` builds: until its Claude
   // Code's list is read, the account serves Claude's shipped list.
   const credential = claudeCredential("mac-mini-login");
-  const { vault: computerVault } = createAccountStore(
+  const computerStore = createAccountStore(
     { accountsDir: join(dataDir, "accounts") },
     {
       backends: [credential.backend],
@@ -494,6 +497,16 @@ async function world(options: { api?: boolean } = {}) {
       rail: "home",
     },
   );
+  const { vault: computerVault } = computerStore;
+  // Its cut-off record, as `startComputerAccounts` builds it: never asking.
+  const computerAllowance = ownAllowance(computerStore, {
+    access: async () => undefined,
+    configDir: () => join(dataDir, "claude-config"),
+    keychain: absentKeychain,
+    mayAsk: false,
+  });
+  const noteCutOff = (accountId: string, cutOff: CutOff) =>
+    computerAllowance.noteCutOff(accountId, cutOff, null);
   const account = await computerVault.add(CLAUDE_PROVIDER_ID, "oauth", bridge);
   await computerVault.status(account.id, { refresh: true });
   // A Claude API connection there (a custom Anthropic Messages
@@ -553,6 +566,8 @@ async function world(options: { api?: boolean } = {}) {
     providers: () => [],
     allowance: () => null,
     readAllowance: async () => null,
+    setKeepGoingOnCredits: () => {},
+    noteCutOff,
     close: () => {},
   };
   // Its minute's health read, as `startComputerAccounts` composes it.
@@ -564,7 +579,7 @@ async function world(options: { api?: boolean } = {}) {
     },
     now: clock.now,
   });
-  const own = { vault: computerVault };
+  const own = { vault: computerVault, noteCutOff };
   // What it tells the home of its sign-ins unasked can come late - its
   // Claude Code's own status read is slow - so a test can hold it back.
   let late: Promise<void> | undefined;
@@ -615,7 +630,7 @@ async function world(options: { api?: boolean } = {}) {
             ? { backend: "pi" as const, accountId: API_ACCOUNT, runtime: apiThere }
             : bindHere(binding, own),
         accounts: ownAccounts(
-          async () => own,
+          async () => ({ noteCutOff }),
           () => {},
         ),
         log: () => {},
