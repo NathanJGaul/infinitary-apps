@@ -5,7 +5,7 @@
       "kind": "fix",
       "area": "crewmates",
       "title": "The permission bypass notice names the computer whose Claude Code policy turns it off",
-      "body": "When a Claude Code policy on another of your computers turns off permission bypass for the Claude crewmates there, the notice now names that computer and says how to keep Claude on it. Before, the notice spoke of the computer your first mate runs on, whose policy was not the cause.",
+      "body": "When a Claude Code policy on another of your computers turns off permission bypass for the Claude crewmates there, the notice now names that computer and says how to keep Claude on it. Before, no notice went up when the policy was on another of your computers.",
       "picture": {
         "dark": "claude-bypass-notice-there-dark.webp",
         "light": "claude-bypass-notice-there-light.webp",
