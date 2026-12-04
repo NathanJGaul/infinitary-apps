@@ -1,8 +1,8 @@
 /**
- * How a release step's GitHub reads wait out GitHub not answering: 30 seconds
- * between tries, for up to 30 minutes a read, the patience of the phone job's
- * reads (scripts/phone-order.ts), since GitHub has answered server errors for
- * over twenty minutes during its own incidents.
+ * How a release or batch step's GitHub reads wait out GitHub not answering:
+ * 30 seconds between tries, for up to 30 minutes a read, the patience of the
+ * phone job's reads (scripts/phone-order.ts), since GitHub has answered server
+ * errors for over twenty minutes during its own incidents.
  */
 const GITHUB_PATIENCE = { pauseMs: 30_000, patienceMs: 30 * 60_000 };
 

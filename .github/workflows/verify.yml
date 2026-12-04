@@ -1072,10 +1072,12 @@ jobs:
         continue-on-error: true
         with: &confirm-reader-checkout
           ref: ${{ inputs.ref || github.ref }}
-          # The failure reader and the job names it reads the run by.
+          # The failure reader, the job names it reads the run by, and the
+          # patience its reads wait out GitHub not answering with.
           sparse-checkout: |
             scripts/batch-failures.mjs
             scripts/batch-pull.mjs
+            scripts/github-patience.mjs
           sparse-checkout-cone-mode: false
       - name: Wait until GitHub takes the job's token
         if: ${{ !cancelled() && steps.reader-checkout.outcome == 'failure' }}
@@ -1086,6 +1088,11 @@ jobs:
         if: ${{ !cancelled() && steps.reader-checkout.outcome == 'failure' }}
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with: *confirm-reader-checkout
+      # GitHub answered this step's read of the run's jobs 502 after about
+      # ten seconds, and the step, which sent each read once, failed the
+      # confirm of a group whose tests had passed (run 47241410907). Its
+      # reads wait out GitHub not answering instead, each wait named in the
+      # log (scripts/github-patience.mjs).
       - id: read
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
         env:
@@ -1093,6 +1100,8 @@ jobs:
         with:
           script: |
             const {pathToFileURL} = require('node:url');
+            const {waitOutGitHub} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/github-patience.mjs`).href);
+            waitOutGitHub(github, {log: core.info});
             const {groupFailure} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/batch-failures.mjs`).href);
             await groupFailure({github, context, core, group: process.env.GROUP});
       - if: steps.read.outputs.found == 'unanswerable'

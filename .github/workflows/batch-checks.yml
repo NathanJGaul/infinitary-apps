@@ -485,11 +485,16 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ inputs.head }}
-          # The failure reader and the job names it reads the run by.
+          # The failure reader, the job names it reads the run by, and the
+          # patience its reads wait out GitHub not answering with.
           sparse-checkout: |
             scripts/batch-failures.mjs
             scripts/batch-pull.mjs
+            scripts/github-patience.mjs
           sparse-checkout-cone-mode: false
+      # Each read waits out a server error or a lost connection, as each Linux
+      # test group's confirm does (verify.yml's linux-tests-confirm), so one
+      # slow answer from GitHub does not hold a batch whose tests passed.
       - id: read
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
         env:
@@ -497,6 +502,8 @@ jobs:
         with:
           script: |
             const {pathToFileURL} = require('node:url');
+            const {waitOutGitHub} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/github-patience.mjs`).href);
+            waitOutGitHub(github, {log: core.info});
             const {failures} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/batch-failures.mjs`).href);
             await failures({github, context, core, replaced: JSON.parse(process.env.REPLACED || '[]')});
 

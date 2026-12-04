@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "batch-failures-wait-out-github",
+      "reason": "The merge batch's failure reader now asks GitHub again after a server error or a lost connection, so one slow answer no longer fails a confirm whose tests passed; this changes only how the project's own checks run."
+    }
+  ]
+}
