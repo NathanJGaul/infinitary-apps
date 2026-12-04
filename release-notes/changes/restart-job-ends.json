@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "restart-job-ends",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "A crewmate hears once when a restart ends its background work",
+      "body": "When Infinitary quits, crashes or restarts on any of your computers while a crewmate's long build or test is still running, the crewmate now hears exactly once that it ended, on the computer that runs it and on the first mate's computer alike. Before, a crewmate on another computer could wait on work that a restart had already ended, a background task of its own Claude conversation was forgotten after a crash, and an end could reach the crewmate twice when the link between your computers dropped.",
+      "noPicture": "Nothing on screen changes; the crewmate's next turn says the work ended.",
+      "noDocsSite": "No docs site page describes what happens to background work across a restart.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

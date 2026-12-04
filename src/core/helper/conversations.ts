@@ -230,7 +230,7 @@ export async function startConversations(options: {
   const jobs = new JobManager({
     // Each job's row in its task's folder, so the next start can tell the
     // home of a job this run's end cuts off (`SessionHost`).
-    rows: tasks.jobRows,
+    rows: tasks.jobRowStore,
     onChange: () => host?.jobsChanged(),
     onExit: (exit) => host?.jobExit(exit),
     now: ticker.now,

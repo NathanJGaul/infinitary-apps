@@ -434,6 +434,17 @@ export class InboxStore {
   }
 
   /**
+   * A wake a lane hears once per fact whoever tells it again (a background
+   * job's end, `JobEnds`): its once-name about the lane and its row, in one
+   * transaction. Answers null when the name was spent already.
+   */
+  enqueueOnce(recipient: string, body: TypedWake & { once: string }): number | null {
+    return this.transaction(() =>
+      this.recordOnce(recipient, body.once) ? this.enqueue(recipient, body) : null,
+    );
+  }
+
+  /**
    * A captain's own act a lane hears once per fact (the taken-back wake,
    * docs/task-capture.md "Taking back a message"): its once-name and its
    * row, stamped with the captain's origin, in one transaction. Answers

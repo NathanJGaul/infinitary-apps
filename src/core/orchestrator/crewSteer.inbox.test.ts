@@ -87,6 +87,8 @@ describe("the durable inbox (design A)", () => {
       { now: hostClock, cardStore, inbox },
     );
     inbox.resetInFlight();
+    // Boot tells each job end the quit left before its sweep (`recoverAtBoot`).
+    fresh.jobEnds.recover();
     await fresh.watch.sweepInbox(clock.now);
     await settle();
 

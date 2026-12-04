@@ -1,12 +1,16 @@
 import { resolve as resolvePath } from "node:path";
+import type { FmEvent } from "@shared/events";
 import { reportSummary } from "@shared/feed";
 import { formatDurationShort } from "@shared/quotaSignals";
 import { cutText } from "@shared/textCut";
+import { interruptedJobNote } from "../bootRecovery";
 import { OrderTooLongError } from "../connection/orderFrame";
 import { unstepped } from "../freeze/passSteps";
+import { type JobExit, jobExitWake } from "../jobs/jobManager";
 import { capWithOverflow } from "../overflow";
 import { errorText } from "../personal/errorText";
 import { NotOpenThere } from "../placed/crewMachines";
+import type { Told } from "../session/conversationRules";
 import type { AnsweredRead } from "../session/openReads";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import {
@@ -275,34 +279,65 @@ export class CrewWatch {
   }
 
   /**
-   * A background job's exit becomes the crewmate's next turn (R2), through
+   * A background job's end becomes the crewmate's next turn (`JobEnds`):
+   * its exit, a job a stop or crash of the computer running it cut off,
+   * or a Claude client's background task that ended with its client. It is
+   * kept once by the job's id, so an end told again after a lost answer or
+   * a restart wakes nobody twice. A task already ended keeps one feed line.
+   */
+  deliverJobEnd(end: JobExit): Told {
+    const ended =
+      end.interrupted === "quit" || end.interrupted === "crash"
+        ? interruptedJobNote(end, (id) => this.core.options.tasks.get(id)?.title)
+        : undefined;
+    return this.deliverJobResult(
+      end.ownerId,
+      { ...jobExitWake(end, "crewmate"), once: `job-end:${end.jobId}` },
+      ended,
+    );
+  }
+
+  /**
+   * A background job's result becomes the crewmate's next turn (R2), through
    * the durable inbox: recorded on the task's lane, delivered now on an
    * idle session, at turn end behind a streaming one, after a resume for a
    * task a previous process left idle - and never silently dropped, because
    * the row outlives any failed delivery and the quit itself. `result` is
-   * the typed `job-exit` wake; the replay hands over the recorded text.
+   * the typed `job-exit` wake; the replay hands over the recorded text. A
+   * wake with a once-name the lane already heard changes nothing. Answers
+   * `refused` when the task ended first, after the feed line `ended`, or
+   * the default one, says so.
    */
-  deliverJobResult(taskId: string, result: WakeBody): void {
+  deliverJobResult(
+    taskId: string,
+    result: WakeBody,
+    ended?: Extract<FmEvent, { type: "firstmate_note" }>,
+  ): Told {
+    const inbox = this.core.options.inbox;
+    const enqueue = (): boolean =>
+      typeof result !== "string" && result.once !== undefined
+        ? inbox.enqueueOnce(taskId, { ...result, once: result.once }) !== null
+        : (inbox.enqueue(taskId, result), true);
     const task = this.core.tasks.get(taskId);
     if (task?.session && !task.turn.closing) {
       this.noteTaskActivity(task);
-      this.core.options.inbox.enqueue(taskId, result);
+      if (!enqueue()) return "kept";
       // A started task in the backlog keeps it on its lane until a Start.
       if (this.core.facts.inBacklog(taskId))
         this.core.steer.tellBacklogNews(taskId, renderWake(result));
       else if (!task.turn.busy)
         this.afterMoveLooks(taskId, () => this.core.turns.deliverPendingToTask(task));
-      return;
+      return "kept";
     }
     const record = this.core.options.tasks.get(taskId);
     if (record && TaskService.isResumable(record) && record.sessionFile) {
-      this.core.options.inbox.enqueue(taskId, result);
+      if (!enqueue()) return "kept";
       // A held lane keeps it until its account serves again, or until a
       // started task in the backlog is started again.
-      if (this.core.facts.laneHeld(taskId)) return;
+      if (this.core.facts.laneHeld(taskId)) return "kept";
       if (this.core.facts.inBacklog(taskId)) {
         this.core.steer.tellBacklogNews(taskId, renderWake(result));
-        return;
+        return "kept";
       }
       this.afterMoveLooks(taskId, () => {
         void this.core.sessions
@@ -312,15 +347,18 @@ export class CrewWatch {
             // The row is durable; the tick sweep retries the resume.
           });
       });
-      return;
+      return "kept";
     }
     // The task ended first (WI-2): nothing from a dead task wakes anyone.
     // One self-contained feed line says the job finished; its output is moot.
-    this.core.options.broadcastEvent({
-      type: "firstmate_note",
-      text: `A background job finished after ${record ? `"${record.title}"` : `task ${taskId}`} ended; its output was set aside.`,
-      taskId,
-    });
+    this.core.options.broadcastEvent(
+      ended ?? {
+        type: "firstmate_note",
+        text: `A background job finished after ${record ? `"${record.title}"` : `task ${taskId}`} ended; its output was set aside.`,
+        taskId,
+      },
+    );
+    return "refused";
   }
 
   /**

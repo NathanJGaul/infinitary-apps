@@ -114566,6 +114566,13 @@
                                 "type": {
                                   "type": "string",
                                   "const": "context_compacted"
+                                },
+                                "turn": {
+                                  "type": "string",
+                                  "enum": [
+                                    "goes-on",
+                                    "unknown"
+                                  ]
                                 }
                               },
                               "required": [

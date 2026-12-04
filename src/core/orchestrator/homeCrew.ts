@@ -42,6 +42,7 @@ import type { SecretBrings } from "../secrets/bring";
 import type { SecretsSettings } from "../secrets/settings";
 import { readSelfSourceAsync } from "../selfSource/resolve";
 import type { SessionBinder } from "../session/binding";
+import type { JobEnds } from "../session/conversationRules";
 import type { HomePersonalSet } from "../session/homePersonalSet";
 import { LOCAL_MACHINE_ID, type SessionFactories } from "../session/session";
 import type { CardStore } from "../storage/cardStore";
@@ -115,6 +116,7 @@ export function startHomeCrew({
   credentialHealth,
   forgeSignIns,
   jobs,
+  jobEnds,
   computerLoads,
   ledger,
   changeDelivery,
@@ -180,6 +182,7 @@ export function startHomeCrew({
   credentialHealth: Pick<CredentialHealthService, "tick">;
   forgeSignIns: HomeForges["signIns"];
   jobs: JobManager;
+  jobEnds: JobEnds;
   computerLoads: HomeDevices["computerLoads"];
   ledger: DecisionStore;
   changeDelivery: ChangeDelivery;
@@ -329,6 +332,7 @@ export function startHomeCrew({
       // The sign-ins where projects live, on the same tick (PR 1.2).
       void forgeSignIns.checkHealth();
     },
+    jobEnds,
     hasRunningJobs: (taskId) =>
       jobs.hasRunningJobs(taskId) ||
       computerLoads.hasTask(taskId, tasks.get(taskId)?.deviceId ?? null),

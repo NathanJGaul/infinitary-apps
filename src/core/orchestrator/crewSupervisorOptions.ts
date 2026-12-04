@@ -43,6 +43,7 @@ import type { KindClassifier } from "../routing/kindClassifier";
 import type { Router } from "../routing/router";
 import type { Runbooks } from "../runbooks/runbooks";
 import type { SecretsCommand } from "../secrets/requests";
+import type { JobEnds } from "../session/conversationRules";
 import type { SessionBinding, SessionFactories, SessionSpec, TaskShell } from "../session/session";
 import type { DeclaredCardInput, SecretUsesElsewhere } from "../session/tools";
 import type { CardStore } from "../storage/cardStore";
@@ -433,6 +434,12 @@ export type CrewSupervisorOptions = {
   quotaGateRefValid?: (ref: string) => boolean;
   /** A task's running background jobs count as liveness (R2 + P4). */
   hasRunningJobs?: (taskId: string) => boolean;
+  /**
+   * The app's job ends, over its saved job rows (`JobStore`), so a Claude
+   * client's background tasks outlive a crash. Absent, the crew keeps its
+   * client tasks' rows in memory.
+   */
+  jobEnds?: JobEnds;
   /**
    * The task's first run waiting in its computer's heavy-run line, from a
    * fresh reading of that line (docs/heavy-runs.md). Absent means none is told.

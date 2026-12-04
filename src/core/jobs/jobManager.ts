@@ -10,9 +10,10 @@ import { processRoots } from "../placed/processRoots";
 import type { ShellGroups } from "../placed/shellGroups";
 import { windowsJobs } from "../placed/windowsProcesses";
 import { hostPlatform } from "../platform";
+import type { JobRowStore } from "../session/conversationRules";
 import type { TaskShell } from "../session/session";
 import type { AppDatabase } from "../storage/db";
-import { type InterruptedJob, JobStore } from "../storage/jobStore";
+import { JobStore } from "../storage/jobStore";
 import { atUtilityQos } from "../utilityQos";
 
 /**
@@ -23,10 +24,12 @@ import { atUtilityQos } from "../utilityQos";
  *
  * Job lifetime is app lifetime: quit kills the processes and leaves each
  * one's row, marked, where its rows are kept - the jobs table on the home,
- * the task's own folder on a computer that runs work (`JobRows`). Rows left
- * there at boot are the honest record: a marked one the quit stopped; an
- * unmarked one was running when the app ended without its quit, and since
- * jobs run detached, its command may have run on, even to the end.
+ * the task's own folder on a computer that runs work (`JobRowStore`). A
+ * job that exits keeps its row: whoever hears the exit (`JobEnds.exited`)
+ * lets it go once its owner's home kept the end. Rows left at boot are the
+ * honest record: a marked one the quit stopped; an unmarked one was running
+ * when the app ended without its quit, and since jobs run detached, its
+ * command may have run on, even to the end (`JobEnds.recover`).
  */
 
 export type JobExit = {
@@ -46,19 +49,6 @@ export type JobExit = {
    * client while Infinitary ran on (`CrewSupervisor`, `SessionHost`).
    */
   interrupted?: "quit" | "crash" | "client";
-};
-
-/**
- * Where each background job's row is kept while it runs, so the next start
- * can name what the last one's end cut off (the module comment): the home's
- * jobs table (`JobStore`), or a task's folder on a computer that runs work
- * (`PlacedTasks.jobRows`), whose conversation names them (`SessionHost`).
- */
-export type JobRows = {
-  add(job: { id: string; ownerId: string; command: string; startedAt: number }): void;
-  remove(id: string, ownerId: string): void;
-  /** The quit has sent this job its kill, at `at` on the job's clock. */
-  markStoppedByQuit(id: string, ownerId: string, at: number): void;
 };
 
 export type BashOutcome =
@@ -88,14 +78,16 @@ type RunningJob = {
 export type JobManagerOptions = {
   onChange?: () => void;
   /**
-   * The home's database, whose jobs table keeps the rows and answers
-   * `reportInterrupted`. Absent with no `rows` either (tests) means no
-   * interrupted-at-quit record.
+   * The home's database, whose jobs table keeps the rows. Absent with no
+   * `rows` either (tests) means no record outlives the process.
    */
   db?: AppDatabase;
-  /** Where the rows are kept instead, by a reader of its own (`JobRows`). */
-  rows?: JobRows;
-  /** The wake: one call per background-job exit, with the bounded tail. */
+  /** Where the rows are kept instead (`JobRowStore`). */
+  rows?: JobRowStore;
+  /**
+   * The wake: one call per background-job exit, with the bounded tail. Its
+   * row stays until the hearer lets it go (`JobEnds.exited`).
+   */
   onExit: (exit: JobExit) => void;
   /**
    * The host's one clock (the ticker's): a job's `startedAt`, which the
@@ -139,24 +131,13 @@ export class JobManager {
    */
   private readonly limited = new Map<string, { answering: boolean }>();
   private readonly now: () => number;
-  private readonly store: JobStore | undefined;
-  /** The interrupted-at-quit record; absent with neither (tests). */
-  private readonly rows: JobRows | undefined;
+  /** The rows that outlive the process; absent with neither (tests). */
+  private readonly rows: JobRowStore | undefined;
 
   constructor(private readonly options: JobManagerOptions) {
     const now = options.now;
     this.now = now ? () => now() : () => Date.now();
-    this.store = options.db ? new JobStore(options.db) : undefined;
-    this.rows = options.rows ?? this.store;
-  }
-
-  /**
-   * Boot: rows left by a previous process are jobs its quit stopped, or that
-   * were running when it ended without one. Returns them (cleared) so the
-   * caller can say which, honestly, once.
-   */
-  reportInterrupted(): InterruptedJob[] {
-    return this.store?.takeInterrupted() ?? [];
+    this.rows = options.rows ?? (options.db ? new JobStore(options.db) : undefined);
   }
 
   /**
@@ -288,7 +269,7 @@ export class JobManager {
         becameJob = true;
         this.jobs.set(id, job);
         this.options.onChange?.();
-        this.rows?.add({ id, ownerId: input.ownerId, command: input.command, startedAt });
+        this.rows?.keep({ id, ownerId: input.ownerId, command: input.command, startedAt });
         resolve({ kind: "job", jobId: id, tail: renderOutput(job.output) });
       };
 
@@ -302,10 +283,11 @@ export class JobManager {
         this.jobs.delete(id);
         this.options.onChange?.();
         // Only a job has a row. The quit's kill leaves it for the next boot
-        // to name; a job that finished on its own before the kill landed
-        // leaves none.
-        if (becameJob && (job.stoppedBy !== "quit" || signal === null))
-          this.rows?.remove(id, input.ownerId);
+        // to name, and so does an exit, for its hearer to let go once its
+        // owner heard it; a job that finished on its own before the quit's
+        // kill landed is no news, and leaves none.
+        if (becameJob && job.stoppedBy === "quit" && signal === null)
+          this.rows?.forget(id, input.ownerId);
         if (!becameJob) {
           resolve({ kind: "done", exitCode: code, output: renderOutput(job.output) });
           return;
@@ -384,7 +366,7 @@ export class JobManager {
     for (const job of this.jobs.values()) {
       if (job.ownerId !== ownerId) continue;
       job.stoppedBy = "owner";
-      this.rows?.remove(job.id, job.ownerId);
+      this.rows?.forget(job.id, job.ownerId);
       killGroup(job, "SIGTERM");
     }
   }
@@ -398,7 +380,7 @@ export class JobManager {
     for (const job of this.jobs.values()) {
       job.stoppedBy = "quit";
       killGroup(job, "SIGKILL");
-      this.rows?.markStoppedByQuit(job.id, job.ownerId, this.now());
+      this.rows?.markStopped(job.id, job.ownerId, this.now());
     }
   }
 }

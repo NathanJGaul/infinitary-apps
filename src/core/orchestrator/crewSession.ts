@@ -18,6 +18,7 @@ import type { SelfSourceFacts } from "../selfSource/resolve";
 import { sourceContext, sourceIdentity } from "../selfSource/resolve";
 import { serveAnswerFiles } from "../session/answerFiles";
 import { SESSION_COMPACTION } from "../session/compaction";
+import { CREWMATE_RETRIES } from "../session/conversationRules";
 import type { OpenReads } from "../session/openReads";
 import {
   ANTIGRAVITY_TOKEN,
@@ -113,12 +114,6 @@ export type CrewmateSpec = CrewmateToolDelegate & {
 
 /** The effort a crewmate asks for when routing named none. */
 const CREWMATE_THINKING: ThinkingLevel = "medium";
-
-/**
- * The retries a crewmate's provider gets before a turn fails, on every
- * computer: a computer that runs work takes it when the home names none.
- */
-export const CREWMATE_RETRIES = 2;
 
 /** A Claude session id, as the app mints it and the client reports it. */
 const CLAUDE_SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -223,21 +223,6 @@ export const LEDGER: Ledger = {
     },
 
     // Conversations and tools.
-    "client-background-tasks": {
-      merges: "restart-rules",
-      sides: [
-        { path: "src/core/orchestrator/crewToolHooks.ts", name: "keepClientTasks" },
-        { path: "src/core/helper/sessionHost.ts", name: "keepClientTasks" },
-      ],
-    },
-    "stranded-jobs": {
-      merges: "restart-rules",
-      sides: [
-        { path: "src/core/bootRecovery.ts", name: "interruptedJobNote" },
-        { path: "src/core/storage/jobStore.ts", name: "takeInterrupted" },
-        { path: "src/core/helper/placedTasks.ts", name: "markStoppedByQuit" },
-      ],
-    },
     "cut-turn": {
       merges: "restart-rules",
       sides: [
@@ -245,14 +230,6 @@ export const LEDGER: Ledger = {
         { path: "src/core/storage/taskRecords.ts", name: "interruptLeftRunning" },
         { path: "src/core/helper/sessionHost.ts", name: "interruptNumberedTurn" },
         { path: "src/core/placed/placedSession.ts", name: "ended" },
-      ],
-    },
-    "busy-and-idle-let-go": {
-      merges: "restart-rules",
-      sides: [
-        { path: "src/core/orchestrator/crewSessions.ts", name: "conversationBusy" },
-        { path: "src/core/placed/placedSession.ts", name: "isStreaming" },
-        { path: "src/core/helper/sessionHost.ts", name: "busy" },
       ],
     },
     "outside-data-pass": {
@@ -267,13 +244,6 @@ export const LEDGER: Ledger = {
       sides: [
         { path: "src/core/orchestrator/crewToolHooks.ts", name: "follow" },
         { path: "src/core/helper/sessionHost.ts", name: "held.unsubscribe = await followCompletions(" },
-      ],
-    },
-    "jsonl-ledgers": {
-      merges: "restart-rules",
-      sides: [
-        { path: "src/core/placed/placedLedger.ts", name: "PlacedLedger" },
-        { path: "src/core/helper/placedTasks.ts", name: "append" },
       ],
     },
     "session-spec": {
@@ -407,6 +377,8 @@ export const LEDGER: Ledger = {
   },
 
   nameOnly: {
+    "src/core/placed/placedLedger.ts PlacedLedger":
+      "the home's record of the calls a conversation on another computer made; Ledger is the release notes' catalog",
     "src/core/standby/takeOver.ts TakeOverHere":
       "a standby taking over the home on this computer; folderMove's TakeOver moves the data folder",
     "src/core/tasks/leftBehind.ts LeftBehindHere": "this computer's record of what finished tasks left; LeftBehind is the shape it holds",

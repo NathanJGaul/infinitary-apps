@@ -185,9 +185,9 @@ describe("a conversation held on a computer that runs work", () => {
     // the one it kills, and an end without its stop leaves the other as is.
     const tasks = new PlacedTasks(at.dataDir);
     const startedAt = Date.now() - 20 * 60_000;
-    tasks.jobRows.add({ id: "45d291d9", ownerId: TASK, command: "pnpm test:ios", startedAt });
-    tasks.jobRows.add({ id: "5e1f0c2a", ownerId: TASK, command: "pnpm build", startedAt });
-    tasks.jobRows.markStoppedByQuit("45d291d9", TASK, startedAt + 12 * 60_000);
+    tasks.jobRowStore.keep({ id: "45d291d9", ownerId: TASK, command: "pnpm test:ios", startedAt });
+    tasks.jobRowStore.keep({ id: "5e1f0c2a", ownerId: TASK, command: "pnpm build", startedAt });
+    tasks.jobRowStore.markStopped("45d291d9", TASK, startedAt + 12 * 60_000);
     // A third job exits now, and the home is slow to answer.
     at.host().jobExit({
       jobId: "7c3a9e10",

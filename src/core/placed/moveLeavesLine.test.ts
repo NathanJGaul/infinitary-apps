@@ -110,6 +110,7 @@ async function world() {
       runtime: () => undefined,
       isPersonalTask: () => false,
       clientJobStart: () => undefined,
+      clientTaskCount: () => 0,
       modelName: () => "",
       beingUpdated: () => false,
       waitsOnAwaySource: () => false,

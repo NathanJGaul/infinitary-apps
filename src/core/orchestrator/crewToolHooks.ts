@@ -15,7 +15,6 @@ import type {
   ReadWorkflowInput,
 } from "../forge";
 import { hostEnv } from "../hostEnv";
-import { jobExitWake } from "../jobs/jobManager";
 import { knowledgeBinding } from "../knowledge/knowledgeTools";
 import {
   crewmateCardBodiesDir,
@@ -35,12 +34,7 @@ import {
   throwIfGivenUp,
   untilLimit,
 } from "../session/requestLimit";
-import {
-  type ClientBackgroundTask,
-  LOCAL_MACHINE_ID,
-  type ModelSession,
-  type SessionEvent,
-} from "../session/session";
+import { LOCAL_MACHINE_ID, type ModelSession, type SessionEvent } from "../session/session";
 import { wrapToolSlots } from "../session/toolCrossing";
 import type { SecretUsesElsewhere } from "../session/tools";
 import {
@@ -60,7 +54,6 @@ import type { CrewmateSpec } from "./crewSession";
 import type { PersonalLiveDelegate } from "./crewSupervisorOptions";
 import { readerReport, readerReportRefusal } from "./readerData";
 import { servedNewestBody, servedNewestWords, servedResolutionForTask } from "./readerResolution";
-import type { WakeBody } from "./wakes";
 import { deliverableOf } from "./workShape";
 
 const SECRET_USE_CONFIRMATION = contractChange("secret-use-confirmation");
@@ -443,7 +436,7 @@ export class CrewToolHooks {
     task.clientJobs = undefined;
     task.clientJobsSince = undefined;
     task.clientJob = undefined;
-    task.clientTasks.clear();
+    this.core.jobEnds.clientClosed(task.id);
     const unsubscribe = await followCompletions(
       session,
       (event) => {
@@ -495,7 +488,7 @@ export class CrewToolHooks {
             (event.count ?? 0) > 0 ? (task.clientJobsSince ?? this.core.now()) : undefined;
           task.clientJob = (event.count ?? 0) > 0 ? event.job : undefined;
           if (event.count === undefined) this.clientEnded(task);
-          else if (event.tasks) this.keepClientTasks(task, event.tasks);
+          else this.core.jobEnds.clientNamed(task.id, event.tasks);
           this.core.facts.broadcastCrewCounts();
           return;
         }
@@ -560,50 +553,14 @@ export class CrewToolHooks {
   }
 
   /**
-   * The background tasks this Mac's Claude client names for the crewmate
-   * now, each keeping when it was first seen. A conversation on another
-   * computer names none here: that computer keeps and tells its own
-   * (`SessionHost`).
-   */
-  private keepClientTasks(task: TaskRuntime, named: readonly ClientBackgroundTask[]): void {
-    const kept: TaskRuntime["clientTasks"] = new Map();
-    for (const { id, description } of named)
-      kept.set(id, { description, since: task.clientTasks.get(id)?.since ?? this.core.now() });
-    task.clientTasks = kept;
-  }
-
-  /**
    * The crewmate's Claude client ended while this Mac ran on, and the
    * background tasks it still ran ended with it: each becomes the
-   * crewmate's `[job]` turn, once, so it never waits on them. A task being
-   * stopped has nobody waiting.
+   * crewmate's `[job]` turn, once, so it never waits on them (`JobEnds`). A
+   * task being stopped has nobody waiting.
    */
   private clientEnded(task: TaskRuntime): void {
-    if (!task.turn.closing)
-      for (const [id, run] of task.clientTasks)
-        this.core.watch.deliverJobResult(task.id, this.clientTaskEnd(task, id, run, "client"));
-    task.clientTasks.clear();
-  }
-
-  /** A Claude client's background task that ended with it, as the crewmate's `job-exit` wake. */
-  clientTaskEnd(
-    task: TaskRuntime,
-    id: string,
-    run: { description: string; since: number },
-    interrupted: "client" | "quit",
-  ): WakeBody {
-    return jobExitWake(
-      {
-        jobId: id,
-        ownerId: task.id,
-        command: run.description,
-        exitCode: null,
-        durationMs: Math.max(0, this.core.now() - run.since),
-        tail: "",
-        interrupted,
-      },
-      "crewmate",
-    );
+    if (task.turn.closing) this.core.jobEnds.clientClosed(task.id);
+    else this.core.jobEnds.clientEnded(task.id);
   }
 
   /**

@@ -23,6 +23,11 @@ import { keepsThere } from "../routing/computerPool";
 import type { PiModelRef } from "../routing/routingEngine";
 import { crewRunbookText } from "../runbooks/runbooks";
 import { summaryCompaction } from "../session/compaction";
+import {
+  type ConversationFacts,
+  conversationWorking,
+  keepsClient,
+} from "../session/conversationRules";
 import { OpenReads } from "../session/openReads";
 import {
   LOCAL_MACHINE_ID,
@@ -962,7 +967,6 @@ export class CrewSessions {
       turnStartedAt: this.core.now(),
       quietLevel: 0,
       wallClockEscalated: false,
-      clientTasks: new Map(),
       openCalls: new Map(),
       unreadSteers: [],
       queuedSteers: [],
@@ -1566,12 +1570,17 @@ export class CrewSessions {
     const runtime = this.core.tasks.get(taskId);
     if (this.core.moves.isMoving(taskId)) return true;
     if (!runtime) return false;
-    return (
-      runtime.turn.busy ||
-      !runtime.session ||
-      runtime.session.isStreaming() ||
-      runtime.clientTasks.size > 0
-    );
+    return conversationWorking(this.facts(runtime));
+  }
+
+  /** What the home knows of a crewmate's conversation now; a runtime with no session is still opening one. */
+  private facts(runtime: TaskRuntime): ConversationFacts {
+    return {
+      opening: !runtime.session,
+      turn: runtime.turn.busy,
+      streaming: runtime.session?.isStreaming() === true,
+      clientTasks: this.core.jobEnds.clientTasks(runtime.id).size,
+    };
   }
 
   /**
@@ -1612,10 +1621,16 @@ export class CrewSessions {
     if (!session || runtime.clientLetGo || runtime.backend !== "claude") return false;
     if (now - Math.max(runtime.lastEventAt, runtime.turnEndedAt ?? 0) < IDLE_CLIENT_MS)
       return false;
-    if (this.conversationBusy(runtime.id) || (runtime.clientJobs ?? 0) > 0) return false;
+    if (this.core.moves.isMoving(runtime.id)) return false;
     const options = this.core.options;
-    if (options.hasRunningJobs?.(runtime.id) === true) return false;
-    return options.inbox.deliverable(runtime.id, INBOX_ATTEMPT_MAX).length === 0;
+    return !keepsClient(
+      {
+        ...this.facts(runtime),
+        jobs: (runtime.clientJobs ?? 0) + (options.hasRunningJobs?.(runtime.id) === true ? 1 : 0),
+        waiting: options.inbox.deliverable(runtime.id, INBOX_ATTEMPT_MAX).length,
+      },
+      true,
+    );
   }
 
   /** A live crewmate holds its conversation's files. */
