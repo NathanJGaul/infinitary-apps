@@ -164604,7 +164604,16 @@ ${startersHtml()}`;
       since: number(),
       resetsAt: number().optional(),
       credits: literal(true).optional()
-    }).optional()
+    }).optional(),
+    /**
+     * The models of this account held on a spent usage-credits allowance
+     * while it serves its others (docs/quota.md, "A hold on one model"):
+     * each model id, when the hold began and when it resets (epoch ms). A
+     * computer that runs work tells its home this with its sign-ins, so a
+     * task there on that model waits as one on the home's own accounts does.
+     * Absent when none stands.
+     */
+    modelHolds: array(object({ model: string(), since: number(), resetsAt: number() })).optional()
   });
   const machineLoginOutcomeSchema = _enum(["signed-out", "kept", "not-signed-out"]);
   const appFollowStepSchema = _enum(["getting", "waiting", "restarting", "cannot", "failed"]);
