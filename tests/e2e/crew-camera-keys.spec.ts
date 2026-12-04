@@ -69,7 +69,9 @@ test("the approved crew camera pans, zooms at the pointer and returns to fit", a
     await expect.poll(async () => (await center()).scale).toBeCloseTo(rest.scale);
     await pressWindowKey(app.app, "Escape");
     await expect(browsing).toHaveCount(0);
-    await expect(page.locator("[data-crew-model-name]:focus, [data-crew-mark]:focus")).toHaveCount(0);
+    await expect(page.locator("[data-crew-model-name]:focus, [data-crew-mark]:focus")).toHaveCount(
+      0,
+    );
 
     const crewmate = page.locator('[data-crew-model-name="sample-0-0"]');
     await crewmate.click();
