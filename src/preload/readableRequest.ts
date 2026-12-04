@@ -212,14 +212,8 @@ export const REQUEST_COPY = {
     fallback: "Could not change whether this account keeps going on credits. Please try again.",
     prefix: "Could not change whether this account keeps going on credits: ",
   },
-  "inf:accounts:allowance-reader": {
-    fallback: "Could not save this account's allowance reader. Please try again.",
-    prefix: "Could not save this account's allowance reader: ",
-  },
-  "inf:accounts:allowance-reader-check": {
-    fallback: "Could not run the allowance reader. Please try again.",
-    prefix: "Could not run the allowance reader: ",
-  },
+  "inf:accounts:allowance-reader": { fallback: m.settingsSaveFailed(), prefix: "" },
+  "inf:accounts:allowance-reader-check": { fallback: m.settingsSaveFailed(), prefix: "" },
   "inf:accounts:set-enabled": {
     fallback: "Could not pause or resume this account. Please try again.",
     prefix: "Could not pause or resume this account: ",

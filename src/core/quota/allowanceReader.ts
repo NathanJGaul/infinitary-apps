@@ -9,6 +9,7 @@ import type { QuotaWindowView } from "@shared/quota";
 import { hostEnv } from "../hostEnv";
 import { hostPlatform } from "../platform";
 import { buildWindow, SESSION_WINDOW_SECONDS, WEEKLY_WINDOW_SECONDS } from "./pace";
+import { claudeWindowLabel } from "./providers/claude";
 
 /**
  * Runs an allowance reader and reads what it prints (docs/quota.md, "An
@@ -20,15 +21,16 @@ import { buildWindow, SESSION_WINDOW_SECONDS, WEEKLY_WINDOW_SECONDS } from "./pa
  */
 
 /**
- * The window ids a reading may name that keep their meaning: Claude's own
- * session and weekly windows, their per-model weeklies, and a monthly one.
+ * The window ids a reading may name that keep their meaning, and Claude's
+ * labels for them (`claudeWindowLabel`): Claude's own session and weekly
+ * windows, their per-model weeklies, and a monthly one.
  */
-const KNOWN_WINDOWS: Readonly<Record<string, { label: string; seconds?: number }>> = {
-  five_hour: { label: "session", seconds: SESSION_WINDOW_SECONDS },
-  seven_day: { label: "weekly", seconds: WEEKLY_WINDOW_SECONDS },
-  seven_day_opus: { label: "weekly (Opus)", seconds: WEEKLY_WINDOW_SECONDS },
-  seven_day_sonnet: { label: "weekly (Sonnet)", seconds: WEEKLY_WINDOW_SECONDS },
-  monthly: { label: "monthly" },
+const KNOWN_WINDOWS: Readonly<Record<string, { seconds?: number }>> = {
+  five_hour: { seconds: SESSION_WINDOW_SECONDS },
+  seven_day: { seconds: WEEKLY_WINDOW_SECONDS },
+  seven_day_opus: { seconds: WEEKLY_WINDOW_SECONDS },
+  seven_day_sonnet: { seconds: WEEKLY_WINDOW_SECONDS },
+  monthly: {},
 };
 
 /** The most windows one reading may carry; more is not a reading. */
@@ -102,7 +104,9 @@ export function parseAllowanceReading(
     windows.push(
       buildWindow({
         id: known ? id : `reader_${own}`,
-        label: shortText(slot.label, MAX_LABEL) ?? known?.label ?? id.slice(0, MAX_LABEL),
+        label:
+          shortText(slot.label, MAX_LABEL) ??
+          (known ? claudeWindowLabel(id) : id.slice(0, MAX_LABEL)),
         percentRemaining: left,
         ...(resetsAtMs !== undefined ? { resetsAtMs } : {}),
         ...(seconds !== undefined ? { windowSeconds: seconds } : {}),

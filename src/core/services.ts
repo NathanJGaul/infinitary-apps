@@ -16,6 +16,7 @@ import {
   type TaskView,
 } from "@shared/tasks";
 import type { WorkPosture } from "@shared/workPosture";
+import { allowanceReaderSettings } from "./accounts/allowanceReaderSettings";
 import { startClaudeAccountCards } from "./accounts/claudeAccountCardsHost";
 import { startClaudeAccountCardsThere } from "./accounts/claudeAccountCardsThere";
 import { createOwnAccounts } from "./accounts/ownAccounts";
@@ -698,25 +699,12 @@ export async function createServices(
     signIns: deviceSignIns,
   } = homeDevices;
   const deviceById = (id: string) => devices.list().find((device) => device.id === id);
-  // An allowance reader is saved and run on the computer that keeps its
-  // account: this one, or a computer that runs work (docs/quota.md, "An allowance reader").
-  const setAllowanceReader: CoreServices["setAllowanceReader"] = async (
-    accountId,
-    command,
-    deviceId,
-  ) => {
-    if (deviceId) {
-      await deviceSignIns.setAllowanceReader(deviceId, accountId, command);
-      return;
-    }
-    vault.setAllowanceReader(accountId, command ?? undefined);
-    own.allowance.forget(accountId);
-    await quota.refresh("demand");
-  };
-  const checkAllowanceReader: CoreServices["checkAllowanceReader"] = (command, deviceId) =>
-    deviceId
-      ? deviceSignIns.checkAllowanceReader(deviceId, command)
-      : own.allowance.checkReader(command);
+  const readerSettings = allowanceReaderSettings({
+    vault,
+    allowance: own.allowance,
+    refresh: (reason) => quota.refresh(reason),
+    signIns: deviceSignIns,
+  });
   // A phone that left the list drops its Diagnostics install ID
   // (docs/sharing.md, "A phone's events"); an unreadable list drops none.
   const keepPhones = () => {
@@ -1693,8 +1681,7 @@ export async function createServices(
     auth,
     vault,
     setKeepGoingOnCredits: (...args) => setKeepGoingOnCredits(...args),
-    setAllowanceReader,
-    checkAllowanceReader,
+    ...readerSettings,
     claudeSignInEnded: claudeCards.signInEnded,
     redeemSavedReset: (accountId, options) => {
       if (!savedResets) throw new Error("Infinitary is still starting.");

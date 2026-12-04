@@ -12754,6 +12754,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `paused`;
   }
+  function settingsSubscriptionsReaderLine() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يمكن لقارئ الرصيد قياسه: اختر قارئ الرصيد من قائمة هذا الصف.`;
+      case "de":
+        return `Ein Kontingent-Leser kann es messen: Wähle „Kontingent-Leser“ im Menü dieser Zeile.`;
+      case "es":
+        return `Un lector de asignación puede medirla: elige Lector de asignación en el menú de esta fila.`;
+      case "fr":
+        return `Un lecteur d’allocation peut la mesurer : choisissez Lecteur d’allocation dans le menu de cette ligne.`;
+      case "ja":
+        return `利用枠リーダーで測れます。この行のメニューから「利用枠リーダー」を選んでください。`;
+      case "ko":
+        return `한도 리더로 측정할 수 있습니다. 이 행의 메뉴에서 한도 리더를 선택하세요.`;
+      case "pt-BR":
+        return `Um leitor de franquia pode medi-la: escolha Leitor de franquia no menu desta linha.`;
+      case "zh-Hans":
+        return `额度读取器可以测量它：在此行的菜单中选择“额度读取器”。`;
+      case "zh-Hant":
+        return `額度讀取器可以測量它：在這一列的選單中選擇「額度讀取器」。`;
+      case "en-XA":
+        return `[Åñ áļļöŵáñçé ŕéáðéŕ çáñ ɱéášûŕé îţ: çĥööšé Åļļöŵáñçé ŕéáðéŕ îñ ţĥîš ŕöŵ'š ɱéñû. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮An allowance reader can measure it: choose Allowance reader in this row's menu.‬`;
+    }
+    return `An allowance reader can measure it: choose Allowance reader in this row's menu.`;
+  }
   function settingsSubscriptionsReading() {
     switch (currentLanguage()) {
       case "ar":
@@ -17444,6 +17471,7 @@ ${events}` : prompt;
     organization: "sent through your organization's address",
     "claude-settings": "sent through the address in your Claude Code settings"
   };
+  const CLAUDE_ACCESS_REASON = "claude_access";
   const CLAUDE_ACCESS_REFUSED_TEXT = {
     organization: "Work is paused because your organization's Claude sign-in was refused. Renew it the way your organization asks, then press Try again.",
     "claude-settings": "Work is paused because the Claude sign-in in your Claude Code settings was refused. Renew it, then press Try again."
@@ -17473,6 +17501,12 @@ ${events}` : prompt;
      * account keeps serving on the credits set up with its provider. Absent is off.
      */
     keepGoingOnCredits: boolean().optional(),
+    /**
+     * The allowance reader the person saved for this account (docs/quota.md,
+     * "An allowance reader"), so Settings can show and edit it. Absent is
+     * none, and on an older side.
+     */
+    allowanceReader: string().optional(),
     /**
      * Use saved resets on their own (docs/quota.md "Saved resets on their
      * own"): with work waiting on its spent Codex allowance, Infinitary may
@@ -17558,202 +17592,6 @@ ${events}` : prompt;
     confirmed: string().optional(),
     reason: string().optional()
   });
-  const customFileWarningSchema = _enum([
-    /** `apiKey`: the key is typed on each computer instead. */
-    "key",
-    "oauth",
-    "auth-header",
-    /** A header value naming an environment variable (`$`) or a command (`!`). */
-    "header-reference",
-    "model-overrides",
-    "sampling",
-    /** A model's own `baseUrl` or `api` that differs from its connection's. */
-    "model-address",
-    "model-headers",
-    /** Another Pi setting Infinitary does not read, such as `promptCache`. */
-    "unused",
-    /** Kept history and the summary's room do not fit the model's window. */
-    "compaction"
-  ]);
-  const customFileRefusalSchema = _enum([
-    /** Its name is a provider Pi has built in, which it would repoint. */
-    "built-in",
-    "address",
-    /** No `api`, or one Infinitary does not speak. */
-    "protocol",
-    /** A setting has the wrong shape, such as a model without an id or one listed twice. */
-    "invalid"
-  ]);
-  const customFileDefinitionSchema = object({
-    label: string().min(1).max(64),
-    baseUrl: string().max(4096),
-    protocol: customProtocolSchema,
-    headers: array(
-      object({ name: string().max(128), secret: boolean(), value: string().optional() })
-    ),
-    compaction: customCompactionSchema.optional(),
-    models: array(customModelInputSchema)
-  });
-  const customFileConnectionSchema = object({
-    /** The provider's key in the file: the connection's identity there. */
-    name: string(),
-    refused: customFileRefusalSchema.optional(),
-    warnings: array(
-      object({
-        kind: customFileWarningSchema,
-        model: string().optional(),
-        /** The file's own key, such as `apiKey` or `promptCache`. */
-        key: string().max(128).optional()
-      })
-    ),
-    definition: customFileDefinitionSchema.optional()
-  });
-  object({
-    path: string().nullable(),
-    failure: _enum(["missing", "unreadable", "invalid"]).optional(),
-    connections: array(customFileConnectionSchema)
-  });
-  const customHomeConnectionSchema = customFileDefinitionSchema.extend({
-    models: array(customModelInputSchema.extend({ homeCheck: customHomeCheckSchema.optional() }))
-  });
-  const customHomeDefinitionSchema = object({
-    name: string().min(1).max(256),
-    definition: customHomeConnectionSchema
-  });
-  const forgeSignInStateSchema = _enum(["ok", "needs_reauth", "unavailable", "unknown"]);
-  const forgeServerViewSchema = object({
-    kind: string().min(1).max(32),
-    name: string().min(1).max(64),
-    /** This kind also offers browser sign-in with a registered application. */
-    browser: boolean().optional()
-  }).strict();
-  const forgeSignInViewSchema = object({
-    /** The host name the sign-in is for, lower case ("github.com"). */
-    host: string().min(1).max(253),
-    /** The person's word for the host ("GitHub", a GitHub Enterprise host's address). */
-    name: string().min(1).max(64),
-    /** Who the host says the person is; null until it has answered once. */
-    login: string().max(100).nullable(),
-    state: forgeSignInStateSchema,
-    /** How many of the person's projects live on this host. */
-    projects: number().int().nonnegative(),
-    /** When the sign-in was made. */
-    since: number().int().nonnegative(),
-    /** Public application identifier, never an application secret. */
-    applicationId: string().max(256).optional(),
-    server: forgeServerViewSchema.optional(),
-    /** The sign-in is GitHub CLI's, asked each time it is needed; absent for the app's own. */
-    way: _enum(["cli"]).optional()
-  }).strict();
-  const forgeHostViewSchema = object({
-    host: string().min(1).max(253),
-    name: string().min(1).max(64),
-    server: forgeServerViewSchema.optional()
-  }).strict();
-  const forgeSignInFlowSchema = object({
-    host: string().min(1).max(253),
-    userCode: string().min(1).max(32),
-    verificationUri: string().url(),
-    expiresAt: number().int().nonnegative()
-  }).strict();
-  const forgeStartProblemSchema = _enum([
-    "not-allowed",
-    "client",
-    "scope",
-    "not-found",
-    "unreachable",
-    "answer"
-  ]);
-  const forgeSignInEndSchema = object({
-    host: string().min(1).max(253),
-    end: _enum(["expired", "failed"]),
-    /** Why a browser sign-in could not start, as the host answered; absent when it gave no reason. */
-    problem: forgeStartProblemSchema.optional()
-  }).strict();
-  object({
-    signIns: array(forgeSignInViewSchema),
-    hosts: array(forgeHostViewSchema),
-    /** The kinds of server a host can be added by its address and a key: a chip each. */
-    servers: array(forgeServerViewSchema).optional(),
-    flow: forgeSignInFlowSchema.nullable(),
-    ended: forgeSignInEndSchema.nullable(),
-    /** GitHub CLI is installed on this computer, so a GitHub host can sign in through it. */
-    githubCli: boolean().optional()
-  }).strict();
-  const forgeProjectSchema = object({
-    fullName: string(),
-    cloneUrl: string(),
-    url: string().nullable(),
-    updatedAt: string().nullable(),
-    private: boolean()
-  });
-  object({
-    projects: array(forgeProjectSchema),
-    complete: boolean()
-  });
-  const forgeKeySignInSchema = object({
-    kind: string().min(1).max(32),
-    address: string().min(1).max(2e3),
-    key: string().min(1).max(1024)
-  }).strict();
-  const forgeBrowserSignInSchema = object({
-    kind: string().min(1).max(32),
-    address: string().min(1).max(2e3),
-    applicationId: string().trim().regex(/^[A-Za-z0-9_-]{20,256}$/)
-  }).strict();
-  const forgeKeyProblemSchema = _enum([
-    "address",
-    "public-host",
-    "key",
-    "refused",
-    "unreachable",
-    "not-server"
-  ]);
-  discriminatedUnion("ok", [
-    object({ ok: literal(true), host: string().min(1).max(253) }).strict(),
-    object({
-      ok: literal(false),
-      problem: forgeKeyProblemSchema,
-      host: string().max(253).nullable()
-    }).strict()
-  ]);
-  const forgeCliProblemSchema = _enum([
-    "not-github",
-    "missing",
-    "none",
-    "refused",
-    "unreachable",
-    "failed"
-  ]);
-  discriminatedUnion("ok", [
-    object({ ok: literal(true), host: string().min(1).max(253) }).strict(),
-    object({
-      ok: literal(false),
-      problem: forgeCliProblemSchema,
-      host: string().max(253).nullable()
-    }).strict()
-  ]);
-  const FORGE_HOST_NAME = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/;
-  const forgeChangeRowSchema = object({
-    host: string().min(1).max(253),
-    /** `owner/name`; a GitLab project's whole path, `group/subgroup/name`. */
-    project: string().min(1).max(200),
-    number: number().int().nonnegative(),
-    /** The host's own name for it: `#12` on GitHub, `!4` on GitLab. */
-    label: string().min(1).max(32).optional(),
-    title: string().max(1e3),
-    url: string().max(2e3),
-    draft: boolean(),
-    checks: _enum(["passed", "failed", "pending", "none"]),
-    updatedAt: string().max(64).nullable()
-  }).strict();
-  object({
-    /** Whether any host has the app's sign-in; with none there is nothing to list. */
-    signedIn: boolean(),
-    /** False when a signed-in host could not be read this time; the rows are then empty. */
-    reachable: boolean(),
-    changes: array(forgeChangeRowSchema)
-  }).strict();
   const reasoningSchema = object({
     level: _enum(["off", "minimal", "low", "medium", "high", "xhigh", "max", "default"]),
     lower: _enum(["quick", "capped"]).optional()
@@ -18024,6 +17862,217 @@ ${events}` : prompt;
   function isSensedProvider(providerId) {
     return allowanceProviderOf(providerId) !== void 0;
   }
+  const ALLOWANCE_READER_COMMAND_MAX = 4096;
+  const ALLOWANCE_READER_FAILURES = [
+    "reader_failed",
+    "reader_timeout",
+    "reader_unreadable"
+  ];
+  const allowanceReaderCommandSchema = string().trim().min(1).max(ALLOWANCE_READER_COMMAND_MAX).refine((command) => !command.includes("\0"));
+  union([
+    object({
+      ok: literal(true),
+      windows: array(quotaWindowViewSchema),
+      plan: string().optional()
+    }),
+    object({ ok: literal(false), reason: _enum(ALLOWANCE_READER_FAILURES) })
+  ]);
+  const customFileWarningSchema = _enum([
+    /** `apiKey`: the key is typed on each computer instead. */
+    "key",
+    "oauth",
+    "auth-header",
+    /** A header value naming an environment variable (`$`) or a command (`!`). */
+    "header-reference",
+    "model-overrides",
+    "sampling",
+    /** A model's own `baseUrl` or `api` that differs from its connection's. */
+    "model-address",
+    "model-headers",
+    /** Another Pi setting Infinitary does not read, such as `promptCache`. */
+    "unused",
+    /** Kept history and the summary's room do not fit the model's window. */
+    "compaction"
+  ]);
+  const customFileRefusalSchema = _enum([
+    /** Its name is a provider Pi has built in, which it would repoint. */
+    "built-in",
+    "address",
+    /** No `api`, or one Infinitary does not speak. */
+    "protocol",
+    /** A setting has the wrong shape, such as a model without an id or one listed twice. */
+    "invalid"
+  ]);
+  const customFileDefinitionSchema = object({
+    label: string().min(1).max(64),
+    baseUrl: string().max(4096),
+    protocol: customProtocolSchema,
+    headers: array(
+      object({ name: string().max(128), secret: boolean(), value: string().optional() })
+    ),
+    compaction: customCompactionSchema.optional(),
+    models: array(customModelInputSchema)
+  });
+  const customFileConnectionSchema = object({
+    /** The provider's key in the file: the connection's identity there. */
+    name: string(),
+    refused: customFileRefusalSchema.optional(),
+    warnings: array(
+      object({
+        kind: customFileWarningSchema,
+        model: string().optional(),
+        /** The file's own key, such as `apiKey` or `promptCache`. */
+        key: string().max(128).optional()
+      })
+    ),
+    definition: customFileDefinitionSchema.optional()
+  });
+  object({
+    path: string().nullable(),
+    failure: _enum(["missing", "unreadable", "invalid"]).optional(),
+    connections: array(customFileConnectionSchema)
+  });
+  const customHomeConnectionSchema = customFileDefinitionSchema.extend({
+    models: array(customModelInputSchema.extend({ homeCheck: customHomeCheckSchema.optional() }))
+  });
+  const customHomeDefinitionSchema = object({
+    name: string().min(1).max(256),
+    definition: customHomeConnectionSchema
+  });
+  const forgeSignInStateSchema = _enum(["ok", "needs_reauth", "unavailable", "unknown"]);
+  const forgeServerViewSchema = object({
+    kind: string().min(1).max(32),
+    name: string().min(1).max(64),
+    /** This kind also offers browser sign-in with a registered application. */
+    browser: boolean().optional()
+  }).strict();
+  const forgeSignInViewSchema = object({
+    /** The host name the sign-in is for, lower case ("github.com"). */
+    host: string().min(1).max(253),
+    /** The person's word for the host ("GitHub", a GitHub Enterprise host's address). */
+    name: string().min(1).max(64),
+    /** Who the host says the person is; null until it has answered once. */
+    login: string().max(100).nullable(),
+    state: forgeSignInStateSchema,
+    /** How many of the person's projects live on this host. */
+    projects: number().int().nonnegative(),
+    /** When the sign-in was made. */
+    since: number().int().nonnegative(),
+    /** Public application identifier, never an application secret. */
+    applicationId: string().max(256).optional(),
+    server: forgeServerViewSchema.optional(),
+    /** The sign-in is GitHub CLI's, asked each time it is needed; absent for the app's own. */
+    way: _enum(["cli"]).optional()
+  }).strict();
+  const forgeHostViewSchema = object({
+    host: string().min(1).max(253),
+    name: string().min(1).max(64),
+    server: forgeServerViewSchema.optional()
+  }).strict();
+  const forgeSignInFlowSchema = object({
+    host: string().min(1).max(253),
+    userCode: string().min(1).max(32),
+    verificationUri: string().url(),
+    expiresAt: number().int().nonnegative()
+  }).strict();
+  const forgeStartProblemSchema = _enum([
+    "not-allowed",
+    "client",
+    "scope",
+    "not-found",
+    "unreachable",
+    "answer"
+  ]);
+  const forgeSignInEndSchema = object({
+    host: string().min(1).max(253),
+    end: _enum(["expired", "failed"]),
+    /** Why a browser sign-in could not start, as the host answered; absent when it gave no reason. */
+    problem: forgeStartProblemSchema.optional()
+  }).strict();
+  object({
+    signIns: array(forgeSignInViewSchema),
+    hosts: array(forgeHostViewSchema),
+    /** The kinds of server a host can be added by its address and a key: a chip each. */
+    servers: array(forgeServerViewSchema).optional(),
+    flow: forgeSignInFlowSchema.nullable(),
+    ended: forgeSignInEndSchema.nullable(),
+    /** GitHub CLI is installed on this computer, so a GitHub host can sign in through it. */
+    githubCli: boolean().optional()
+  }).strict();
+  const forgeProjectSchema = object({
+    fullName: string(),
+    cloneUrl: string(),
+    url: string().nullable(),
+    updatedAt: string().nullable(),
+    private: boolean()
+  });
+  object({
+    projects: array(forgeProjectSchema),
+    complete: boolean()
+  });
+  const forgeKeySignInSchema = object({
+    kind: string().min(1).max(32),
+    address: string().min(1).max(2e3),
+    key: string().min(1).max(1024)
+  }).strict();
+  const forgeBrowserSignInSchema = object({
+    kind: string().min(1).max(32),
+    address: string().min(1).max(2e3),
+    applicationId: string().trim().regex(/^[A-Za-z0-9_-]{20,256}$/)
+  }).strict();
+  const forgeKeyProblemSchema = _enum([
+    "address",
+    "public-host",
+    "key",
+    "refused",
+    "unreachable",
+    "not-server"
+  ]);
+  discriminatedUnion("ok", [
+    object({ ok: literal(true), host: string().min(1).max(253) }).strict(),
+    object({
+      ok: literal(false),
+      problem: forgeKeyProblemSchema,
+      host: string().max(253).nullable()
+    }).strict()
+  ]);
+  const forgeCliProblemSchema = _enum([
+    "not-github",
+    "missing",
+    "none",
+    "refused",
+    "unreachable",
+    "failed"
+  ]);
+  discriminatedUnion("ok", [
+    object({ ok: literal(true), host: string().min(1).max(253) }).strict(),
+    object({
+      ok: literal(false),
+      problem: forgeCliProblemSchema,
+      host: string().max(253).nullable()
+    }).strict()
+  ]);
+  const FORGE_HOST_NAME = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/;
+  const forgeChangeRowSchema = object({
+    host: string().min(1).max(253),
+    /** `owner/name`; a GitLab project's whole path, `group/subgroup/name`. */
+    project: string().min(1).max(200),
+    number: number().int().nonnegative(),
+    /** The host's own name for it: `#12` on GitHub, `!4` on GitLab. */
+    label: string().min(1).max(32).optional(),
+    title: string().max(1e3),
+    url: string().max(2e3),
+    draft: boolean(),
+    checks: _enum(["passed", "failed", "pending", "none"]),
+    updatedAt: string().max(64).nullable()
+  }).strict();
+  object({
+    /** Whether any host has the app's sign-in; with none there is nothing to list. */
+    signedIn: boolean(),
+    /** False when a signed-in host could not be read this time; the rows are then empty. */
+    reachable: boolean(),
+    changes: array(forgeChangeRowSchema)
+  }).strict();
   const savedResetResultSchema = object({
     outcome: _enum(["used", "nothing-to-reset", "none-left"]),
     left: number().int().nonnegative().optional()
@@ -18294,6 +18343,29 @@ ${events}` : prompt;
       request: tuple([object({ accountId: string().min(1).max(256), on: boolean() })])
     },
     /**
+     * Saves or removes the allowance reader of one of that computer's own
+     * accounts (docs/quota.md, "An allowance reader"), saved only there, from
+     * the contract change `allowance-reader`: the command crosses, approved by
+     * the person's Save, and its rows reach the home as that computer's
+     * sign-ins, whole.
+     */
+    "inf:sign-ins:allowance-reader": {
+      request: tuple([
+        object({
+          accountId: string().min(1).max(256),
+          command: allowanceReaderCommandSchema.nullable()
+        })
+      ])
+    },
+    /**
+     * Check now in the allowance reader's sheet for one of that computer's
+     * own accounts: runs the command once there and answers what it read,
+     * saving nothing (the contract change `allowance-reader`).
+     */
+    "inf:sign-ins:allowance-reader-check": {
+      request: tuple([object({ command: allowanceReaderCommandSchema })])
+    },
+    /**
      * Renames, pauses or resumes, and prefers one of that computer's own
      * accounts, saved only there, from the contract change
      * `computer-account-settings`. Its rows reach the home as that computer's
@@ -18430,6 +18502,11 @@ ${events}` : prompt;
      * `computer-keep-going`). Absent means it does not, so the item stays dim.
      */
     keepGoing: boolean().optional(),
+    /**
+     * It runs an allowance reader for its own accounts (the contract change
+     * `allowance-reader`). Absent means it does not, so the item stays dim.
+     */
+    allowanceReader: boolean().optional(),
     /**
      * It renames, pauses and prefers its own accounts and reads its allowance
      * on request (the contract change `computer-account-settings`). Absent
@@ -20510,7 +20587,10 @@ ${events}` : prompt;
     const kind = rowKind(account, row);
     const identity = account.identity ?? row?.account;
     const plan = account.plan ?? row?.plan;
-    const sub = account.access ? CLAUDE_ACCESS_LABEL[account.access] : [
+    const sub = account.access ? [
+      CLAUDE_ACCESS_LABEL[account.access],
+      account.allowanceReader && kind === "ok" && row?.measuredAt !== void 0 ? measuredAgeText(row.measuredAt, now).replaceAll(" ", " ") : void 0
+    ].filter(Boolean).join(" · ") : [
       plan ?? kindCopy(account.kind),
       identity,
       // A row signed out names no login; its state says what to do instead.
@@ -20528,7 +20608,8 @@ ${events}` : prompt;
       sub,
       meters: [],
       signIn: false,
-      retry: false
+      retry: false,
+      ...account.access && account.allowanceReader ? { reader: true } : {}
     };
     if (kind === "auth") {
       view.stateText = account.providerId === BEDROCK_PROVIDER_ID ? [settingsSubscriptionsSignInAgainState(), row?.detail].filter(Boolean).join(" ") : emptyQuotaText("auth_required");
@@ -20570,6 +20651,8 @@ ${events}` : prompt;
         if (row.detail) view.stateText = row.detail;
       } else {
         view.stateText = row.detail ?? emptyQuotaText(row.status);
+        if (account.access && !account.allowanceReader && row.reason === CLAUDE_ACCESS_REASON)
+          view.stateText = `${view.stateText} ${settingsSubscriptionsReaderLine()}`;
         return account.access ? withHold(view, account, now) : view;
       }
     }

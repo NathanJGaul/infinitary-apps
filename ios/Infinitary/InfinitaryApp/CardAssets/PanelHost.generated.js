@@ -30867,6 +30867,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${key} released`;
   }
+  function commandAllowanceReader() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تعيين قارئ الرصيد`;
+      case "de":
+        return `Kontingent-Leser festlegen`;
+      case "es":
+        return `Configurar un lector de asignación`;
+      case "fr":
+        return `Définir un lecteur d’allocation`;
+      case "ja":
+        return `利用枠リーダーを設定`;
+      case "ko":
+        return `한도 리더 설정`;
+      case "pt-BR":
+        return `Definir um leitor de franquia`;
+      case "zh-Hans":
+        return `设置额度读取器`;
+      case "zh-Hant":
+        return `設定額度讀取器`;
+      case "en-XA":
+        return `[Šéţ áñ áļļöŵáñçé ŕéáðéŕ ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Set an allowance reader‬`;
+    }
+    return `Set an allowance reader`;
+  }
+  function commandAllowanceReaderWords() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حصة, مركز, بوابة, استخدام, حد, أمر, قياس`;
+      case "de":
+        return `Kontingent, Hub, Gateway, Nutzung, Limit, Befehl, messen`;
+      case "es":
+        return `cuota, hub, gateway, uso, límite, comando, medir`;
+      case "fr":
+        return `quota, hub, passerelle, utilisation, limite, commande, mesurer`;
+      case "ja":
+        return `利用枠, ハブ, ゲートウェイ, 使用量, 上限, コマンド, 測定`;
+      case "ko":
+        return `한도, 허브, 게이트웨이, 사용량, 제한, 명령, 측정`;
+      case "pt-BR":
+        return `cota, hub, gateway, uso, limite, comando, medir`;
+      case "zh-Hans":
+        return `额度, 中心, 网关, 用量, 限制, 命令, 测量`;
+      case "zh-Hant":
+        return `額度, 中心, 閘道, 用量, 限制, 指令, 測量`;
+      case "en-XA":
+        return `[ǫûöţá, ĥûƀ, ĝáţéŵáý, ûšáĝé, ļîɱîţ, çöɱɱáñð, ɱéášûŕé ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮quota, hub, gateway, usage, limit, command, measure‬`;
+    }
+    return `quota, hub, gateway, usage, limit, command, measure`;
+  }
   function commandAllowanceRecheck() {
     switch (currentLanguage()) {
       case "ar":
@@ -112374,6 +112428,359 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Builds in place: no working copy and no pull request.`;
   }
+  function settingsReaderApprove() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `سيشغّل Infinitary هذا الأمر كل خمس دقائق:`;
+      case "de":
+        return `Infinitary führt diesen Befehl alle fünf Minuten aus:`;
+      case "es":
+        return `Infinitary ejecutará este comando cada cinco minutos:`;
+      case "fr":
+        return `Infinitary exécutera cette commande toutes les cinq minutes :`;
+      case "ja":
+        return `Infinitary はこのコマンドを5分ごとに実行します:`;
+      case "ko":
+        return `Infinitary가 이 명령을 5분마다 실행합니다:`;
+      case "pt-BR":
+        return `O Infinitary vai executar este comando a cada cinco minutos:`;
+      case "zh-Hans":
+        return `Infinitary 将每五分钟运行一次此命令：`;
+      case "zh-Hant":
+        return `Infinitary 將每五分鐘執行一次這個指令：`;
+      case "en-XA":
+        return `[Îñƒîñîţáŕý ŵîļļ ŕûñ ţĥîš çöɱɱáñð éṽéŕý ƒîṽé ɱîñûţéš: ~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Infinitary will run this command every five minutes:‬`;
+    }
+    return `Infinitary will run this command every five minutes:`;
+  }
+  function settingsReaderApproveSave() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `شغّله واحفظ`;
+      case "de":
+        return `Ausführen und sichern`;
+      case "es":
+        return `Ejecutarlo y guardar`;
+      case "fr":
+        return `L’exécuter et enregistrer`;
+      case "ja":
+        return `実行して保存`;
+      case "ko":
+        return `실행하고 저장`;
+      case "pt-BR":
+        return `Executar e salvar`;
+      case "zh-Hans":
+        return `运行并保存`;
+      case "zh-Hant":
+        return `執行並儲存`;
+      case "en-XA":
+        return `[Ŕûñ îţ áñð šáṽé ~~~~~]`;
+      case "ar-XB":
+        return `‮Run it and save‬`;
+    }
+    return `Run it and save`;
+  }
+  function settingsReaderBack() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `رجوع`;
+      case "de":
+        return `Zurück`;
+      case "es":
+        return `Atrás`;
+      case "fr":
+        return `Retour`;
+      case "ja":
+        return `戻る`;
+      case "ko":
+        return `뒤로`;
+      case "pt-BR":
+        return `Voltar`;
+      case "zh-Hans":
+        return `返回`;
+      case "zh-Hant":
+        return `返回`;
+      case "en-XA":
+        return `[Ɓáçķ ~~]`;
+      case "ar-XB":
+        return `‮Back‬`;
+    }
+    return `Back`;
+  }
+  function settingsReaderCancel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إلغاء`;
+      case "de":
+        return `Abbrechen`;
+      case "es":
+        return `Cancelar`;
+      case "fr":
+        return `Annuler`;
+      case "ja":
+        return `キャンセル`;
+      case "ko":
+        return `취소`;
+      case "pt-BR":
+        return `Cancelar`;
+      case "zh-Hans":
+        return `取消`;
+      case "zh-Hant":
+        return `取消`;
+      case "en-XA":
+        return `[Çáñçéļ ~~]`;
+      case "ar-XB":
+        return `‮Cancel‬`;
+    }
+    return `Cancel`;
+  }
+  function settingsReaderCheck() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تحقق الآن`;
+      case "de":
+        return `Jetzt prüfen`;
+      case "es":
+        return `Comprobar ahora`;
+      case "fr":
+        return `Vérifier maintenant`;
+      case "ja":
+        return `今すぐ確認`;
+      case "ko":
+        return `지금 확인`;
+      case "pt-BR":
+        return `Verificar agora`;
+      case "zh-Hans":
+        return `立即检查`;
+      case "zh-Hant":
+        return `立即檢查`;
+      case "en-XA":
+        return `[Çĥéçķ ñöŵ ~~~]`;
+      case "ar-XB":
+        return `‮Check now‬`;
+    }
+    return `Check now`;
+  }
+  function settingsReaderChecking() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `جارٍ التحقق`;
+      case "de":
+        return `Wird geprüft`;
+      case "es":
+        return `Comprobando`;
+      case "fr":
+        return `Vérification`;
+      case "ja":
+        return `確認中`;
+      case "ko":
+        return `확인 중`;
+      case "pt-BR":
+        return `Verificando`;
+      case "zh-Hans":
+        return `正在检查`;
+      case "zh-Hant":
+        return `正在檢查`;
+      case "en-XA":
+        return `[Çĥéçķîñĝ ~~~]`;
+      case "ar-XB":
+        return `‮Checking‬`;
+    }
+    return `Checking`;
+  }
+  function settingsReaderCommand() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الأمر`;
+      case "de":
+        return `Befehl`;
+      case "es":
+        return `Comando`;
+      case "fr":
+        return `Commande`;
+      case "ja":
+        return `コマンド`;
+      case "ko":
+        return `명령`;
+      case "pt-BR":
+        return `Comando`;
+      case "zh-Hans":
+        return `命令`;
+      case "zh-Hant":
+        return `指令`;
+      case "en-XA":
+        return `[Çöɱɱáñð ~~~]`;
+      case "ar-XB":
+        return `‮Command‬`;
+    }
+    return `Command`;
+  }
+  function settingsReaderIntro() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أمر يسأل المركز الخاص بك عن الرصيد المتبقي ويطبعه بصيغة JSON. يشغّله Infinitary كل خمس دقائق من المجلد الرئيسي للكمبيوتر الذي يحتفظ بهذا الحساب.`;
+      case "de":
+        return `Ein Befehl, der deinen Hub fragt, wie viel Kontingent übrig ist, und es als JSON ausgibt. Infinitary führt ihn alle fünf Minuten im Benutzerordner des Computers aus, der dieses Konto hat.`;
+      case "es":
+        return `Un comando que pregunta a tu hub cuánta asignación queda y la muestra como JSON. Infinitary lo ejecuta cada cinco minutos desde la carpeta de inicio del ordenador que guarda esta cuenta.`;
+      case "fr":
+        return `Une commande qui demande à votre hub combien d’allocation il reste et l’affiche en JSON. Infinitary l’exécute toutes les cinq minutes depuis le dossier personnel de l’ordinateur qui garde ce compte.`;
+      case "ja":
+        return `ハブに残りの利用枠を問い合わせ、JSON で出力するコマンドです。Infinitary はこのアカウントを持つコンピュータのホームフォルダから5分ごとに実行します。`;
+      case "ko":
+        return `허브에 남은 한도를 물어 JSON으로 출력하는 명령입니다. Infinitary는 이 계정이 있는 컴퓨터의 홈 폴더에서 5분마다 실행합니다.`;
+      case "pt-BR":
+        return `Um comando que pergunta ao seu hub quanto resta da franquia e mostra isso em JSON. O Infinitary o executa a cada cinco minutos a partir da pasta pessoal do computador que guarda esta conta.`;
+      case "zh-Hans":
+        return `一条命令，向你的中心服务询问剩余多少额度，并以 JSON 输出。Infinitary 每五分钟在保存此账户的电脑的个人文件夹中运行它一次。`;
+      case "zh-Hant":
+        return `一個指令，向你的中心服務詢問剩餘多少額度，並以 JSON 輸出。Infinitary 每五分鐘在保存這個帳號的電腦的個人資料夾中執行一次。`;
+      case "en-XA":
+        return `[Å çöɱɱáñð ţĥáţ ášķš ýöûŕ ĥûƀ ĥöŵ ɱûçĥ áļļöŵáñçé îš ļéƒţ áñð þŕîñţš îţ áš ĴŠÖÑ. Îñƒîñîţáŕý ŕûñš îţ éṽéŕý ƒîṽé ɱîñûţéš ƒŕöɱ ţĥé ĥöɱé ƒöļðéŕ öƒ ţĥé çöɱþûţéŕ ţĥáţ ķééþš ţĥîš áççöûñţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A command that asks your hub how much allowance is left and prints it as JSON. Infinitary runs it every five minutes from the home folder of the computer that keeps this account.‬`;
+    }
+    return `A command that asks your hub how much allowance is left and prints it as JSON. Infinitary runs it every five minutes from the home folder of the computer that keeps this account.`;
+  }
+  function settingsReaderNoWindows() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يقرأ رصيدًا لعرضه.`;
+      case "de":
+        return `Er hat kein Kontingent zum Anzeigen gelesen.`;
+      case "es":
+        return `No leyó ninguna asignación que mostrar.`;
+      case "fr":
+        return `Il n’a lu aucune allocation à afficher.`;
+      case "ja":
+        return `表示できる利用枠は読み取れませんでした。`;
+      case "ko":
+        return `보여 줄 한도를 읽지 못했습니다.`;
+      case "pt-BR":
+        return `Ele não leu nenhuma franquia para mostrar.`;
+      case "zh-Hans":
+        return `没有读取到可显示的额度。`;
+      case "zh-Hant":
+        return `沒有讀取到可顯示的額度。`;
+      case "en-XA":
+        return `[Îţ ŕéáð ñö áļļöŵáñçé ţö šĥöŵ. ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮It read no allowance to show.‬`;
+    }
+    return `It read no allowance to show.`;
+  }
+  function settingsReaderRemove() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `إزالة`;
+      case "de":
+        return `Entfernen`;
+      case "es":
+        return `Quitar`;
+      case "fr":
+        return `Supprimer`;
+      case "ja":
+        return `削除`;
+      case "ko":
+        return `제거`;
+      case "pt-BR":
+        return `Remover`;
+      case "zh-Hans":
+        return `移除`;
+      case "zh-Hant":
+        return `移除`;
+      case "en-XA":
+        return `[Ŕéɱöṽé ~~]`;
+      case "ar-XB":
+        return `‮Remove‬`;
+    }
+    return `Remove`;
+  }
+  function settingsReaderSave() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `حفظ`;
+      case "de":
+        return `Sichern`;
+      case "es":
+        return `Guardar`;
+      case "fr":
+        return `Enregistrer`;
+      case "ja":
+        return `保存`;
+      case "ko":
+        return `저장`;
+      case "pt-BR":
+        return `Salvar`;
+      case "zh-Hans":
+        return `保存`;
+      case "zh-Hant":
+        return `儲存`;
+      case "en-XA":
+        return `[Šáṽé ~~]`;
+      case "ar-XB":
+        return `‮Save‬`;
+    }
+    return `Save`;
+  }
+  function settingsReaderTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `قارئ الرصيد`;
+      case "de":
+        return `Kontingent-Leser`;
+      case "es":
+        return `Lector de asignación`;
+      case "fr":
+        return `Lecteur d’allocation`;
+      case "ja":
+        return `利用枠リーダー`;
+      case "ko":
+        return `한도 리더`;
+      case "pt-BR":
+        return `Leitor de franquia`;
+      case "zh-Hans":
+        return `额度读取器`;
+      case "zh-Hant":
+        return `額度讀取器`;
+      case "en-XA":
+        return `[Åļļöŵáñçé ŕéáðéŕ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Allowance reader‬`;
+    }
+    return `Allowance reader`;
+  }
+  function settingsReaderWindow(input2) {
+    const label = input2.label;
+    const percent = input2.percent;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${label}: متبقٍ ${percent}%`;
+      case "de":
+        return `${label}: ${percent} % übrig`;
+      case "es":
+        return `${label}: queda un ${percent} %`;
+      case "fr":
+        return `${label} : ${percent} % restant`;
+      case "ja":
+        return `${label}: 残り ${percent}%`;
+      case "ko":
+        return `${label}: ${percent}% 남음`;
+      case "pt-BR":
+        return `${label}: restam ${percent}%`;
+      case "zh-Hans":
+        return `${label}：剩余 ${percent}%`;
+      case "zh-Hant":
+        return `${label}：剩餘 ${percent}%`;
+      case "en-XA":
+        return `[${label}: ${percent}% ļéƒţ ~~~]`;
+      case "ar-XB":
+        return `${label}‮: ‬${percent}‮% left‬`;
+    }
+    return `${label}: ${percent}% left`;
+  }
   function settingsReasoningAuto() {
     switch (currentLanguage()) {
       case "ar":
@@ -120651,6 +121058,60 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Prefer for crew work`;
   }
+  function settingsSubscriptionsMenuReader() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `قارئ الرصيد`;
+      case "de":
+        return `Kontingent-Leser`;
+      case "es":
+        return `Lector de asignación`;
+      case "fr":
+        return `Lecteur d’allocation`;
+      case "ja":
+        return `利用枠リーダー`;
+      case "ko":
+        return `한도 리더`;
+      case "pt-BR":
+        return `Leitor de franquia`;
+      case "zh-Hans":
+        return `额度读取器`;
+      case "zh-Hant":
+        return `額度讀取器`;
+      case "en-XA":
+        return `[Åļļöŵáñçé ŕéáðéŕ ~~~~~~]`;
+      case "ar-XB":
+        return `‮Allowance reader‬`;
+    }
+    return `Allowance reader`;
+  }
+  function settingsSubscriptionsMenuReaderDetail() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `أمر يقرأ هذا الرصيد من المركز الخاص بك`;
+      case "de":
+        return `Ein Befehl, der dieses Kontingent bei deinem Hub abfragt`;
+      case "es":
+        return `Un comando que lee esta asignación desde tu hub`;
+      case "fr":
+        return `Une commande qui lit cette allocation auprès de votre hub`;
+      case "ja":
+        return `ハブからこの利用枠を読み取るコマンド`;
+      case "ko":
+        return `허브에서 이 한도를 읽는 명령`;
+      case "pt-BR":
+        return `Um comando que lê esta franquia no seu hub`;
+      case "zh-Hans":
+        return `从你的中心服务读取此额度的命令`;
+      case "zh-Hant":
+        return `從你的中心服務讀取這個額度的指令`;
+      case "en-XA":
+        return `[Å çöɱɱáñð ţĥáţ ŕéáðš ţĥîš áļļöŵáñçé ƒŕöɱ ýöûŕ ĥûƀ ~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A command that reads this allowance from your hub‬`;
+    }
+    return `A command that reads this allowance from your hub`;
+  }
   function settingsSubscriptionsMenuRename() {
     switch (currentLanguage()) {
       case "ar":
@@ -121354,6 +121815,195 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Global instructions and skills‬`;
     }
     return `Global instructions and skills`;
+  }
+  function settingsSubscriptionsReaderEmpty() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `لم يجد قارئ الرصيد رصيدًا لعرضه، لذا لا يقيسه Infinitary.`;
+      case "de":
+        return `Dein Kontingent-Leser hat kein Kontingent zum Anzeigen gefunden, daher misst Infinitary es nicht.`;
+      case "es":
+        return `Tu lector de asignación no encontró ninguna asignación que mostrar, así que Infinitary no la mide.`;
+      case "fr":
+        return `Votre lecteur d’allocation n’a trouvé aucune allocation à afficher, donc Infinitary ne la mesure pas.`;
+      case "ja":
+        return `利用枠リーダーが表示できる利用枠を見つけなかったため、Infinitary はこの利用枠を測りません。`;
+      case "ko":
+        return `한도 리더가 보여 줄 한도를 찾지 못해 Infinitary가 이 한도를 측정하지 않습니다.`;
+      case "pt-BR":
+        return `Seu leitor de franquia não encontrou franquia para mostrar, então o Infinitary não a mede.`;
+      case "zh-Hans":
+        return `你的额度读取器没有找到可显示的额度，因此 Infinitary 不测量它。`;
+      case "zh-Hant":
+        return `你的額度讀取器沒有找到可顯示的額度，因此 Infinitary 不測量它。`;
+      case "en-XA":
+        return `[Ýöûŕ áļļöŵáñçé ŕéáðéŕ ƒöûñð ñö áļļöŵáñçé ţö šĥöŵ, šö Îñƒîñîţáŕý ðöéšñ'ţ ɱéášûŕé îţ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your allowance reader found no allowance to show, so Infinitary doesn't measure it.‬`;
+    }
+    return `Your allowance reader found no allowance to show, so Infinitary doesn't measure it.`;
+  }
+  function settingsSubscriptionsReaderFailed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `توقف قارئ الرصيد بخطأ، لذا لم يُقرأ الرصيد هذه المرة.`;
+      case "de":
+        return `Dein Kontingent-Leser wurde mit einem Fehler beendet, daher wurde das Kontingent diesmal nicht gelesen.`;
+      case "es":
+        return `Tu lector de asignación terminó con un error, así que esta vez no se leyó la asignación.`;
+      case "fr":
+        return `Votre lecteur d’allocation s’est arrêté sur une erreur, donc l’allocation n’a pas été lue cette fois.`;
+      case "ja":
+        return `利用枠リーダーがエラーで終了したため、今回は利用枠を読み取れませんでした。`;
+      case "ko":
+        return `한도 리더가 오류로 멈춰 이번에는 한도를 읽지 못했습니다.`;
+      case "pt-BR":
+        return `Seu leitor de franquia parou com um erro, então a franquia não foi lida desta vez.`;
+      case "zh-Hans":
+        return `你的额度读取器因出错而停止，因此这次没有读取额度。`;
+      case "zh-Hant":
+        return `你的額度讀取器因發生錯誤而停止，因此這次沒有讀取額度。`;
+      case "en-XA":
+        return `[Ýöûŕ áļļöŵáñçé ŕéáðéŕ šţöþþéð ŵîţĥ áñ éŕŕöŕ, šö ţĥé áļļöŵáñçé ŵášñ'ţ ŕéáð ţĥîš ţîɱé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your allowance reader stopped with an error, so the allowance wasn't read this time.‬`;
+    }
+    return `Your allowance reader stopped with an error, so the allowance wasn't read this time.`;
+  }
+  function settingsSubscriptionsReaderLine() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يمكن لقارئ الرصيد قياسه: اختر قارئ الرصيد من قائمة هذا الصف.`;
+      case "de":
+        return `Ein Kontingent-Leser kann es messen: Wähle „Kontingent-Leser“ im Menü dieser Zeile.`;
+      case "es":
+        return `Un lector de asignación puede medirla: elige Lector de asignación en el menú de esta fila.`;
+      case "fr":
+        return `Un lecteur d’allocation peut la mesurer : choisissez Lecteur d’allocation dans le menu de cette ligne.`;
+      case "ja":
+        return `利用枠リーダーで測れます。この行のメニューから「利用枠リーダー」を選んでください。`;
+      case "ko":
+        return `한도 리더로 측정할 수 있습니다. 이 행의 메뉴에서 한도 리더를 선택하세요.`;
+      case "pt-BR":
+        return `Um leitor de franquia pode medi-la: escolha Leitor de franquia no menu desta linha.`;
+      case "zh-Hans":
+        return `额度读取器可以测量它：在此行的菜单中选择“额度读取器”。`;
+      case "zh-Hant":
+        return `額度讀取器可以測量它：在這一列的選單中選擇「額度讀取器」。`;
+      case "en-XA":
+        return `[Åñ áļļöŵáñçé ŕéáðéŕ çáñ ɱéášûŕé îţ: çĥööšé Åļļöŵáñçé ŕéáðéŕ îñ ţĥîš ŕöŵ'š ɱéñû. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮An allowance reader can measure it: choose Allowance reader in this row's menu.‬`;
+    }
+    return `An allowance reader can measure it: choose Allowance reader in this row's menu.`;
+  }
+  function settingsSubscriptionsReaderTag() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `قارئ`;
+      case "de":
+        return `Leser`;
+      case "es":
+        return `Lector`;
+      case "fr":
+        return `Lecteur`;
+      case "ja":
+        return `リーダー`;
+      case "ko":
+        return `리더`;
+      case "pt-BR":
+        return `Leitor`;
+      case "zh-Hans":
+        return `读取器`;
+      case "zh-Hant":
+        return `讀取器`;
+      case "en-XA":
+        return `[Ŕéáðéŕ ~~]`;
+      case "ar-XB":
+        return `‮Reader‬`;
+    }
+    return `Reader`;
+  }
+  function settingsSubscriptionsReaderTagTitle() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `يقيس قارئ الرصيد هذا الرصيد`;
+      case "de":
+        return `Dein Kontingent-Leser misst dieses Kontingent`;
+      case "es":
+        return `Tu lector de asignación mide esta asignación`;
+      case "fr":
+        return `Votre lecteur d’allocation mesure cette allocation`;
+      case "ja":
+        return `利用枠リーダーがこの利用枠を測っています`;
+      case "ko":
+        return `한도 리더가 이 한도를 측정합니다`;
+      case "pt-BR":
+        return `Seu leitor de franquia mede esta franquia`;
+      case "zh-Hans":
+        return `你的额度读取器在测量此额度`;
+      case "zh-Hant":
+        return `你的額度讀取器正在測量這個額度`;
+      case "en-XA":
+        return `[Ýöûŕ áļļöŵáñçé ŕéáðéŕ ɱéášûŕéš ţĥîš áļļöŵáñçé ~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your allowance reader measures this allowance‬`;
+    }
+    return `Your allowance reader measures this allowance`;
+  }
+  function settingsSubscriptionsReaderTimeout() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `استغرق قارئ الرصيد أكثر من دقيقة، لذا لم يُقرأ الرصيد هذه المرة.`;
+      case "de":
+        return `Dein Kontingent-Leser lief länger als eine Minute, daher wurde das Kontingent diesmal nicht gelesen.`;
+      case "es":
+        return `Tu lector de asignación tardó más de un minuto, así que esta vez no se leyó la asignación.`;
+      case "fr":
+        return `Votre lecteur d’allocation a tourné plus d’une minute, donc l’allocation n’a pas été lue cette fois.`;
+      case "ja":
+        return `利用枠リーダーの実行が1分を超えたため、今回は利用枠を読み取れませんでした。`;
+      case "ko":
+        return `한도 리더가 1분 넘게 실행되어 이번에는 한도를 읽지 못했습니다.`;
+      case "pt-BR":
+        return `Seu leitor de franquia rodou por mais de um minuto, então a franquia não foi lida desta vez.`;
+      case "zh-Hans":
+        return `你的额度读取器运行超过一分钟，因此这次没有读取额度。`;
+      case "zh-Hant":
+        return `你的額度讀取器執行超過一分鐘，因此這次沒有讀取額度。`;
+      case "en-XA":
+        return `[Ýöûŕ áļļöŵáñçé ŕéáðéŕ ŕáñ ļöñĝéŕ ţĥáñ á ɱîñûţé, šö ţĥé áļļöŵáñçé ŵášñ'ţ ŕéáð ţĥîš ţîɱé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your allowance reader ran longer than a minute, so the allowance wasn't read this time.‬`;
+    }
+    return `Your allowance reader ran longer than a minute, so the allowance wasn't read this time.`;
+  }
+  function settingsSubscriptionsReaderUnreadable() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `طبع قارئ الرصيد شيئًا غير القراءة، لذا لم يُقرأ الرصيد هذه المرة.`;
+      case "de":
+        return `Dein Kontingent-Leser hat etwas anderes als einen Stand ausgegeben, daher wurde das Kontingent diesmal nicht gelesen.`;
+      case "es":
+        return `Tu lector de asignación mostró algo que no es una lectura, así que esta vez no se leyó la asignación.`;
+      case "fr":
+        return `Votre lecteur d’allocation a affiché autre chose qu’une lecture, donc l’allocation n’a pas été lue cette fois.`;
+      case "ja":
+        return `利用枠リーダーが読み取り結果ではないものを出力したため、今回は利用枠を読み取れませんでした。`;
+      case "ko":
+        return `한도 리더가 읽은 값이 아닌 내용을 출력해 이번에는 한도를 읽지 못했습니다.`;
+      case "pt-BR":
+        return `Seu leitor de franquia mostrou algo que não é uma leitura, então a franquia não foi lida desta vez.`;
+      case "zh-Hans":
+        return `你的额度读取器输出的不是读数，因此这次没有读取额度。`;
+      case "zh-Hant":
+        return `你的額度讀取器輸出的不是讀數，因此這次沒有讀取額度。`;
+      case "en-XA":
+        return `[Ýöûŕ áļļöŵáñçé ŕéáðéŕ þŕîñţéð šöɱéţĥîñĝ öţĥéŕ ţĥáñ á ŕéáðîñĝ, šö ţĥé áļļöŵáñçé ŵášñ'ţ ŕéáð ţĥîš ţîɱé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Your allowance reader printed something other than a reading, so the allowance wasn't read this time.‬`;
+    }
+    return `Your allowance reader printed something other than a reading, so the allowance wasn't read this time.`;
   }
   function settingsSubscriptionsReading() {
     switch (currentLanguage()) {
@@ -144492,6 +145142,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     closedFinished,
     closedMerged,
     closedReleased,
+    commandAllowanceReader,
+    commandAllowanceReaderWords,
     commandAllowanceRecheck,
     commandAllowanceRecheckWords,
     commandAmbientStyle,
@@ -147266,6 +147918,19 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsProjectsTasksLabel,
     settingsProjectsWorkspace,
     settingsProjectsWorkspaceDescription,
+    settingsReaderApprove,
+    settingsReaderApproveSave,
+    settingsReaderBack,
+    settingsReaderCancel,
+    settingsReaderCheck,
+    settingsReaderChecking,
+    settingsReaderCommand,
+    settingsReaderIntro,
+    settingsReaderNoWindows,
+    settingsReaderRemove,
+    settingsReaderSave,
+    settingsReaderTitle,
+    settingsReaderWindow,
     settingsReasoningAuto,
     settingsReasoningExtraHigh,
     settingsReasoningHigh,
@@ -147570,6 +148235,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSubscriptionsMenuKeepGoingOffCodex,
     settingsSubscriptionsMenuModelSlots,
     settingsSubscriptionsMenuPrefer,
+    settingsSubscriptionsMenuReader,
+    settingsSubscriptionsMenuReaderDetail,
     settingsSubscriptionsMenuRename,
     settingsSubscriptionsMenuResetSlots,
     settingsSubscriptionsMenuSignInAnother,
@@ -147596,6 +148263,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsSubscriptionsPaused,
     settingsSubscriptionsPersonalResourcesDescription,
     settingsSubscriptionsPersonalResourcesTitle,
+    settingsSubscriptionsReaderEmpty,
+    settingsSubscriptionsReaderFailed,
+    settingsSubscriptionsReaderLine,
+    settingsSubscriptionsReaderTag,
+    settingsSubscriptionsReaderTagTitle,
+    settingsSubscriptionsReaderTimeout,
+    settingsSubscriptionsReaderUnreadable,
     settingsSubscriptionsReading,
     settingsSubscriptionsRefresh,
     settingsSubscriptionsRefreshing,
@@ -149149,6 +149823,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "closedFinished": ["key"],
     "closedMerged": ["key"],
     "closedReleased": ["key"],
+    "commandAllowanceReader": [],
+    "commandAllowanceReaderWords": [],
     "commandAllowanceRecheck": [],
     "commandAllowanceRecheckWords": [],
     "commandAmbientStyle": [],
@@ -151923,6 +152599,19 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsProjectsTasksLabel": [],
     "settingsProjectsWorkspace": [],
     "settingsProjectsWorkspaceDescription": [],
+    "settingsReaderApprove": [],
+    "settingsReaderApproveSave": [],
+    "settingsReaderBack": [],
+    "settingsReaderCancel": [],
+    "settingsReaderCheck": [],
+    "settingsReaderChecking": [],
+    "settingsReaderCommand": [],
+    "settingsReaderIntro": [],
+    "settingsReaderNoWindows": [],
+    "settingsReaderRemove": [],
+    "settingsReaderSave": [],
+    "settingsReaderTitle": [],
+    "settingsReaderWindow": ["label", "percent"],
     "settingsReasoningAuto": [],
     "settingsReasoningExtraHigh": [],
     "settingsReasoningHigh": [],
@@ -152227,6 +152916,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSubscriptionsMenuKeepGoingOffCodex": ["site"],
     "settingsSubscriptionsMenuModelSlots": [],
     "settingsSubscriptionsMenuPrefer": [],
+    "settingsSubscriptionsMenuReader": [],
+    "settingsSubscriptionsMenuReaderDetail": [],
     "settingsSubscriptionsMenuRename": [],
     "settingsSubscriptionsMenuResetSlots": [],
     "settingsSubscriptionsMenuSignInAnother": [],
@@ -152253,6 +152944,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsSubscriptionsPaused": [],
     "settingsSubscriptionsPersonalResourcesDescription": [],
     "settingsSubscriptionsPersonalResourcesTitle": [],
+    "settingsSubscriptionsReaderEmpty": [],
+    "settingsSubscriptionsReaderFailed": [],
+    "settingsSubscriptionsReaderLine": [],
+    "settingsSubscriptionsReaderTag": [],
+    "settingsSubscriptionsReaderTagTitle": [],
+    "settingsSubscriptionsReaderTimeout": [],
+    "settingsSubscriptionsReaderUnreadable": [],
     "settingsSubscriptionsReading": [],
     "settingsSubscriptionsRefresh": [],
     "settingsSubscriptionsRefreshing": [],
@@ -154248,6 +154946,22 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       keys: [],
       get searchWords() {
         return searchWords(commandAllowanceRecheckWords());
+      }
+    },
+    // The allowance reader sheet on the first Claude Code access row of this
+    // Mac's, with focus on its command (docs/quota.md, "An allowance reader").
+    // No default key.
+    "allowance.reader": {
+      get label() {
+        return commandAllowanceReader();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "navigate",
+      keys: [],
+      get searchWords() {
+        return searchWords(commandAllowanceReaderWords());
       }
     },
     // Check for new models on every account of this Mac's that has a free read,
@@ -160736,6 +161450,12 @@ ${FRAME_KEYBOARD_SCRIPT}
      */
     keepGoingOnCredits: boolean().optional(),
     /**
+     * The allowance reader the person saved for this account (docs/quota.md,
+     * "An allowance reader"), so Settings can show and edit it. Absent is
+     * none, and on an older side.
+     */
+    allowanceReader: string().optional(),
+    /**
      * Use saved resets on their own (docs/quota.md "Saved resets on their
      * own"): with work waiting on its spent Codex allowance, Infinitary may
      * use one of its saved resets without a click. Absent is off.
@@ -162986,6 +163706,204 @@ ${FRAME_KEYBOARD_SCRIPT}
       }
     };
   }
+  const quotaWindowViewSchema = object({
+    id: string(),
+    label: string(),
+    percentRemaining: number().optional(),
+    /**
+     * Pace vocabulary: "ahead" is usage ahead of the reset
+     * clock (burning faster than linear - conserve), "behind" is usage behind
+     * the clock (allowance on track to go unused).
+     */
+    pace: _enum(["ahead", "on_pace", "behind", "unknown"]).optional(),
+    resetText: string().optional(),
+    /**
+     * The trusted cycle evidence: the window's own reset
+     * instant and cycle length, when the vendor supplied them. Everything
+     * derived - pace, runway, spend priority - is recomputed from these at
+     * read time rather than persisted, so a stored snapshot never carries a
+     * stale projection.
+     */
+    resetsAtMs: number().optional(),
+    startsAtMs: number().optional(),
+    windowSeconds: number().optional()
+  });
+  const QUOTA_CREDIT_STATES = ["available", "spent", "off", "unknown"];
+  const quotaCreditsViewSchema = object({
+    state: _enum(QUOTA_CREDIT_STATES),
+    /** The share of a monthly spend limit used, 0–100, where the provider gives one (Claude). */
+    usedPercent: number().optional(),
+    /** The balance left, in the provider's own words (ChatGPT's "15.00"). */
+    balance: string().optional(),
+    /** The provider says the credits have no limit. */
+    unlimited: boolean().optional(),
+    /** The provider says this account is answering on credits right now. */
+    inUse: boolean().optional()
+  });
+  const quotaSavedResetsViewSchema = object({
+    available: number().int().nonnegative(),
+    applicable: number().int().nonnegative().optional()
+  });
+  const quotaProviderViewSchema = object({
+    /** Quota provider id: codex, grok, claude, copilot. */
+    provider: string(),
+    label: string(),
+    /**
+     * The vault account these windows belong to (broker phase 2). Absent only
+     * in legacy fixtures/snapshots, which render as a single unnamed account.
+     */
+    accountId: string().optional(),
+    /** The account's user label ("Personal", "Work #2"). */
+    accountLabel: string().optional(),
+    plan: string().optional(),
+    /** Provider-reported identity (an email or org), when the fetch knows it. */
+    account: string().optional(),
+    /**
+     * What the sensor actually established, kept distinct so the surface can
+     * say it (quota reliability, 2026-09-04):
+     * - `ok` a real reading,
+     * - `auth_required` the terminal re-auth state (CD-3): reached only from
+     *   proof - a lapsed refresh token (`refresh_token_lapsed`) or a vendor
+     *   rejection that SURVIVED a real renewal (`rejected_after_renewal`).
+     *   The ONLY status that may say "sign in again", raise the re-auth card,
+     *   or clear a recovered card. Transient failures never take this shape,
+     * - `rate_limited` the vendor asked us to back off (`retryAfter` when given),
+     * - `unavailable` we could not find out this time (network, timeout, a
+     *   non-2xx, an unreadable store, a renewal that could not run). Transient
+     *   by assumption; last-known-good survives it,
+     * - `not_measured` Infinitary does not read a usage window for this sign-in.
+     *   NOT a claim that the credential cannot expose one,
+     * - `skipped` the account was not sensed on this pass.
+     * `error` remains only so older persisted snapshots still parse.
+     */
+    status: _enum([
+      "ok",
+      "auth_required",
+      "rate_limited",
+      "unavailable",
+      "not_measured",
+      "error",
+      "skipped"
+    ]),
+    stale: boolean(),
+    /**
+     * When these windows were actually measured. Present whenever a row is
+     * carried forward, so a stale card can state its age instead of borrowing
+     * the new snapshot's fetch time.
+     */
+    measuredAt: number().optional(),
+    /**
+     * A sanitized machine reason for a non-ok status: a code from our own
+     * vocabulary, never provider text, never a header, never a URL.
+     */
+    reason: string().optional(),
+    /** RFC 9110 Retry-After, as the vendor sent it, when it sent one. */
+    retryAfter: string().optional(),
+    windows: array(quotaWindowViewSchema),
+    /** Paying past the allowance, as the provider reports it (`quotaCreditsViewSchema`). */
+    credits: quotaCreditsViewSchema.optional(),
+    savedResets: quotaSavedResetsViewSchema.optional(),
+    /**
+     * The account's Keep going on credits switch is on, as the vault holds it
+     * (`answersOnCredits`). Absent is off.
+     */
+    keepGoingOnCredits: boolean().optional(),
+    /**
+     * Disclosed uncertainty, in the user's words, for a row with no window.
+     * The surface renders it instead of a silent blank, and it is never a
+     * substitute for a real window. It says what Infinitary did or did not do -
+     * never that a credential is incapable of exposing usage, which no test
+     * here has established.
+     */
+    detail: string().optional()
+  });
+  const quotaSnapshotViewSchema = object({
+    generatedAt: string(),
+    fetchedAt: number(),
+    providers: array(quotaProviderViewSchema)
+  });
+  function panelQuotaSnapshot(view) {
+    if (!view) return null;
+    return { fetchedAt: view.fetchedAt, providers: view.providers.map(panelQuotaProvider) };
+  }
+  function panelQuotaProvider(row) {
+    return {
+      provider: row.provider,
+      label: row.label,
+      ...row.accountLabel === void 0 ? {} : { accountLabel: row.accountLabel },
+      ...row.plan === void 0 ? {} : { plan: row.plan },
+      status: row.status,
+      stale: row.stale,
+      ...row.measuredAt === void 0 ? {} : { measuredAt: row.measuredAt },
+      ...row.detail === void 0 ? {} : { detail: row.detail },
+      windows: row.windows.map(panelQuotaWindow)
+    };
+  }
+  function panelQuotaWindow(window2) {
+    return {
+      id: window2.id,
+      label: window2.label,
+      ...window2.percentRemaining === void 0 ? {} : { percentRemaining: window2.percentRemaining },
+      ...window2.pace === void 0 ? {} : { pace: window2.pace },
+      ...window2.resetText === void 0 ? {} : { resetText: window2.resetText },
+      ...window2.resetsAtMs === void 0 ? {} : { resetsAtMs: window2.resetsAtMs },
+      ...window2.windowSeconds === void 0 ? {} : { windowSeconds: window2.windowSeconds }
+    };
+  }
+  const catalogModelViewSchema = object({
+    /** Quota provider id. */
+    provider: string(),
+    id: string(),
+    label: string(),
+    effectivePercentRemaining: number().optional(),
+    paceStatus: _enum(["ahead", "on_pace", "behind", "unknown"]).optional(),
+    /**
+     * The per-scope selection signal: positive means paid
+     * allowance is on track to reach reset unused (spend here first), zero is
+     * exact utilization, negative is overdrawn against the reset clock.
+     * Absent means unmeasurable - never rendered or ranked as zero.
+     */
+    spendPriority: number().optional(),
+    /**
+     * Whether every window bounding this scope is projected, at its observed
+     * burn, to last until its reset (INF-898): true lasts, false runs out
+     * first (or is spent). Absent means the runway is unknown.
+     */
+    lastsThroughReset: boolean().optional(),
+    /**
+     * Every allowance serving this model is spent, and an account serving it
+     * answers on credits (`answersOnCredits`): the model still routes, in the
+     * last band, after every included allowance. Absent is not on credits.
+     */
+    onCredits: boolean().optional()
+  });
+  object({
+    generatedAt: string(),
+    models: array(catalogModelViewSchema)
+  });
+  const modelPinSchema = object({ provider: string(), id: string() });
+  object({ provider: string(), id: string() });
+  object({
+    // Kept on the wire for older paired views; the home always reports true.
+    dynamicRouting: boolean(),
+    pins: array(modelPinSchema),
+    dormantPins: array(modelPinSchema).optional()
+  });
+  const ALLOWANCE_READER_COMMAND_MAX = 4096;
+  const ALLOWANCE_READER_FAILURES = [
+    "reader_failed",
+    "reader_timeout",
+    "reader_unreadable"
+  ];
+  const allowanceReaderCommandSchema = string().trim().min(1).max(ALLOWANCE_READER_COMMAND_MAX).refine((command) => !command.includes("\0"));
+  union([
+    object({
+      ok: literal(true),
+      windows: array(quotaWindowViewSchema),
+      plan: string().optional()
+    }),
+    object({ ok: literal(false), reason: _enum(ALLOWANCE_READER_FAILURES) })
+  ]);
   const customNetworkModeSchema = _enum(["public", "private", "local"]);
   const customApiAnswerSchema = object({
     address: string().max(64),
@@ -163452,189 +164370,6 @@ ${FRAME_KEYBOARD_SCRIPT}
     reachable: boolean(),
     changes: array(forgeChangeRowSchema)
   }).strict();
-  const quotaWindowViewSchema = object({
-    id: string(),
-    label: string(),
-    percentRemaining: number().optional(),
-    /**
-     * Pace vocabulary: "ahead" is usage ahead of the reset
-     * clock (burning faster than linear - conserve), "behind" is usage behind
-     * the clock (allowance on track to go unused).
-     */
-    pace: _enum(["ahead", "on_pace", "behind", "unknown"]).optional(),
-    resetText: string().optional(),
-    /**
-     * The trusted cycle evidence: the window's own reset
-     * instant and cycle length, when the vendor supplied them. Everything
-     * derived - pace, runway, spend priority - is recomputed from these at
-     * read time rather than persisted, so a stored snapshot never carries a
-     * stale projection.
-     */
-    resetsAtMs: number().optional(),
-    startsAtMs: number().optional(),
-    windowSeconds: number().optional()
-  });
-  const QUOTA_CREDIT_STATES = ["available", "spent", "off", "unknown"];
-  const quotaCreditsViewSchema = object({
-    state: _enum(QUOTA_CREDIT_STATES),
-    /** The share of a monthly spend limit used, 0–100, where the provider gives one (Claude). */
-    usedPercent: number().optional(),
-    /** The balance left, in the provider's own words (ChatGPT's "15.00"). */
-    balance: string().optional(),
-    /** The provider says the credits have no limit. */
-    unlimited: boolean().optional(),
-    /** The provider says this account is answering on credits right now. */
-    inUse: boolean().optional()
-  });
-  const quotaSavedResetsViewSchema = object({
-    available: number().int().nonnegative(),
-    applicable: number().int().nonnegative().optional()
-  });
-  const quotaProviderViewSchema = object({
-    /** Quota provider id: codex, grok, claude, copilot. */
-    provider: string(),
-    label: string(),
-    /**
-     * The vault account these windows belong to (broker phase 2). Absent only
-     * in legacy fixtures/snapshots, which render as a single unnamed account.
-     */
-    accountId: string().optional(),
-    /** The account's user label ("Personal", "Work #2"). */
-    accountLabel: string().optional(),
-    plan: string().optional(),
-    /** Provider-reported identity (an email or org), when the fetch knows it. */
-    account: string().optional(),
-    /**
-     * What the sensor actually established, kept distinct so the surface can
-     * say it (quota reliability, 2026-09-04):
-     * - `ok` a real reading,
-     * - `auth_required` the terminal re-auth state (CD-3): reached only from
-     *   proof - a lapsed refresh token (`refresh_token_lapsed`) or a vendor
-     *   rejection that SURVIVED a real renewal (`rejected_after_renewal`).
-     *   The ONLY status that may say "sign in again", raise the re-auth card,
-     *   or clear a recovered card. Transient failures never take this shape,
-     * - `rate_limited` the vendor asked us to back off (`retryAfter` when given),
-     * - `unavailable` we could not find out this time (network, timeout, a
-     *   non-2xx, an unreadable store, a renewal that could not run). Transient
-     *   by assumption; last-known-good survives it,
-     * - `not_measured` Infinitary does not read a usage window for this sign-in.
-     *   NOT a claim that the credential cannot expose one,
-     * - `skipped` the account was not sensed on this pass.
-     * `error` remains only so older persisted snapshots still parse.
-     */
-    status: _enum([
-      "ok",
-      "auth_required",
-      "rate_limited",
-      "unavailable",
-      "not_measured",
-      "error",
-      "skipped"
-    ]),
-    stale: boolean(),
-    /**
-     * When these windows were actually measured. Present whenever a row is
-     * carried forward, so a stale card can state its age instead of borrowing
-     * the new snapshot's fetch time.
-     */
-    measuredAt: number().optional(),
-    /**
-     * A sanitized machine reason for a non-ok status: a code from our own
-     * vocabulary, never provider text, never a header, never a URL.
-     */
-    reason: string().optional(),
-    /** RFC 9110 Retry-After, as the vendor sent it, when it sent one. */
-    retryAfter: string().optional(),
-    windows: array(quotaWindowViewSchema),
-    /** Paying past the allowance, as the provider reports it (`quotaCreditsViewSchema`). */
-    credits: quotaCreditsViewSchema.optional(),
-    savedResets: quotaSavedResetsViewSchema.optional(),
-    /**
-     * The account's Keep going on credits switch is on, as the vault holds it
-     * (`answersOnCredits`). Absent is off.
-     */
-    keepGoingOnCredits: boolean().optional(),
-    /**
-     * Disclosed uncertainty, in the user's words, for a row with no window.
-     * The surface renders it instead of a silent blank, and it is never a
-     * substitute for a real window. It says what Infinitary did or did not do -
-     * never that a credential is incapable of exposing usage, which no test
-     * here has established.
-     */
-    detail: string().optional()
-  });
-  const quotaSnapshotViewSchema = object({
-    generatedAt: string(),
-    fetchedAt: number(),
-    providers: array(quotaProviderViewSchema)
-  });
-  function panelQuotaSnapshot(view) {
-    if (!view) return null;
-    return { fetchedAt: view.fetchedAt, providers: view.providers.map(panelQuotaProvider) };
-  }
-  function panelQuotaProvider(row) {
-    return {
-      provider: row.provider,
-      label: row.label,
-      ...row.accountLabel === void 0 ? {} : { accountLabel: row.accountLabel },
-      ...row.plan === void 0 ? {} : { plan: row.plan },
-      status: row.status,
-      stale: row.stale,
-      ...row.measuredAt === void 0 ? {} : { measuredAt: row.measuredAt },
-      ...row.detail === void 0 ? {} : { detail: row.detail },
-      windows: row.windows.map(panelQuotaWindow)
-    };
-  }
-  function panelQuotaWindow(window2) {
-    return {
-      id: window2.id,
-      label: window2.label,
-      ...window2.percentRemaining === void 0 ? {} : { percentRemaining: window2.percentRemaining },
-      ...window2.pace === void 0 ? {} : { pace: window2.pace },
-      ...window2.resetText === void 0 ? {} : { resetText: window2.resetText },
-      ...window2.resetsAtMs === void 0 ? {} : { resetsAtMs: window2.resetsAtMs },
-      ...window2.windowSeconds === void 0 ? {} : { windowSeconds: window2.windowSeconds }
-    };
-  }
-  const catalogModelViewSchema = object({
-    /** Quota provider id. */
-    provider: string(),
-    id: string(),
-    label: string(),
-    effectivePercentRemaining: number().optional(),
-    paceStatus: _enum(["ahead", "on_pace", "behind", "unknown"]).optional(),
-    /**
-     * The per-scope selection signal: positive means paid
-     * allowance is on track to reach reset unused (spend here first), zero is
-     * exact utilization, negative is overdrawn against the reset clock.
-     * Absent means unmeasurable - never rendered or ranked as zero.
-     */
-    spendPriority: number().optional(),
-    /**
-     * Whether every window bounding this scope is projected, at its observed
-     * burn, to last until its reset (INF-898): true lasts, false runs out
-     * first (or is spent). Absent means the runway is unknown.
-     */
-    lastsThroughReset: boolean().optional(),
-    /**
-     * Every allowance serving this model is spent, and an account serving it
-     * answers on credits (`answersOnCredits`): the model still routes, in the
-     * last band, after every included allowance. Absent is not on credits.
-     */
-    onCredits: boolean().optional()
-  });
-  object({
-    generatedAt: string(),
-    models: array(catalogModelViewSchema)
-  });
-  const modelPinSchema = object({ provider: string(), id: string() });
-  object({ provider: string(), id: string() });
-  object({
-    // Kept on the wire for older paired views; the home always reports true.
-    dynamicRouting: boolean(),
-    pins: array(modelPinSchema),
-    dormantPins: array(modelPinSchema).optional()
-  });
   const savedResetResultSchema = object({
     outcome: _enum(["used", "nothing-to-reset", "none-left"]),
     left: number().int().nonnegative().optional()
@@ -163905,6 +164640,29 @@ ${FRAME_KEYBOARD_SCRIPT}
       request: tuple([object({ accountId: string().min(1).max(256), on: boolean() })])
     },
     /**
+     * Saves or removes the allowance reader of one of that computer's own
+     * accounts (docs/quota.md, "An allowance reader"), saved only there, from
+     * the contract change `allowance-reader`: the command crosses, approved by
+     * the person's Save, and its rows reach the home as that computer's
+     * sign-ins, whole.
+     */
+    "inf:sign-ins:allowance-reader": {
+      request: tuple([
+        object({
+          accountId: string().min(1).max(256),
+          command: allowanceReaderCommandSchema.nullable()
+        })
+      ])
+    },
+    /**
+     * Check now in the allowance reader's sheet for one of that computer's
+     * own accounts: runs the command once there and answers what it read,
+     * saving nothing (the contract change `allowance-reader`).
+     */
+    "inf:sign-ins:allowance-reader-check": {
+      request: tuple([object({ command: allowanceReaderCommandSchema })])
+    },
+    /**
      * Renames, pauses or resumes, and prefers one of that computer's own
      * accounts, saved only there, from the contract change
      * `computer-account-settings`. Its rows reach the home as that computer's
@@ -164041,6 +164799,11 @@ ${FRAME_KEYBOARD_SCRIPT}
      * `computer-keep-going`). Absent means it does not, so the item stays dim.
      */
     keepGoing: boolean().optional(),
+    /**
+     * It runs an allowance reader for its own accounts (the contract change
+     * `allowance-reader`). Absent means it does not, so the item stays dim.
+     */
+    allowanceReader: boolean().optional(),
     /**
      * It renames, pauses and prefers its own accounts and reads its allowance
      * on request (the contract change `computer-account-settings`). Absent
