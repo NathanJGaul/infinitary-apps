@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { computerSelectors } from "../../../tests/helpers/accountSelectors";
 import { accountKey } from "../placed/placedAccounts";
 import type { AccountDecisionInput } from "../storage/decisionStore";
-import { AccountSelectors, SelectionMarks } from "./accountChoice";
+import { AccountSelectors, runAccountWhere, SelectionMarks } from "./accountChoice";
 
 /**
  * The captain's answers on the plan for more than one Claude subscription
@@ -72,8 +72,16 @@ function there(accounts: AccountView[], room: Record<string, number>): ComputerS
   };
 }
 
-/** Every computer's selectors over one report, the project having last run on `ran` there. */
-function selectorsFor(signIns: ComputerSignIns, ran?: string) {
+/**
+ * Every computer's selectors over one report, the project having last run
+ * on `ran` there, or on `elsewhere`: an account of another computer, with
+ * its side.
+ */
+function selectorsFor(
+  signIns: ComputerSignIns,
+  ran?: string,
+  elsewhere?: { account: string; side: "work" | "personal" },
+) {
   const base = computerSelectors(() => signIns, { now: () => NOW });
   const recorded: AccountDecisionInput[] = [];
   const decisions = {
@@ -86,7 +94,11 @@ function selectorsFor(signIns: ComputerSignIns, ran?: string) {
     home: base.at(null),
     said: () => signIns,
     projectSide: () =>
-      ran && side ? { account: accountKey(DEVICE, ran), providerId: PROVIDER, side } : undefined,
+      elsewhere
+        ? { ...elsewhere, providerId: PROVIDER }
+        : ran && side
+          ? { account: accountKey(DEVICE, ran), providerId: PROVIDER, side }
+          : undefined,
     decisions,
     marks: new SelectionMarks(() => NOW),
     crossings,
@@ -105,6 +117,18 @@ describe("keeping a project's work to one plan side on a computer", () => {
     expect(at.crewAccount(PROVIDER, OPUS, undefined, "task")).toBe("seat");
     expect(at.offers("max", "task")).toBe(false);
     expect(at.offers("seat", "task")).toBe(true);
+  });
+
+  // The home's rule (INF-8661's disagreement 6): with one side known there,
+  // nothing is kept apart, so the other side's account serves the project.
+  it("keeps nothing apart there when only the other side's account is signed in", () => {
+    const { selectors } = selectorsFor(there([max], { max: 90 }), undefined, {
+      account: accountKey("other-computer", "their-seat"),
+      side: "work",
+    });
+    const at = selectors.at(DEVICE);
+    expect(at.offers("max", "task")).toBe(true);
+    expect(at.crewAccount(PROVIDER, OPUS, undefined, "task")).toBe("max");
   });
 
   it("keeps an account whose row names no side, as an older computer's does", () => {
@@ -133,6 +157,23 @@ describe("keeping a project's work to one plan side on a computer", () => {
     selectors.cross("task", accountKey(DEVICE, "max"));
     expect(selectors.waitsApartOn("task", DEVICE, accountKey(DEVICE, "seat"))).toBe(false);
     expect(selectors.at(DEVICE).crewAccount(PROVIDER, OPUS, undefined, "task")).toBe("max");
+  });
+
+  it("waits apart there on a side read from the project's run on another computer, and the switch card lists it", async () => {
+    const spentSeat = claude("seat", {
+      planSide: "work",
+      cutOff: { class: "no_headroom", since: NOW - 60_000, resetsAt: NOW + 3_600_000 },
+    });
+    const { selectors } = selectorsFor(there([spentSeat, max], { seat: 40, max: 90 }), undefined, {
+      account: accountKey("other-computer", "their-seat"),
+      side: "work",
+    });
+    expect(
+      await selectors.at(DEVICE).selectForSpawn("task", PROVIDER, { model: OPUS }),
+    ).toBeUndefined();
+    expect(selectors.waitsApartOn("task", DEVICE, accountKey(DEVICE, "seat"))).toBe(true);
+    // The other side's account is not the one the work waits on.
+    expect(selectors.waitsApartOn("task", DEVICE, accountKey(DEVICE, "max"))).toBe(false);
   });
 });
 
@@ -201,5 +242,43 @@ describe("what a start on a computer records", () => {
       ["noclient@mac-mini", "skipped: withheld (Claude Code is not installed on this Mac.)"],
     ]);
     expect(row?.reasons.some((reason) => reason.startsWith("picked room@example.com"))).toBe(true);
+  });
+});
+
+// The one reader of where a project's run went (INF-8661 part 3): a run on
+// this Mac names its account by id, one on a computer that runs work by its
+// key there, and each names the side its sign-in reports.
+describe("reading a project run's account where it ran", () => {
+  const signIns = there([claude("seat", { planSide: "work" })], { seat: 50 });
+  const read = runAccountWhere(
+    {
+      get: (accountId) => (accountId === "home-max" ? { providerId: PROVIDER } : undefined),
+      planSideSync: (accountId) => (accountId === "home-max" ? "personal" : undefined),
+    },
+    {
+      accountOf: (deviceId, taskId) =>
+        deviceId === DEVICE && taskId === "ran-there" ? accountKey(DEVICE, "seat") : undefined,
+      said: (deviceId) => (deviceId === DEVICE ? signIns : null),
+    },
+  );
+
+  it("names this Mac's account by its id and its side here", () => {
+    expect(read({ id: "ran-here", accountId: "home-max", deviceId: null })).toEqual({
+      account: "home-max",
+      providerId: PROVIDER,
+      side: "personal",
+    });
+  });
+
+  it("names a computer's account by its key there and the side that computer reports", () => {
+    expect(read({ id: "ran-there", accountId: null, deviceId: DEVICE })).toEqual({
+      account: "seat@mac-mini",
+      providerId: PROVIDER,
+      side: "work",
+    });
+  });
+
+  it("names nothing when that computer has no account on record for the run", () => {
+    expect(read({ id: "unknown-run", accountId: null, deviceId: DEVICE })).toBeUndefined();
   });
 });

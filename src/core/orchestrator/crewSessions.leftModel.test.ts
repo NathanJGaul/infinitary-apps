@@ -650,10 +650,29 @@ it("routes a task on a computer that runs work among that computer's own models 
         account === "there-codex" && model.id === luna.id,
     }),
   } as unknown as CrewMachines;
-  const relaunched = reboot(h, vi.fn(), { router: h.router as unknown as Router, machines });
+  // The one rule compares that computer's own accounts on its selector, and
+  // its comparison is recorded once the move commits (INF-8661 part 3).
+  const recorded = vi.fn();
+  const pickForSpawn = vi.fn(async () => ({
+    accountId: "there-codex",
+    record: recorded,
+    selected: () => {},
+  }));
+  const accounts: AccountAttachment = {
+    selectForSpawn: vi.fn(async () => undefined),
+    pickForSpawn,
+    reselectForResume: vi.fn(async () => ({ changed: false })),
+    labelOf: () => "personal",
+  };
+  const relaunched = reboot(h, vi.fn(), {
+    router: h.router as unknown as Router,
+    machines,
+    accounts,
+  });
 
   const routed = await relaunched.reopenModel(taskId, "mini", false);
   expect(routed).toMatchObject({ model: luna, accountId: "there-codex" });
+  expect(pickForSpawn.mock.calls.map((call) => (call as unknown[])[3])).toEqual(["mini"]);
   // Nothing is recorded until that computer answers a conversation opened on Luna.
   expect(routedModels(h, taskId)).toEqual([sol.id]);
   expect(reroutedNotes(h, taskId)).toHaveLength(0);
@@ -662,6 +681,7 @@ it("routes a task on a computer that runs work among that computer's own models 
   ).toBe("committed");
   expect(routedModels(h, taskId)).toEqual([sol.id, luna.id]);
   expect(reroutedNotes(h, taskId)).toHaveLength(1);
+  expect(recorded).toHaveBeenCalledTimes(1);
   // Luna holds a level: the next reopen there keeps it.
   expect(await relaunched.reopenModel(taskId, "mini", false)).toBeUndefined();
   await relaunched.disposeAll();

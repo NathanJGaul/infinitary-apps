@@ -73,6 +73,8 @@ function world(accounts: Account[], tasks: Task[]) {
       withheldReason: () => undefined,
       markSelected: () => {},
       planSideSync: (id) => byId(id)?.side,
+      // A run-out's cut-off, as the vault holds it (`AccountVault.heldSpent`).
+      heldSpent: (id) => byId(id)?.spent ?? false,
     },
     quota,
     flagshipAccountId: () => null,

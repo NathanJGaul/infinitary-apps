@@ -191,13 +191,15 @@ export type AccountAttachment = {
   /**
    * `selectForSpawn` with its writes kept apart (`AccountSelector.pickForSpawn`):
    * a move writes the decision in its own transaction and marks the account
-   * selected once that committed. Absent on a stand-in, which a move then
-   * asks `selectForSpawn`.
+   * selected once that committed, on the computer the task runs on (absent
+   * or null, this Mac). Absent on a stand-in, which a move then asks
+   * `selectForSpawn`.
    */
   pickForSpawn?(
     taskId: string,
     piProviderId: string,
     crew?: { model: string; passing?: readonly string[] },
+    deviceId?: string | null,
   ): Promise<{ accountId?: string; record(): void; selected(): void }>;
   /**
    * The account a resume binds, on the computer the task runs on (absent or
@@ -212,7 +214,8 @@ export type AccountAttachment = {
     model?: { provider: string; id: string },
     deviceId?: string | null,
   ): ResumeAccount | Promise<ResumeAccount>;
-  labelOf(accountId: string): string | undefined;
+  /** An account's label, on the computer the task runs on (absent or null, this Mac). */
+  labelOf(accountId: string, deviceId?: string | null): string | undefined;
   /** Where a Claude account's access comes from when it is not a subscription. */
   accessOf?(accountId: string): ClaudeAccessSource | undefined;
   /**

@@ -750,7 +750,6 @@ describe("a task whose project's plan side has no room", () => {
       },
       // The project last ran on the personal plan, now spent.
       projectSide: () => "personal",
-      projectAccount: () => "mini-grok",
     });
     const router = new Router({
       settings: w.settings,

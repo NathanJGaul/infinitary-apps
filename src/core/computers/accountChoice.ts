@@ -1,6 +1,7 @@
 import { type AccountView, standingCutOff } from "@shared/accounts";
 import type { ComputerSignIns } from "@shared/signIns";
 import { CUT_OFF_REFUSED, CUT_OFF_SIGNED_OUT } from "../accounts/credentialHealth";
+import type { AccountAttachment } from "../orchestrator/crewSupervisorOptions";
 import { accountKey, parseAccountKey } from "../placed/placedAccounts";
 import {
   type AccountPool,
@@ -136,7 +137,7 @@ export function runAccountWhere(
     if (!run.deviceId) {
       const providerId = run.accountId ? home.get(run.accountId)?.providerId : undefined;
       return run.accountId && providerId
-        ? { account: run.accountId, providerId, side: home.planSideSync(run.accountId) }
+        ? { account: run.accountId, providerId, side: home.planSideSync?.(run.accountId) }
         : undefined;
     }
     const key = there.accountOf(run.deviceId, run.id);
@@ -196,11 +197,6 @@ export class AccountSelectors {
       this.options.marks,
       this.options.now,
     );
-    // A run's account on this computer, by its id here; another computer's or the home's is not its own.
-    const own = (account: RunAccount | undefined) => {
-      const key = account ? parseAccountKey(account.account) : undefined;
-      return key?.deviceId === deviceId ? key.accountId : undefined;
-    };
     return new AccountSelector({
       pool,
       quota,
@@ -209,7 +205,6 @@ export class AccountSelectors {
       flagshipAccountId: () => null,
       decisions: this.options.decisions,
       projectSide: (taskId, provider) => this.options.projectSide(taskId, provider)?.side,
-      projectAccount: (taskId, provider) => own(this.options.projectSide(taskId, provider)),
       crossings: this.options.crossings,
       now: this.options.now,
       recordAs: { computer: deviceId, key: (accountId) => accountKey(deviceId, accountId) },
@@ -232,6 +227,32 @@ export class AccountSelectors {
     const key = parseAccountKey(accountId);
     this.options.crossings.set(taskId, key ? key.accountId : accountId);
   }
+}
+
+/**
+ * The crew's account attachment as every computer's selectors answer it
+ * (`AccountAttachment`): each pick, resume and label on the computer the
+ * task runs on, null for the home; this Mac's own serving facts stay the
+ * home's selector's.
+ */
+export function selectorsAttachment(
+  selectors: AccountSelectors,
+): Pick<
+  AccountAttachment,
+  "selectForSpawn" | "pickForSpawn" | "reselectForResume" | "labelOf" | "servingState" | "serves"
+> {
+  const home = selectors.at(null);
+  return {
+    selectForSpawn: (taskId, provider, crew, deviceId) =>
+      selectors.at(deviceId ?? null).selectForSpawn(taskId, provider, crew),
+    pickForSpawn: (taskId, provider, crew, deviceId) =>
+      selectors.at(deviceId ?? null).pickForSpawn(taskId, provider, crew),
+    reselectForResume: (taskId, accountId, model, deviceId) =>
+      selectors.at(deviceId ?? null).reselectForResume(taskId, accountId, model),
+    labelOf: (accountId, deviceId) => selectors.at(deviceId ?? null).labelOf(accountId),
+    servingState: () => home.servingState(),
+    serves: (accountId, model) => home.servesNow(accountId, model),
+  };
 }
 
 /**

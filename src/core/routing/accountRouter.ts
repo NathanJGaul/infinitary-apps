@@ -43,9 +43,9 @@ export type AccountPool = {
   planSideSync?(accountId: string): PlanSide | undefined;
   /**
    * A spent allowance held on the account that its own reading does not
-   * show: a computer that runs work reports the cut-off on the row while its
-   * reading still shows room. The home lays its own over the reading, so its
-   * vault leaves this out.
+   * show (a standing `no_headroom` cut-off): the vault holds it as a typed
+   * cut-off, and a computer that runs work reports it on the row while its
+   * reading still shows room.
    */
   heldSpent?(accountId: string): boolean;
 };
@@ -78,8 +78,6 @@ export type AccountSelectorOptions = {
    * personal plans").
    */
   projectSide?: (taskId: string, piProviderId: string) => PlanSide | undefined;
-  /** The account that side was read from (`projectSides`), which keys the switch card. */
-  projectAccount?: (taskId: string, piProviderId: string) => string | undefined;
   /**
    * Work the captain's switch card moved across, by task: the account it
    * named, whose side the task then keeps. One store for every computer's
@@ -271,18 +269,24 @@ export class AccountSelector {
   }
 
   /**
-   * Whether a task waits because its project's side, last run on
-   * `fromAccountId`, binds nothing of that account's provider while the
-   * other side would (docs/claude-client.md, "Work and personal plans"):
-   * the switch card offers it the move across. Work the captain already
+   * Whether a task waits because the side its work keeps to, which
+   * `fromAccountId` is on, binds nothing of that account's provider while
+   * the other side would (docs/claude-client.md, "Work and personal
+   * plans"): the switch card offers it the move across. The side may have
+   * been read from a run on another computer, so the card keys on the
+   * side, never on the account that run bound. Work the captain already
    * moved across waits on nothing here.
    */
   waitsApartOn(taskId: string, fromAccountId: string): boolean {
     const provider = this.options.pool.list().find((row) => row.id === fromAccountId)?.providerId;
     if (!provider || this.crossed.has(taskId)) return false;
-    if (this.options.projectAccount?.(taskId, provider) !== fromAccountId) return false;
     const decision = this.decide(provider, undefined, undefined, taskId);
-    return decision !== undefined && !decision.accountId && decision.keptApart;
+    return (
+      decision !== undefined &&
+      !decision.accountId &&
+      decision.keptApart &&
+      this.options.pool.planSideSync?.(fromAccountId) === decision.side
+    );
   }
 
   /**
@@ -413,17 +417,11 @@ export class AccountSelector {
    * ran out (docs/claude-client.md, "Moving work between Claude accounts"):
    * one that serves `model` now and sits on the same side, work or
    * personal - an account whose side is unknown stays eligible - ranked by
-   * room alone (`compareRunOutRoom`). `spent` names an account a spent
-   * allowance still holds whatever its reading says, which the pool does
-   * not know (`AccountVault.cutOff`); moving onto it would only move again.
-   * Records nothing.
+   * room alone (`compareRunOutRoom`). An account a spent allowance still
+   * holds whatever its reading says reads as no room (`AccountPool.heldSpent`),
+   * so work never moves onto it only to move again. Records nothing.
    */
-  runOutTarget(
-    piProviderId: string,
-    fromAccountId: string,
-    model?: string,
-    spent: (accountId: string) => boolean = () => false,
-  ): string | undefined {
+  runOutTarget(piProviderId: string, fromAccountId: string, model?: string): string | undefined {
     const side = this.options.pool.planSideSync?.(fromAccountId);
     const candidates = this.candidatesFor(piProviderId, model, undefined).filter(
       (row) =>
@@ -432,7 +430,6 @@ export class AccountSelector {
         row.connected !== false &&
         row.withheld === undefined &&
         !isExhausted(row) &&
-        !spent(row.accountId) &&
         (side === undefined || row.side === undefined || row.side === side),
     );
     const best = candidates.sort(compareRunOutRoom)[0];

@@ -22,7 +22,10 @@ import { signInsReport } from "./signInsReport";
 // project already ran on - the home's selector over its own vault and the
 // home's selector for a computer that runs work, over the report that
 // computer would send of that same vault (`signInsReport`), bind the same
-// account, offer the same accounts and judge every candidate the same way.
+// account, offer the same accounts, judge every candidate the same way, keep
+// or replace the same account on a resume, and name the same account for
+// work that ran out to move to by itself (`runOutTarget`) and for the
+// switch card (`roomElsewhere`).
 // Each case is a seeded set of two to four Claude accounts; the facts are
 // laid on one real vault, and both selectors read it.
 
@@ -198,7 +201,8 @@ async function both(facts: Case, dir: string) {
   const recorded: AccountDecisionInput[] = [];
   const decisions = {
     recordAccount: (input: AccountDecisionInput) => recorded.push(input),
-    latestRouting: () => undefined,
+    // A resume whose account no longer serves picks again for the model the task routed to.
+    latestRouting: () => ({ provider: CLAUDE_PROVIDER_ID, model: OPUS }) as never,
   };
   const ran = facts.projectRan !== undefined ? (ids[facts.projectRan] as string) : undefined;
   const side = facts.projectSide;
@@ -211,7 +215,6 @@ async function both(facts: Case, dir: string) {
     decisions,
     now: clock,
     ...(side ? { projectSide: () => side } : {}),
-    ...(ran ? { projectAccount: () => ran } : {}),
     crossings,
   });
   const selectors = new AccountSelectors({
@@ -242,10 +245,29 @@ describe("one account rule on every computer", () => {
       expect(at.there.crewAccount(CLAUDE_PROVIDER_ID, OPUS, undefined, "task"), label).toBe(
         at.home.crewAccount(CLAUDE_PROVIDER_ID, OPUS, undefined, "task"),
       );
-      for (const id of at.ids)
+      for (const id of at.ids) {
         expect(at.there.offers(id, "task"), `${label} offers ${id}`).toBe(
           at.home.offers(id, "task"),
         );
+        expect(
+          at.there.runOutTarget(CLAUDE_PROVIDER_ID, id, OPUS),
+          `${label} runs out of ${id}`,
+        ).toBe(at.home.runOutTarget(CLAUDE_PROVIDER_ID, id, OPUS));
+        expect(
+          at.there.roomElsewhere(CLAUDE_PROVIDER_ID, id)?.accountId,
+          `${label} switches off ${id}`,
+        ).toBe(at.home.roomElsewhere(CLAUDE_PROVIDER_ID, id)?.accountId);
+        const resumed = async (selector: AccountSelector) => {
+          const { accountId, changed } = await selector.reselectForResume("task", id, {
+            provider: CLAUDE_PROVIDER_ID,
+            id: OPUS,
+          });
+          return { accountId, changed };
+        };
+        expect(await resumed(at.there), `${label} resumes on ${id}`).toEqual(
+          await resumed(at.home),
+        );
+      }
       (await at.home.pickForSpawn("task", CLAUDE_PROVIDER_ID, { model: OPUS })).record();
       (await at.there.pickForSpawn("task", CLAUDE_PROVIDER_ID, { model: OPUS })).record();
       const [here, there] = at.recorded;

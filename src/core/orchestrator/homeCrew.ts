@@ -7,6 +7,7 @@ import { claudeRunOutTarget } from "../accounts/claudeAccountCardsHost";
 import { claudeRunOutTargetThere } from "../accounts/claudeAccountCardsThere";
 import type { CredentialHealthService } from "../accounts/credentialHealthService";
 import type { openTaskChannel, startTaskBrowsers } from "../browser/homeTaskBrowsers";
+import { selectorsAttachment } from "../computers/accountChoice";
 import type { DecisionModels } from "../decisions/decisionModel";
 import { cardReader } from "../decisions/homeDecisions";
 import type { CaptainPlaces } from "../devices/captainPlaces";
@@ -287,15 +288,8 @@ export function startHomeCrew({
     router,
     ...auth.accountless(),
     accounts: {
-      selectForSpawn: (taskId, provider, crew, deviceId) =>
-        selectors.at(deviceId ?? null).selectForSpawn(taskId, provider, crew),
-      pickForSpawn: (taskId, provider, crew) => accounts.pickForSpawn(taskId, provider, crew),
-      reselectForResume: (taskId, accountId, model, deviceId) =>
-        selectors.at(deviceId ?? null).reselectForResume(taskId, accountId, model),
-      labelOf: (accountId) => accounts.labelOf(accountId),
+      ...selectorsAttachment(selectors),
       accessOf: (accountId) => vault.accessSync(accountId),
-      servingState: () => accounts.servingState(),
-      serves: (accountId, model) => accounts.servesNow(accountId, model),
       waitingApart: (from) =>
         waitingApart(
           tasks.listOpen(),

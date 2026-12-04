@@ -1139,16 +1139,12 @@ export class CrewSessions {
       this.core.options.tasks.atomic(
         () => {
           attachment.record?.();
-          // A computer that runs work names the account it bound when the
-          // conversation opens there (`CrewMachines.accountOf`); the record's
-          // own account is only ever this Mac's.
-          if (local)
-            this.core.options.tasks.placement.setAccountId(record.id, attachment.accountId ?? null);
+          this.core.options.tasks.placement.setAccountId(record.id, attachment.accountId ?? null);
         },
         () => attachment.selected?.(),
       );
       const moved = attachment.accountId
-        ? `moved to ${this.core.options.accounts?.labelOf(attachment.accountId) ?? "another account"}`
+        ? `moved to ${this.core.options.accounts?.labelOf(attachment.accountId, local ? null : machine) ?? "another account"}`
         : "continuing without a bound account";
       this.core.options.broadcastEvent({
         type: "firstmate_note",

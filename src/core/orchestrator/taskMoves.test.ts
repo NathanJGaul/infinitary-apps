@@ -623,8 +623,15 @@ describe("a started task's move", () => {
       await vi.waitFor(() => expect(opened).toHaveLength(1));
       expect(opened[0]).toMatchObject({ machine: MINI, model: CLAUDE });
       expect(opened[0]?.binding).toMatchObject({ accountId: "mini-claude" });
-      // No account of this Mac's is chosen or recorded for it.
-      expect(selectForSpawn).not.toHaveBeenCalled();
+      // No account of this Mac's is chosen or recorded for it: the one rule
+      // compares the Mac mini's own accounts, on its selector.
+      expect(selectForSpawn).toHaveBeenCalledWith(
+        record.id,
+        CLAUDE.provider,
+        { model: CLAUDE.id },
+        MINI,
+      );
+      for (const call of selectForSpawn.mock.calls as unknown[][]) expect(call[3]).toBe(MINI);
       const after = h.tasks.get(record.id);
       expect(after?.model).toBe("anthropic-claude/claude-fable-5");
       expect(after?.accountId).toBeNull();

@@ -67,7 +67,7 @@ export function projectSides(
 /**
  * Work held on its level's allowance (a `quota-reset` gate) before it
  * started, here or on a computer that runs work, which `waitsApartOn` says
- * waits because its project's plan side, last run on `fromAccountId`, has
+ * waits because the plan side it keeps to, which `fromAccountId` is on, has
  * no room (docs/claude-client.md, "Work and personal plans"): the work the
  * switch card offers to move across.
  */

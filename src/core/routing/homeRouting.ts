@@ -229,11 +229,6 @@ export function startHomeRouting(options: {
     decisions: ledger,
     accountModels: () => vault.availableModelsByAccount(),
     projectSide: (taskId, provider) => projectSide(taskId, provider)?.side,
-    // The switch card keys on the home's own account; a computer's is not one.
-    projectAccount: (taskId, provider) => {
-      const account = projectSide(taskId, provider)?.account;
-      return account && !parseAccountKey(account) ? account : undefined;
-    },
     crossings,
   });
   const selectors = new AccountSelectors({

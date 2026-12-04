@@ -3,6 +3,7 @@ import {
   AccountSelectors,
   choiceThere,
   SelectionMarks,
+  selectorsAttachment,
 } from "../../src/core/computers/accountChoice";
 import type { AccountAttachment } from "../../src/core/orchestrator/crewSupervisorOptions";
 import { AccountSelector, type AccountSelectorOptions } from "../../src/core/routing/accountRouter";
@@ -78,15 +79,5 @@ export function choiceOver(
  * asks that computer's selector, one here asks this Mac's.
  */
 export function homeAttachment(selectors: AccountSelectors): AccountAttachment {
-  const home = selectors.at(null);
-  return {
-    selectForSpawn: (taskId, provider, crew, deviceId) =>
-      selectors.at(deviceId ?? null).selectForSpawn(taskId, provider, crew),
-    pickForSpawn: (taskId, provider, crew) => home.pickForSpawn(taskId, provider, crew),
-    reselectForResume: (taskId, accountId, model, deviceId) =>
-      selectors.at(deviceId ?? null).reselectForResume(taskId, accountId, model),
-    labelOf: (accountId) => home.labelOf(accountId),
-    servingState: () => home.servingState(),
-    serves: (accountId, model) => home.servesNow(accountId, model),
-  };
+  return selectorsAttachment(selectors);
 }

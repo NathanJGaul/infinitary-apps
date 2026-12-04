@@ -1,5 +1,6 @@
 import type { QuotaSnapshotView } from "@shared/quota";
 import { describe, expect, it, vi } from "vitest";
+import { runAccountWhere } from "../computers/accountChoice";
 import { openInMemoryDatabase } from "../storage/db";
 import { DecisionStore } from "../storage/decisionStore";
 import { type AccountPool, AccountSelector } from "./accountRouter";
@@ -7,20 +8,20 @@ import type { PlacedWorkData } from "./placedWork";
 import { type ProjectTasks, projectSides, waitingApart } from "./projectSide";
 
 /** This Mac's project-side reader over its own accounts, as `homeRouting` composes it. */
+/** The home's plan-side reader (`startHomeRouting`) over this pool, with no other computer. */
 function homeSides(tasks: ProjectTasks, pool: AccountPool) {
-  const sides = projectSides(tasks, (run) => {
-    const account = run.accountId ? pool.list().find((row) => row.id === run.accountId) : undefined;
-    return account
-      ? {
-          account: account.id,
-          providerId: account.providerId,
-          side: pool.planSideSync?.(account.id),
-        }
-      : undefined;
-  });
+  const sides = projectSides(
+    tasks,
+    runAccountWhere(
+      {
+        get: (accountId) => pool.list().find((row) => row.id === accountId),
+        planSideSync: (accountId) => pool.planSideSync?.(accountId),
+      },
+      { accountOf: () => undefined, said: () => null },
+    ),
+  );
   return {
     projectSide: (taskId: string, provider: string) => sides(taskId, provider)?.side,
-    projectAccount: (taskId: string, provider: string) => sides(taskId, provider)?.account,
   };
 }
 
@@ -563,7 +564,7 @@ describe("AccountSelector keeps work and personal plans apart", () => {
     };
     const accountPool = sided();
     let percents = [80, 0, 0];
-    const { projectSide, projectAccount } = homeSides(tasks, accountPool);
+    const { projectSide } = homeSides(tasks, accountPool);
     const accounts = new AccountSelector({
       pool: accountPool,
       quota: {
@@ -577,7 +578,6 @@ describe("AccountSelector keeps work and personal plans apart", () => {
       flagshipAccountId: () => null,
       decisions: new DecisionStore(openInMemoryDatabase()),
       projectSide,
-      projectAccount,
     });
     const waiting = (from: string) =>
       waitingApart(records, (id, account) => accounts.waitsApartOn(id, account), from).map(
@@ -611,12 +611,11 @@ describe("AccountSelector keeps work and personal plans apart", () => {
     expect(selector(sided(), null, [95, 0, undefined]).runOutTarget("openai-codex", "max")).toBe(
       "pro",
     );
+    // A spent allowance the pool still holds on "pro", whatever its reading says.
     expect(
-      selector(sided(), null, [95, 0, 40]).runOutTarget(
+      selector({ ...sided(), heldSpent: (id) => id === "pro" }, null, [95, 0, 40]).runOutTarget(
         "openai-codex",
         "max",
-        undefined,
-        (id) => id === "pro",
       ),
     ).toBeUndefined();
     expect(selector(sided(), null, [95, 0, 0]).runOutTarget("openai-codex", "max")).toBeUndefined();

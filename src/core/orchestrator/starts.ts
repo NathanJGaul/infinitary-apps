@@ -599,7 +599,11 @@ export class CrewStarts {
         : undefined;
       const picked =
         selectingAccount instanceof Promise ? await selectingAccount : selectingAccount;
-      const accountId = placed ? (picked ?? spec.placementAccount) : picked;
+      const unread =
+        placed &&
+        picked === undefined &&
+        (await this.core.options.machines?.signInsOf(machine).catch(() => null)) == null;
+      const accountId = unread ? spec.placementAccount : picked;
       if (
         routedModel &&
         !placed &&
