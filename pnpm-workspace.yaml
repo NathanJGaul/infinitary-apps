@@ -39,7 +39,8 @@ allowBuilds:
   core-js: false
 minimumReleaseAge: 0
 # The @electron/osx-sign, @electron/universal, @vitest/runner, vitest,
-# playwright, electron-updater and @earendil-works/pi-coding-agent patches, and the
+# playwright, electron-updater, @earendil-works/pi-ai and
+# @earendil-works/pi-coding-agent patches, and the
 # load-clock hunks of the playwright-core one, are ours and stay across
 # upgrades; re-make them on an upgrade. The other patches carry one fix their package's next release
 # already has; drop it when the package is upgraded to that release.
@@ -60,7 +61,15 @@ minimumReleaseAge: 0
 #   install ID stays the one identifier that leaves for us (INF-4948;
 #   docs/alpha.md "Update channels"). Re-make it on an upgrade;
 #   src/main/host/macUpdateFeed.test.ts fails while it is missing.
-# - @earendil-works/pi-coding-agent: ours, kept across upgrades (1.7.0 still
+# - @earendil-works/pi-ai: ours, kept across upgrades (1.8.0 still reads the
+#   process's AWS variables). A Bedrock stream started with
+#   AWS_BEDROCK_SCOPED_AUTH=1 in its options' env uses only the account's own
+#   credentials, address and connection, never a bearer key, profile, proxy or
+#   skip-auth flag from the process, and its failures keep the stream's error
+#   code and the connection's code (src/core/pi/bedrock.ts,
+#   src/core/pi/bedrockConnection.ts). Re-make it on an upgrade;
+#   src/core/pi/bedrockConnection.integration.test.ts fails while it is missing.
+# - @earendil-works/pi-coding-agent: ours, kept across upgrades (1.8.0 still
 #   widens). Rebuilding the model list - a registered provider, a catalog
 #   refresh, a credential change - keeps a provider that narrows its own list
 #   (its filterModels) to the models its last availability check allowed,
@@ -91,8 +100,8 @@ patchedDependencies:
   '@aws-sdk/credential-provider-login@3.972.79': patches/@aws-sdk__credential-provider-login@3.972.79.patch
   '@aws-sdk/credential-provider-sso@3.973.16': patches/@aws-sdk__credential-provider-sso@3.973.16.patch
   '@aws-sdk/token-providers@3.1138.0': patches/@aws-sdk__token-providers@3.1138.0.patch
-  '@earendil-works/pi-ai@1.5.0': patches/@earendil-works__pi-ai@1.5.0.patch
-  '@earendil-works/pi-coding-agent@1.5.0': patches/@earendil-works__pi-coding-agent@1.5.0.patch
+  '@earendil-works/pi-ai@1.8.0': patches/@earendil-works__pi-ai@1.8.0.patch
+  '@earendil-works/pi-coding-agent@1.8.0': patches/@earendil-works__pi-coding-agent@1.8.0.patch
   '@electron/osx-sign@1.3.3': patches/@electron__osx-sign@1.3.3.patch
   '@electron/universal@2.0.3': patches/@electron__universal@2.0.3.patch
   '@vitest/runner@4.1.12': patches/@vitest__runner@4.1.12.patch
@@ -114,15 +123,9 @@ patchedDependencies:
 #   fixed only in 11; none of them ships in the app. Newer eslint,
 #   @eslint/config-array and @typescript-eslint/typescript-estree ask for ^11
 #   themselves, and @electron/universal 3 drops minimatch.
-#   @earendil-works/pi-coding-agent pins 11.0.3 exactly (1.7.0 still does).
+#   @earendil-works/pi-coding-agent pins 11.0.9 exactly (1.8.0).
 #   11.0.10 is the first release its maintainer lists as fixing every
 #   advisory against 11.x, up to the one against 11.0.6 to 11.0.9.
-# - cross-spawn: @earendil-works/pi-coding-agent and @earendil-works/pi-mcp
-#   pin 7.0.6 exactly (1.7.0 still does); the other parents' ranges take the
-#   fix through the lockfile. 7.1.0 fixes the alert and 7.1.1 a second
-#   advisory, but both run a batch file found on PATH by a quoted name, so on
-#   Windows a batch file such as npx.cmd looks for its own files in the
-#   working folder; 7.1.2 runs it by its resolved path again.
 overrides:
   # Keep the X parser on the same runtime in tests and its isolated release install.
   'twitter-text@3.1.0>@babel/runtime': 7.29.15
@@ -134,5 +137,3 @@ overrides:
   '@typescript-eslint/typescript-estree>minimatch': 11.0.10
   app-builder-lib>minimatch: 11.0.10
   eslint>minimatch: 11.0.10
-  '@earendil-works/pi-coding-agent>cross-spawn': 7.1.2
-  '@earendil-works/pi-mcp>cross-spawn': 7.1.2

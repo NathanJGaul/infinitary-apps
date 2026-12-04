@@ -1,5 +1,6 @@
 import { PREANSWERED_WORDS, WRITE_IN_GAP_WORDS } from "../../../src/core/pi/cardLint";
 import type { Scenario } from "../mockProvider";
+import { toolCallCount } from "../providerRequest";
 
 /**
  * Unpicked choices (contract 4.56; tests/e2e/card-questions.spec.ts): a
@@ -86,9 +87,7 @@ export const cardQuestions: Scenario =
       if (latestUserTail.includes("the user chose")) {
         return { text: "Shipping the notes, as chosen." };
       }
-      const emits = ['"name":"emit_card","arguments"', '"name": "emit_card", "arguments"']
-        .map((call) => latestUserTail.split(call).length - 1)
-        .reduce((sum, count) => sum + count, 0);
+      const emits = toolCallCount(latestUserTail, "emit_card");
       const refused = hasToolResults && latestUserTail.includes(UNPICKED_REFUSAL);
       if (emits === 0 || (emits === 1 && refused)) {
         return {
@@ -116,9 +115,7 @@ export const cardQuestions: Scenario =
       if (latestUserTail.includes("the user chose")) {
         return { text: "Following your own answer, as written." };
       }
-      const emits = ['"name":"emit_card","arguments"', '"name": "emit_card", "arguments"']
-        .map((call) => latestUserTail.split(call).length - 1)
-        .reduce((sum, count) => sum + count, 0);
+      const emits = toolCallCount(latestUserTail, "emit_card");
       const refused = hasToolResults && latestUserTail.includes(WRITE_IN_REFUSAL);
       if (emits === 0 || (emits === 1 && refused)) {
         return {

@@ -210,7 +210,6 @@ describe("the Pi seat's production contract", () => {
         provider: { timeoutMs: PI_PROVIDER_TIMEOUT_MS },
       },
       defaultThinkingLevel: FIRSTMATE_OPERATIONAL_THINKING_LEVEL,
-      enableInstallTelemetry: false,
     });
 
     const options = (piMocks.createAgentSession.mock.calls.at(-1) as unknown[])[0] as Record<

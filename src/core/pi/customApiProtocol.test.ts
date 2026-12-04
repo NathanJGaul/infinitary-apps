@@ -1011,7 +1011,7 @@ it("keeps a reply that used its full output allowance and stopped there", async 
 it.each([
   ["openrouter/openai/gpt-5.2", { reasoning: "Nothing is left to say after the report." }],
   [
-    "baseten/openai/gpt-oss-120b",
+    "baseten/reflection/Beam-1.0",
     { reasoning_content: "Nothing is left to say after the report." },
   ],
   [

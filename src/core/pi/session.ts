@@ -1172,7 +1172,6 @@ async function openOneShot(
       enabled: !custom,
       ...(request?.retries !== undefined ? { maxRetries: request.retries } : {}),
     },
-    enableInstallTelemetry: false,
   });
 
   const resourceLoader = createCrewmateResourceLoader(
@@ -1324,7 +1323,6 @@ async function openRolling(
       },
     },
     defaultThinkingLevel: spec.thinking.level,
-    enableInstallTelemetry: false,
   });
 
   // The served instructions are read through this holder at every rebuild,
@@ -1404,7 +1402,6 @@ async function openCoding(
       enabled: !custom,
       ...(request?.retries !== undefined ? { maxRetries: request.retries } : {}),
     },
-    enableInstallTelemetry: false,
   });
 
   // The working copy's own AGENTS.md (or CLAUDE.md) and skills, from its

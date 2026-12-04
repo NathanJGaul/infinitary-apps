@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "newer-models-listed-from-the-start",
+      "kind": "improvement",
+      "title": "Newer models are listed from the start",
+      "body": "Codex and Copilot list GPT-6.2 Sol and GPT-6.2 Astra, and Copilot lists Claude Fable 5.2, before the newest model list has been read. OpenRouter lists its newer models too, and more of their names leave out the maker's name in front. Models Copilot and OpenCode Go no longer offer, such as Claude Opus 5 on Copilot and Kimi K2.7 Code on OpenCode Go, leave the lists. Your levels' starting models stay as they are.",
+      "area": "subscriptions",
+      "noPicture": "Existing model lists gain rows and a few names get shorter; no view changes its look.",
+      "noDocsSite": "The docs site names no individual models, so no page describes these lists.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

@@ -176,7 +176,7 @@ export async function createModelRuntime(options: ModelRuntimeOptions): Promise<
   // whole when none did. Registering fires an unscoped refresh whose pass
   // applies that narrowing, and from then on Pi's rebuilds keep a provider
   // that narrows its own list to its last pass
-  // (patches/@earendil-works__pi-coding-agent@1.5.0.patch). So exactly the
+  // (patches/@earendil-works__pi-coding-agent@1.8.0.patch). So exactly the
   // refreshes the registrations fire are awaited and no other starts beside
   // them: a pass started later supersedes theirs and can land only after this
   // returns. Every runtime kind registers the Google AI plan guard first; a

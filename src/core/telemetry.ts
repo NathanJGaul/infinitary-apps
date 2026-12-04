@@ -11,8 +11,8 @@ import { settingFrom } from "@shared/envSettings";
 // Source/dev/test builds have no destination unless a website id is
 // explicitly supplied; release builds inject the host and website id at
 // build time through electron.vite.config.ts (repository variables, not
-// secrets). Pi's own telemetry stays off separately
-// (enableInstallTelemetry: false).
+// secrets). Pi itself reports no installs (it dropped its install report in
+// 1.7.0).
 
 import {
   DIAGNOSTIC_INSTALL_ID_PATTERN,

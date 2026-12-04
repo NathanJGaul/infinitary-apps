@@ -37,6 +37,7 @@ import {
   servedInstructions,
   sinceLastUser,
   spawnedTaskOf,
+  toolCallCount,
 } from "./e2e/providerRequest";
 
 /** A chat-completions tool loop's two legs, as Pi sends them. */
@@ -87,6 +88,38 @@ describe("calledTool reads a call of a tool, never its definition", () => {
     });
     expect(calledTool(body, "report")).toBe(true);
     expect(calledTool(body, "emit_card")).toBe(false);
+  });
+
+  // Pi 1.8.0 puts a status between a call's name and its arguments; the
+  // critical path's crewmate repeated its commit forever while this read none.
+  it("on the Responses wire, as Pi 1.8.0 sends a finished call", () => {
+    const tools = [
+      { type: "function", name: "bash", description: 'Run a "shell" command.', parameters: {} },
+    ];
+    const ask = { role: "user", content: [{ type: "input_text", text: "go" }] };
+    expect(toolCallCount(JSON.stringify({ tools, input: [ask] }), "bash")).toBe(0);
+    const body = JSON.stringify({
+      tools,
+      input: [
+        ask,
+        {
+          type: "function_call",
+          id: "fc_5_1",
+          call_id: "call_5_1",
+          name: "bash",
+          status: "completed",
+          arguments:
+            '{"background":true,"command":"git commit -m \'fix: the meter reads on time\'"}',
+        },
+        {
+          type: "function_call_output",
+          call_id: "call_5_1",
+          output: "Still running as background job 0aac86f4.",
+        },
+      ],
+    });
+    expect(toolCallCount(body, "bash")).toBe(1);
+    expect(toolCallCount(body, "report")).toBe(0);
   });
 
   it("on Anthropic's wire, under the name Claude's client serves the tool by", () => {

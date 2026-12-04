@@ -1,5 +1,5 @@
 diff --git a/dist/core/model-runtime.js b/dist/core/model-runtime.js
-index b54a221e7465da093891e35886798fcd6257f997..5f327b4aafff4d8ce5457d9ff1974d23601e74b8 100644
+index f2793422fa4d37c217c730470a8aa2631e111f81..c203f580bf8e871e120a4efd508f1a65e3e076f1 100644
 --- a/dist/core/model-runtime.js
 +++ b/dist/core/model-runtime.js	
 @@ -183,9 +183,24 @@ export class ModelRuntime {
@@ -28,7 +28,7 @@ index b54a221e7465da093891e35886798fcd6257f997..5f327b4aafff4d8ce5457d9ff1974d23
      async runAvailabilityRefresh(seq, errorSeq, signal) {
          const providers = this.models.getProviders();
          const [available, checks, credentials] = await Promise.all([
-@@ -650,6 +665,7 @@ export class ModelRuntime {
+@@ -661,6 +676,7 @@ export class ModelRuntime {
      markProvisionallyConfigured(providerId, configuredStatus, type) {
          if (!this.snapshot.storedProviders.has(providerId) && !configuredStatus?.configured)
              return;
@@ -36,7 +36,7 @@ index b54a221e7465da093891e35886798fcd6257f997..5f327b4aafff4d8ce5457d9ff1974d23
          const configuredProviders = new Set(this.snapshot.configuredProviders).add(providerId);
          const auth = new Map(this.snapshot.auth);
          // Never clobber a real check result.
-@@ -659,7 +675,7 @@ export class ModelRuntime {
+@@ -670,7 +686,7 @@ export class ModelRuntime {
              ...this.snapshot,
              auth,
              configuredProviders,

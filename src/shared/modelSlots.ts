@@ -114,8 +114,8 @@ export const STARTER_SLOTS: StarterMap = {
   // should replace 6.1 sol in the default medium bucket"). GPT-6 Astra stays
   // premium and GPT-6 Luna stays low. Existing saved picks remain the
   // person's choices; migration 39 only moved earlier GPT-5.6 picks.
-  // GPT-6.2 Sol and Astra start in no level: Pi 1.5.0 bundles neither, so
-  // Sol 6.1 and Astra 6 are in HELD_BACK below.
+  // GPT-6.2 Sol and Astra start in no level: Sol 6.1 and Astra 6 are in
+  // HELD_BACK below until the captain moves them.
   "openai-codex": {
     "gpt-6-astra": ["premium"],
     "gpt-6.1-sol": ["high"],
@@ -224,13 +224,13 @@ export const TRACKED_FAMILIES: Readonly<
 export const HELD_BACK: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   "openai-codex": {
     "gpt-6.1-sol":
-      "Pi 1.5.0 bundles no gpt-6.2-sol, so the pinned catalog check fails a 6.2 starter; only pi.dev's overlay can serve it, and moving the high starter is a captain call",
+      "Pi 1.8.0 bundles gpt-6.2-sol, but moving the high starter to it is a captain call, not part of a Pi update",
     "gpt-6-astra":
-      "Pi 1.5.0 bundles no gpt-6.2-astra, so the pinned catalog check fails a 6.2 starter; only pi.dev's overlay can serve it, and moving the premium starter is a captain call",
+      "Pi 1.8.0 bundles gpt-6.2-astra, but moving the premium starter to it is a captain call, not part of a Pi update",
   },
   "github-copilot": {
     "claude-fable-5.1":
-      "Pi 1.5.0 bundles no claude-fable-5.2 for Copilot, so the pinned catalog check fails a 5.2 starter; only pi.dev's overlay serves it, and moving it is a captain call",
+      "Pi 1.8.0 bundles claude-fable-5.2 for Copilot, but moving the premium starter to it is a captain call, not part of a Pi update",
   },
 };
 

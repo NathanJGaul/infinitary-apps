@@ -3,13 +3,14 @@ import { offeringKey, parseOfferingKey, type SlotModelView } from "./modelSlots"
 /** Catalog maker namespaces, not guesses from a human-written model name.
  * OpenRouter has no separate prefix-free name. Remove only a known exact
  * leading prefix for its maker; unknown/custom names keep their wording.
- * Alternate spellings are explicit (x-ai currently serves both names).
+ * Alternate spellings are explicit (x-ai currently serves all three names).
  */
+// i18n-exempt: makers' names as OpenRouter's catalog spells them
 const OPENROUTER_MAKERS: Readonly<Record<string, readonly string[]>> = {
   anthropic: ["Anthropic"],
   openai: ["OpenAI"],
   google: ["Google"],
-  "x-ai": ["xAI", "SpaceXAI"],
+  "x-ai": ["xAI", "SpaceXAI", "SpaceXSI"],
   deepseek: ["DeepSeek"],
   elorian: ["Elorian"],
   recursive: ["Recursive"],
@@ -20,6 +21,7 @@ const OPENROUTER_MAKERS: Readonly<Record<string, readonly string[]>> = {
   "aion-labs": ["AionLabs"],
   amazon: ["Amazon"],
   apodex: ["Apodex"],
+  baidu: ["Baidu"],
   "arcee-ai": ["Arcee AI"],
   "bytedance-seed": ["ByteDance Seed"],
   cohere: ["Cohere"],
@@ -28,6 +30,7 @@ const OPENROUTER_MAKERS: Readonly<Record<string, readonly string[]>> = {
   "ibm-granite": ["IBM"],
   inception: ["Inception"],
   inclusionai: ["inclusionAI"],
+  kt: ["KT"],
   kwaipilot: ["Kwaipilot"],
   liquid: ["LiquidAI"],
   meituan: ["Meituan"],
@@ -35,6 +38,7 @@ const OPENROUTER_MAKERS: Readonly<Record<string, readonly string[]>> = {
   meta: ["Meta"],
   minimax: ["MiniMax"],
   mistralai: ["Mistral"],
+  "motif-technologies": ["Motif Technologies"],
   "nex-agi": ["Nex AGI"],
   nvidia: ["NVIDIA"],
   openrouter: ["OpenRouter"],
@@ -43,9 +47,12 @@ const OPENROUTER_MAKERS: Readonly<Record<string, readonly string[]>> = {
   poolside: ["Poolside"],
   "prism-ml": ["PrismML"],
   qwen: ["Qwen"],
+  radixark: ["RadixArk"],
   relace: ["Relace"],
+  ricursiveai: ["Ricursive"],
   sakana: ["Sakana"],
   sao10k: ["Sao10K"],
+  scaledown: ["ScaleDown"],
   stepfun: ["StepFun"],
   tencent: ["Tencent"],
   thinkingmachines: ["Thinking Machines"],
