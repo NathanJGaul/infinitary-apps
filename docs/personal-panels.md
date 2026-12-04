@@ -275,6 +275,7 @@ A `personalize` refusal for an unmounted surface says the panels are off and poi
 Under Your panels in Settings → General, the off switch lists your own and added panels with Remove, including in safe mode.
 The core reads top-level workspace panel folders, manifest titles and installed panel records without compiling, starting or drawing a panel.
 The same confirmation and removal owners apply, and the core checks the requested panel and source against that inventory again before removal.
+If the panel no longer matches the confirmation, removal is refused and the list refreshes.
 Saved data and layout shared with a remaining panel stay, and the question says when the data stays.
 The app's own panels and runbook panels are not in the list, and turning the switch back on loads only the panels left.
 The first mate's off line points to the list.

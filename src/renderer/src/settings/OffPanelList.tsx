@@ -11,6 +11,7 @@ const rowId = ({ id, source }: OffPanel) => `${source}:${id}`;
 export function OffPanelList({ focusSwitch }: { focusSwitch: () => void }) {
   const [panels, setPanels] = useState<OffPanel[]>([]);
   const [loadFailed, setLoadFailed] = useState(false);
+  const reload = useRef<(() => void) | null>(null);
   const rows = useRef<HTMLUListElement>(null);
   const returnTo = useRef<string[] | null>(null);
   const target = useRef<OffPanel | null>(null);
@@ -22,6 +23,8 @@ export function OffPanelList({ focusSwitch }: { focusSwitch: () => void }) {
       if (answer.removed) {
         returnTo.current = (returnTo.current ?? []).filter((id) => id !== key);
         setPanels((current) => current.filter((p) => rowId(p) !== key));
+      } else if (answer.why === "unknown") {
+        reload.current?.();
       }
       return answer;
     }),
@@ -43,10 +46,12 @@ export function OffPanelList({ focusSwitch }: { focusSwitch: () => void }) {
         },
       );
     };
+    reload.current = refresh;
     const unsubscribe = window.infinitary.plugins.personal.onSnapshot(refresh);
     refresh();
     return () => {
       ++revision;
+      reload.current = null;
       unsubscribe();
     };
   }, []);

@@ -1,6 +1,5 @@
 import {
   appendFileSync,
-  cpSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -199,7 +198,6 @@ test.describe
           `\nimport { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(marker)}, "Open items background module started");\n`,
         );
         const workspace = paths.personalWorkspaceDir;
-        cpSync(join(workspace, "shaky"), join(workspace, "spare-status"), { recursive: true });
         const safe = await launchApp({ userDataDir, env: EARLY_WINDOW });
         try {
           await expect
@@ -228,12 +226,6 @@ test.describe
           await safe.page.keyboard.press("Escape");
           await expect(remove).toBeFocused();
           await pressKey(remove, "Enter");
-          const stale = await safe.page.evaluate(async () =>
-            (await window.infinitary.plugins.personal.offPanels()).find(
-              (panel) => panel.id === "shaky",
-            ),
-          );
-          if (!stale) throw new Error("Missing Shaky panel");
           const manifest = join(workspace, "shaky", "manifest.json");
           writeFileSync(
             manifest,
@@ -242,28 +234,13 @@ test.describe
               title: "Revised status",
             }),
           );
-          expect(
-            await safe.page.evaluate(
-              (confirmed) => window.infinitary.plugins.personal.remove(confirmed.id, confirmed),
-              stale,
-            ),
-          ).toEqual({ removed: false, why: "unknown" });
-          // Another removal publishes the inventory change while this question is open.
-          expect(
-            await safe.page.evaluate(async () => {
-              const personal = window.infinitary.plugins.personal;
-              const spare = (await personal.offPanels()).find(
-                (panel) => panel.id === "spare-status",
-              );
-              if (!spare) throw new Error("Missing spare status panel");
-              return personal.remove(spare.id, spare);
-            }),
-          ).toMatchObject({ removed: true });
+          const confirm = row.getByRole("button", { name: m.panelRemoveConfirm(), exact: true });
+          await confirm.click();
           await expect(row.getByText("Revised status", { exact: true })).toBeVisible();
           await expect(remove).toBeFocused();
           expect(existsSync(manifest)).toBe(true);
           await pressKey(remove, "Enter");
-          await row.getByRole("button", { name: m.panelRemoveConfirm(), exact: true }).click();
+          await confirm.click();
           await expect(row).toHaveCount(0);
           expect(existsSync(join(appPathsFor(userDataDir).personalWorkspaceDir, "shaky"))).toBe(
             false,
