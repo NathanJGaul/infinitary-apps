@@ -28,6 +28,7 @@ import { useShellStore } from "../app/store";
 import type { RowMenuItem } from "../design";
 import { Button, Input } from "../design";
 import { useFirstMatePlace } from "../devices/useFirstMatePlace";
+import { offersReader, type ReaderSheetActions } from "./AllowanceReaderSheet";
 import { awayNote, DEVICE_SIGN_INS_WORDS, offersKeepGoing } from "./accountRows";
 import { DeviceSignInWait, deviceSignInWaitLine } from "./DeviceSignInWait";
 import { LABEL_GAP, ROW_GAP, SECTION_GAP } from "./settingRows";
@@ -91,6 +92,13 @@ export type DeviceAccountRowProps = {
    * says why it is dim while that computer cannot take it yet.
    */
   autoResets?: { onSelect: () => void; updateNote?: string };
+  /**
+   * Its allowance reader (docs/quota.md, "An allowance reader"), saved and
+   * run on that computer: absent where the account is not Claude Code
+   * access. `updateNote` says why it is dim while that computer cannot
+   * take it yet.
+   */
+  reader?: ReaderSheetActions & { updateNote?: string };
   /**
    * Rename, Pause or Resume, and Prefer for crew work there, each saved on
    * that computer (docs/helper.md, "Its own sign-ins"). `updateNote` says
@@ -324,6 +332,26 @@ export function DeviceSignInGroups({
                                   )
                                   .catch(() => {}),
                               ...(device.keepGoing
+                                ? {}
+                                : { updateNote: m.settingsDevicesSignInsKeepGoingUpdate() }),
+                            },
+                          }
+                        : {}),
+                      ...(offersReader(account)
+                        ? {
+                            reader: {
+                              check: (command: string) =>
+                                window.infinitary.accounts.checkAllowanceReader(
+                                  command,
+                                  device.deviceId,
+                                ),
+                              save: (command: string | null) =>
+                                window.infinitary.accounts.setAllowanceReader(
+                                  account.id,
+                                  command,
+                                  device.deviceId,
+                                ),
+                              ...(device.allowanceReader
                                 ? {}
                                 : { updateNote: m.settingsDevicesSignInsKeepGoingUpdate() }),
                             },

@@ -287,6 +287,22 @@ export class SignInHost {
         void this.report();
         return { ok: true };
       }
+      case "inf:sign-ins:allowance-reader": {
+        const [set] = request as SignInOrderRequest<"inf:sign-ins:allowance-reader">;
+        this.ownAccount(set.accountId);
+        // Saved only here; the vault refuses an account that is not Claude.
+        const save = this.options.accounts.setAllowanceReader;
+        if (!save) throw new Error("This computer reads no allowance with a reader.");
+        save(set.accountId, set.command ?? undefined);
+        void this.report();
+        return { ok: true };
+      }
+      case "inf:sign-ins:allowance-reader-check": {
+        const [check] = request as SignInOrderRequest<"inf:sign-ins:allowance-reader-check">;
+        const run = this.options.accounts.checkReader;
+        if (!run) throw new Error("This computer reads no allowance with a reader.");
+        return run(check.command);
+      }
       case "inf:sign-ins:rename": {
         const [rename] = request as SignInOrderRequest<"inf:sign-ins:rename">;
         this.ownAccount(rename.accountId);

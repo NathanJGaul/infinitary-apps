@@ -21,6 +21,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | KI-gestützter Agent | "KI-Agenten" for AI agents in general. |
 | Allow (secrets approval button) | „Erlauben“ |  |
 | Allow for this task (secrets approval button) | Für diese Aufgabe erlauben | Lets the same program use the secret again within one task. |
+| allowance reader (a command that reads an allowance Infinitary cannot) | Kontingent-Leser | The row's menu item and its tag's short form follow it. |
 | allowance reading, as of | Stand | "Stand: vor 5 Min.", "letzter Stand veraltet"; the allowance itself is "gelesen" ("kein Kontingent gelesen"). |
 | Always allow (secrets approval button) | Immer erlauben | Saves one exact run for any task. |
 | Always use | Immer verwenden | Quoted „Immer verwenden“ mid-sentence. |
@@ -91,6 +92,7 @@ The plural forms are "one" and "other"; menu items that open a dialog end in a s
 | hold (on a task) | zurückhalten | "sobald sie nicht mehr zurückgehalten wird" instead of a noun |
 | holds an override passes (named on a task's Activity) | asking first: das Fragen vorher; the open decisions: die offenen Entscheidungen; the waits: das Warten auf andere Arbeit; the open parts: die offenen Teile; the checks: die Überprüfungen; the delivery proof: der Nachweis der Auslieferung; the saved story: die gespeicherte Geschichte; the heavy-run line: die Warteschlange für aufwendige Läufe; the cost limit: die Kostengrenze; a retired hold: ein Halt, den es nicht mehr gibt | Joined as one list in the reader's language on the line. |
 | How to get it (an ask for a secret) | So bekommst du es | The heading over the steps a crewmate lays out for making or finding a secret. |
+| hub (a company's own service Claude Code access goes through) | Hub | |
 | Infinitary | Infinitary | Never translated. |
 | intake round (a docs site guide) | Eingangsrunde | A scheduled task that reads new issues and pull requests and drafts replies; "Eingang" as in an inbox of what arrived. |
 | Integrations | Integrationen | The Settings section; one of them is "eine Integration". |

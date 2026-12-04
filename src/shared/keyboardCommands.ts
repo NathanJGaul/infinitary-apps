@@ -1332,6 +1332,22 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandAllowanceRecheckWords());
     },
   },
+  // The allowance reader sheet on the first Claude Code access row of this
+  // Mac's, with focus on its command (docs/quota.md, "An allowance reader").
+  // No default key.
+  "allowance.reader": {
+    get label() {
+      return m.commandAllowanceReader();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [],
+    get searchWords() {
+      return searchWords(m.commandAllowanceReaderWords());
+    },
+  },
   // Check for new models on every account of this Mac's that has a free read,
   // as each row's menu item does, opening Subscriptions so each row says how
   // its check ended (docs/model-lists.md, "Checking one account now"). No default key.

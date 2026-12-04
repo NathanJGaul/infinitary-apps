@@ -1,4 +1,6 @@
 {
+  "commandAllowanceReader": "設定額度讀取器",
+  "commandAllowanceReaderWords": "額度, 中心, 閘道, 用量, 限制, 指令, 測量",
   "commandAllowanceRecheck": "重新檢查額度",
   "commandAllowanceRecheckWords": "額度, 重新整理, 用量, 上限, 帳號, 切換",
   "commandAmbientStyle": "選擇環境音樂",

@@ -1,4 +1,6 @@
 {
+  "commandAllowanceReader": "Définir un lecteur d’allocation",
+  "commandAllowanceReaderWords": "quota, hub, passerelle, utilisation, limite, commande, mesurer",
   "commandAllowanceRecheck": "Revérifier l’allocation",
   "commandAllowanceRecheckWords": "quota, actualiser, utilisation, limite, compte, changer",
   "commandAmbientStyle": "Choisir la musique d’ambiance",

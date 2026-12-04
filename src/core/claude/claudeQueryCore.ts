@@ -96,6 +96,12 @@ export type ClaudeSessionDeps = {
   /** A plan-window reading the client pushed, for the account's quota. */
   onRateLimit?: (accountId: string, reading: ClaudeRateLimit) => void;
   /**
+   * A turn on the account failed with a 429 and no typed cut-off
+   * (`ClaudeTurnFailure.limitRefused`): its allowance reader may say whether
+   * the allowance is spent.
+   */
+  onLimitRefused?: (accountId: string) => void;
+  /**
    * The client reported a permission mode other than bypass at start: a
    * Claude Code policy turned bypass off for this account's sessions
    * (`ClaudeRollingSession.notePermissionMode`).

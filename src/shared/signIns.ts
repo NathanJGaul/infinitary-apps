@@ -5,6 +5,7 @@ import {
   type MachineLoginOutcome,
   machineLoginOutcomeSchema,
 } from "./accounts";
+import { allowanceReaderCheckSchema, allowanceReaderCommandSchema } from "./allowanceReader";
 import { crewSpeedSchema } from "./crewSpeed";
 import {
   customApiAddressSchema,
@@ -423,6 +424,33 @@ export const signInOrders = {
     response: okSchema,
   },
   /**
+   * Saves or removes the allowance reader of one of that computer's own
+   * accounts (docs/quota.md, "An allowance reader"), saved only there, from
+   * the contract change `allowance-reader`: the command crosses, approved by
+   * the person's Save, and its rows reach the home as that computer's
+   * sign-ins, whole.
+   */
+  "inf:sign-ins:allowance-reader": {
+    effect: "change",
+    request: z.tuple([
+      z.object({
+        accountId: z.string().min(1).max(256),
+        command: allowanceReaderCommandSchema.nullable(),
+      }),
+    ]),
+    response: okSchema,
+  },
+  /**
+   * Check now in the allowance reader's sheet for one of that computer's
+   * own accounts: runs the command once there and answers what it read,
+   * saving nothing (the contract change `allowance-reader`).
+   */
+  "inf:sign-ins:allowance-reader-check": {
+    effect: "change",
+    request: z.tuple([z.object({ command: allowanceReaderCommandSchema })]),
+    response: allowanceReaderCheckSchema,
+  },
+  /**
    * Renames, pauses or resumes, and prefers one of that computer's own
    * accounts, saved only there, from the contract change
    * `computer-account-settings`. Its rows reach the home as that computer's
@@ -610,6 +638,11 @@ export const deviceSignInsSchema = z.object({
    * `computer-keep-going`). Absent means it does not, so the item stays dim.
    */
   keepGoing: z.boolean().optional(),
+  /**
+   * It runs an allowance reader for its own accounts (the contract change
+   * `allowance-reader`). Absent means it does not, so the item stays dim.
+   */
+  allowanceReader: z.boolean().optional(),
   /**
    * It renames, pauses and prefers its own accounts and reads its allowance
    * on request (the contract change `computer-account-settings`). Absent

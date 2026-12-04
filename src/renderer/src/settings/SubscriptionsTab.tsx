@@ -39,6 +39,13 @@ import type { RowMenuItem } from "../design";
 import { Button, Input, QuotaMicroMeter, RowMenu, StatusDot, Switch } from "../design";
 import { useOverflowTitle } from "../design/core/overflowTitle";
 import { useRestLabel } from "../design/core/restLabel";
+import {
+  AllowanceReaderSheet,
+  offersReader,
+  type ReaderSheetActions,
+  readerItem,
+  useReaderSheet,
+} from "./AllowanceReaderSheet";
 import { clockOf, offersKeepGoing, rowView } from "./accountRows";
 import { CostLimitRow } from "./CostLimitRow";
 import { DeviceSignInGroups } from "./DeviceSignIns";
@@ -364,6 +371,20 @@ export function accountMenu(
   );
 }
 
+/** A row's mono tag beside its name: the first mate's account, or its allowance reader. */
+const TAG_STYLE: React.CSSProperties = {
+  fontFamily: "var(--font-mono)",
+  fontSize: 10,
+  letterSpacing: "var(--tracking-label)",
+  textTransform: "uppercase",
+  color: "var(--fg-2)",
+  border: "1px solid var(--line-2)",
+  borderRadius: "var(--radius-s)",
+  padding: "1px 6px",
+  whiteSpace: "nowrap",
+  lineHeight: 1.4,
+};
+
 export function AccountRow({
   account,
   providerName,
@@ -392,6 +413,7 @@ export function AccountRow({
   modelCheck,
   menu,
   place,
+  reader,
 }: {
   account: AccountView;
   providerName: string;
@@ -448,7 +470,13 @@ export function AccountRow({
    * this computer where it lives, its name on a computer that controls it.
    */
   place?: string;
+  /**
+   * Its allowance reader (docs/quota.md, "An allowance reader"), saved on
+   * the computer the account is on: absent where the row offers none.
+   */
+  reader?: ReaderSheetActions;
 }) {
+  const readerOpen = useReaderSheet((state) => state.open === account.id);
   const [renameValue, setRenameValue] = useState(account.label);
   const [resetArmed, setResetArmed] = useState(false);
   useEffect(() => {
@@ -497,6 +525,7 @@ export function AccountRow({
         own.paused,
       ],
       [
+        reader ? readerItem(account.id) : null,
         onUseSavedReset ? savedResetItem(quotaRow, onUseSavedReset) : null,
         onSignInAnother
           ? {
@@ -608,20 +637,18 @@ export function AccountRow({
                   <AccountMark
                     words={SUBSCRIPTIONS_WORDS.firstmateAccountTagTitle}
                     data-firstmate-account=""
-                    style={{
-                      fontFamily: "var(--font-mono)",
-                      fontSize: 10,
-                      letterSpacing: "var(--tracking-label)",
-                      textTransform: "uppercase",
-                      color: "var(--accent)",
-                      border: "1px solid var(--line-2)",
-                      borderRadius: "var(--radius-s)",
-                      padding: "1px 6px",
-                      whiteSpace: "nowrap",
-                      lineHeight: 1.4,
-                    }}
+                    style={{ ...TAG_STYLE, color: "var(--accent)" }}
                   >
                     {SUBSCRIPTIONS_WORDS.firstmateAccountTag}
+                  </AccountMark>
+                )}
+                {view.reader && (
+                  <AccountMark
+                    words={m.settingsSubscriptionsReaderTagTitle()}
+                    data-reader-tag=""
+                    style={TAG_STYLE}
+                  >
+                    {m.settingsSubscriptionsReaderTag()}
                   </AccountMark>
                 )}
               </span>
@@ -743,6 +770,7 @@ export function AccountRow({
           </Button>
         </div>
       )}
+      {readerOpen && reader && <AllowanceReaderSheet account={account} actions={reader} />}
     </>
   );
 }
@@ -1363,6 +1391,18 @@ export function SubscriptionsTab() {
                       }
                     : {})}
                   {...(modelChecks[account.id] ? { modelCheck: modelChecks[account.id] } : {})}
+                  {...(offersReader(account)
+                    ? {
+                        reader: {
+                          check: (command: string) =>
+                            window.infinitary.accounts.checkAllowanceReader(command),
+                          save: (command: string | null) =>
+                            window.infinitary.accounts
+                              .setAllowanceReader(account.id, command)
+                              .then(() => accountsSave.refresh()),
+                        },
+                      }
+                    : {})}
                 />
                 {editedAccountId === account.id && accountsSave.error ? (
                   <div className="fm-connect-aside" data-account-error={account.id}>
@@ -1455,6 +1495,7 @@ export function SubscriptionsTab() {
                   own.paused,
                 ],
                 [
+                  row.reader ? readerItem(row.account.id, row.reader.updateNote) : null,
                   row.savedReset
                     ? savedResetItem(
                         row.quotaRow,
@@ -1468,6 +1509,7 @@ export function SubscriptionsTab() {
               );
             })()}
             place={row.place}
+            {...(row.reader && !row.reader.updateNote ? { reader: row.reader } : {})}
           />
         )}
       />

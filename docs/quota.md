@@ -81,7 +81,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
 ## Keeping the Claude reading current
 
 - Health, allowance, identity and login ownership use `readClaudeStore`: one `present`, `absent` or `unreadable` result carrying the access token, advisory expiry and current identity from Claude Code's config.
-  A token command set up for Claude Code comes first: while one is set, health is that access, the allowance is not measured and the store is not read for it (`docs/claude-client.md`, "Access a company set up").
+  A token command set up for Claude Code comes first: while one is set, health is that access, the allowance is not measured unless the person set an allowance reader ("An allowance reader"), and the store is not read for it (`docs/claude-client.md`, "Access a company set up").
   File credentials and the account config are cached by modification date; a Keychain value is cached only when the item reports its modification date, and is invalidated by a changed item or config.
   Access expiry alone does not discard a cached value, and concurrent equivalent reads share their work.
   Retry and the reads around the idle renewal bypass the value cache; an explicit permission request never joins a silent read.
@@ -131,6 +131,52 @@ Each account keeps its own hold and wait, the home and every computer that runs 
 
 Antigravity's allowance has no sensor: the program's own usage report is read every five minutes while a turn runs on it, and when the person opens Settings → Intelligence (`inf:quota:opened`, which reads only such allowances) or presses Recheck allowance (`demand`), never while the account is signed out (`AntigravityAllowance`, `docs/antigravity-client.md` "The allowance").
 Its Gemini weekly limit is kept as a `seven_day` pushed reading and drawn like Claude's pushed windows (`pushedProviderViews`), marked stale with its age; an account with no reading shows no meter, since unknown is never zero.
+
+## An allowance reader
+
+Claude Code access a company set up (`docs/claude-client.md`, "Access a company set up") bills wherever its hub bills, so the sensor cannot read its allowance and the row is not measured.
+An allowance reader is a command the person gives the account that asks their hub how much is left and prints one reading as JSON (`src/shared/allowanceReader.ts`, `src/core/quota/allowanceReader.ts`):
+
+```json
+{"windows":[{"id":"seven_day","left_percent":62,"resets_at":"2026-12-07T17:00:00Z","window_seconds":604800}],"plan":"optional"}
+```
+
+- **The reading.**
+  Every window needs an `id` and a `left_percent` from 0 to 100; `resets_at` is an ISO 8601 time, `window_seconds` a positive length and `label` short text, each optional, and unknown fields are ignored.
+  The ids `five_hour`, `seven_day`, `seven_day_opus`, `seven_day_sonnet` and `monthly` keep their meaning, their labels and their per-model scope.
+  Any other id is renamed `reader_1`, `reader_2` and so on, so it bounds the whole account: an id such as `overage_x` or `seven_day_x` would otherwise bound nothing or one model (`boundsNothing`, `classifyProviderWindows`).
+  A second window with an id already read is skipped.
+  Any other shape - not JSON, a percent as text or out of range, an unreadable reset, more than 16 windows - is no reading, never a zero (`parseAllowanceReading`).
+- **Who may set it.**
+  Only the person's Save in Settings, Intelligence sets it: the row's menu item Allowance reader, or command search's Set an allowance reader, opens the sheet under the row with the command, Check now, Save and Remove.
+  Check now runs the command once where the account is and shows what it read, saving nothing.
+  Save shows the whole command and asks again; only Run it and save sets it, on the account's registry row (`AccountRecord.allowanceReader`, additive) through `AccountVault.setAllowanceReader`, which takes only a Claude account.
+  No project file, model reply, Claude settings file or order from another computer sets one.
+  The row offers it only while the account is on Claude Code access (`offersReader`).
+- **Running.**
+  The command runs through the system's command interpreter from the person's home folder with `hostEnv()`, no input, and on macOS and Linux in a process group of its own; at 60 seconds (`ALLOWANCE_READER_TIME_LIMIT_MS`) the group is stopped.
+  Standard output is read up to 16 KiB (`ALLOWANCE_READER_OUTPUT_LIMIT`), past which the group is stopped too, and standard error is discarded.
+  Nothing it prints is logged or kept but the windows read from it.
+  One run at a time per account: a read while one runs waits for it.
+- **When.**
+  Each allowance tick asks the reader once the last reading is five minutes old (`CLAUDE_ASK_INTERVAL_MS`), and Recheck allowance (`demand`) asks it at once.
+  Saving or removing it reads the allowance at once.
+  The home runs its own accounts' readers; a computer that runs work runs its own accounts' readers on its own ticks and tells the home the rows, and the home sends it a reader only when it lists the `allowance-reader` contract change (`docs/helper.md`, "Its own sign-ins").
+- **Outcomes** (`readerOutcome` in `src/core/accounts/ownAccounts.ts`):
+  - a reading with windows is an `ok` row with those windows and `measuredAt`, the time the run started, which the row shows as its age and routing ranks as any measured reading;
+  - a reading with no window is `not_measured` with the reason `reader_empty`;
+  - a run that could not start or exited with an error is `unavailable` with `reader_failed`, one stopped at the time limit `reader_timeout`, and output past the limit or in another shape `reader_unreadable`;
+  - a run with no reading keeps the last good windows with their age, marked stale (`mergeStaleProviders`).
+  An account on access with no reader stays `not_measured` with the reason `claude_access`, and its row names the reader.
+  A row with a reader shows a Reader tag.
+- **A refusal asks the reader.**
+  A hub may refuse a turn with a 429 that names no cut-off; the turn's failure then carries `limitRefused` (`ClaudeTurnFailure`), and the account's reader is asked at once (`OwnAllowance.limitRefused`), at the home or on the computer that runs work where the turn ran.
+  Only a run that started after the refusal counts: a run in flight from before it is waited out and another started.
+  A reading with a window that bounds the account at 0% left and its reset ahead records `no_headroom` until the latest such reset (`readerHold` in `src/core/quota/spentAllowance.ts`), held as any spent allowance is ("The cut-off on the account").
+  A reading with room, no reading, or no reader leaves the turn an ordinary failure.
+  A later reading with more left ends the hold, as any reading does (`AccountVault.noteReading`).
+- **Tests.**
+  `allowanceReader.integration.test.ts` runs real commands and the home's allowance over a stand-in hub; `allowanceReader.property.test.ts` checks that a printed output is read as the windows it names or as no reading, and that a refusal holds exactly when a reading taken after it shows a spent window, over seeded outputs and sequences.
 
 ## Typed cut-offs
 

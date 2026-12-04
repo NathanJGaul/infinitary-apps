@@ -930,6 +930,35 @@ describe("the Claude crewmate's coding session", () => {
     session.dispose();
   });
 
+  // The reader-claude-access part of the approved hub allowance plan: a bare
+  // 429 on a session asks its account's allowance reader at once.
+  it("tells the allowance which account a bare 429 refused", async () => {
+    const refused: string[] = [];
+    const { factory } = scriptedQuery({
+      onInput: answering(() => [
+        {
+          type: "result",
+          subtype: "success",
+          is_error: true,
+          result: "API Error: 429 Too Many Requests",
+          api_error_status: 429,
+          total_cost_usd: 0,
+          modelUsage: {},
+        },
+      ]),
+    });
+    const session = await scriptedClaudeFactory({
+      configDir: baseSpec.configDir,
+      query: factory,
+      onLimitRefused: (accountId) => refused.push(accountId),
+    }).open(
+      codingSpec({ binding: { backend: "claude", accountId: "acct_hub" }, cwd: baseSpec.cwd }),
+    );
+    await session.prompt("go");
+    expect(refused).toEqual(["acct_hub"]);
+    session.dispose();
+  });
+
   it("leases the machine's one store per client, whichever account it serves", async () => {
     // The vault account is bookkeeping: whichever Claude account binds a
     // crewmate, the client runs on the machine's default login, never an

@@ -144,6 +144,7 @@ Every reader takes the installed map ("The installed map"), never the catalog's 
 | `crew-grouping.toggle`, Group crew animation by project or by computer | window, run by the shell page | none |
 | `usage.unit`, Switch Usage units | window, run by the shell page | none: chosen by name (tokens, cost, dollars and estimate find it too) |
 | `allowance.recheck`, Recheck allowance | window, run by the shell page | none: chosen by name (quota, refresh, usage, limit, account and switch find it too) |
+| `allowance.reader`, Set an allowance reader | window, run by the shell page | none: chosen by name (quota, hub, gateway, usage, limit, command and measure find it too) |
 | `models.check`, Check for new models | window, run by the shell page | none: chosen by name (models, refresh, new, list, subscription and account find it too) |
 | `devices.update-now`, Update a let-go computer now | window, run by the shell page | none: chosen by name (devices, update, now, let go and computers find it too), only where Devices shows |
 | `devices.try-again`, Try again to reach your computers | window, run by the shell page | none: chosen by name (devices, ssh, reconnect and connect find it too), only where Devices shows |
@@ -398,6 +399,7 @@ The main process's own commands, the size keys, are never refused by the page.
   While it is on, command search shows `computers.previous` and `computers.next` as Previous projects and Next projects, found by those words, and their refusals say projects (`commandRows`' `labels`).
 - `usage.unit`, Switch Usage units, switches every amount in Usage between tokens and estimated dollars, which the core keeps, and opens Usage the same way.
 - `allowance.recheck`, Recheck allowance, reads which login each account's store names and its allowance again, the way the spent-allowance card's button does, so a switched Claude login is heard at once (`docs/quota.md`, "A changed login").
+- `allowance.reader`, Set an allowance reader, opens Subscriptions with the allowance reader sheet on this Mac's first Claude Code access row and focus on its command, as the row's Allowance reader item does (`docs/quota.md`, "An allowance reader"); with no such row it opens Subscriptions on its rows.
 - `models.check`, Check for new models, reads the model list of every account of this Mac's whose row offers Check for new models, as that item does, and opens Subscriptions so each row says how its check ended (`docs/model-lists.md`, "Checking one account now").
 - `devices.try-again`, Try again to reach your computers, opens Settings at Devices and tries this Mac's own SSH connection once more to every Mac it stopped trying (`docs/devices.md`, "Through the home's SSH").
 - `project-focus.open`, Focus on a project, opens the top bar's project pill into its row with focus on the checked pill, where the arrows, Home and End move and Enter picks (`docs/project-focus.md`); it refuses in Settings and while there is only one project.

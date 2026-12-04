@@ -305,6 +305,10 @@ export async function startConversations(options: {
               log(`a served login on ${accountId} was not recorded: ${messageOf(error)}`),
             );
         },
+        // A 429 on Claude Code access asks this computer's allowance reader for the account.
+        onLimitRefused: (accountId) => {
+          void options.signedIn?.()?.then((accounts) => accounts.limitRefused?.(accountId));
+        },
         log: (line) => log(`claude: ${line}`),
         accessSettings: async () => accessFlagSettings(await readClaudeAccess()),
         ...(options.placedClaudePolicy

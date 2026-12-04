@@ -1,4 +1,6 @@
 {
+  "commandAllowanceReader": "Configurar un lector de asignación",
+  "commandAllowanceReaderWords": "cuota, hub, gateway, uso, límite, comando, medir",
   "commandAllowanceRecheck": "Volver a consultar la asignación",
   "commandAllowanceRecheckWords": "asignación, actualizar, uso, límite, cuenta, cambiar",
   "commandAmbientStyle": "Elegir la música ambiental",

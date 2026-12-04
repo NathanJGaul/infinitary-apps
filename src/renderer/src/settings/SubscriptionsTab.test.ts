@@ -625,6 +625,71 @@ describe("Subscriptions rowView: Claude access set up for Claude Code", () => {
   });
 });
 
+/**
+ * The reader-claude-access part of the approved hub allowance plan: the
+ * not-measured line names the allowance reader, and a row it measures
+ * shows its windows with their age and a Reader tag.
+ */
+describe("Subscriptions rowView: an allowance reader on Claude Code access", () => {
+  const now = Date.parse("2026-12-04T09:00:00Z");
+  const access: AccountView = { ...account, kind: "api_key", access: "claude-settings" };
+  const withReader: AccountView = { ...access, allowanceReader: "hub-usage --json" };
+  const notMeasured: QuotaProviderView = {
+    provider: "claude",
+    label: "Claude",
+    accountId: "acct_cl1",
+    status: "not_measured",
+    stale: false,
+    windows: [],
+    reason: "claude_access",
+    detail: CLAUDE_ACCESS_ALLOWANCE_TEXT["claude-settings"],
+  };
+  const read: QuotaProviderView = {
+    provider: "claude",
+    label: "Claude",
+    accountId: "acct_cl1",
+    status: "ok",
+    stale: false,
+    measuredAt: now - 3 * 60_000,
+    windows: [{ id: "seven_day", label: "weekly", percentRemaining: 62 }],
+  };
+
+  it("names the reader on the not-measured line of access with none", () => {
+    const view = rowView(access, notMeasured, now);
+    expect(view.stateText).toBe(
+      `${CLAUDE_ACCESS_ALLOWANCE_TEXT["claude-settings"]} ${m.settingsSubscriptionsReaderLine()}`,
+    );
+    expect(view.meters).toEqual([]);
+    expect(view.reader).toBeUndefined();
+  });
+
+  it("shows the windows a reader read, how old they are, and a Reader tag", () => {
+    const view = rowView(withReader, read, now);
+    expect(view.kind).toBe("ok");
+    expect(view.meters.map((meter) => [meter.label, meter.percent])).toEqual([["weekly", 62]]);
+    // The age stays on one line: its spaces do not break.
+    expect(view.sub).toBe(
+      `${CLAUDE_ACCESS_LABEL["claude-settings"]} · ${m.settingsSubscriptionsAsOfMinutes({ minutes: "3" }).replaceAll(" ", "\u00a0")}`,
+    );
+    expect(view.reader).toBe(true);
+  });
+
+  it("keeps the last windows with their age and says why a later run read nothing", () => {
+    const failed = {
+      ...read,
+      status: "unavailable" as const,
+      stale: true,
+      reason: "reader_timeout",
+      detail: m.settingsSubscriptionsReaderTimeout(),
+    };
+    const view = rowView(withReader, failed, now);
+    expect(view.kind).toBe("stale");
+    expect(view.meters.map((meter) => meter.percent)).toEqual([62]);
+    expect(view.verdict?.text).toBe(m.settingsSubscriptionsAsOfMinutes({ minutes: "3" }));
+    expect(view.stateText).toBe(m.settingsSubscriptionsReaderTimeout());
+  });
+});
+
 describe("Subscriptions rowView: credits past the allowance (INF-4104 piece 1)", () => {
   const now = 1_800_000_000_000;
   const reading = (

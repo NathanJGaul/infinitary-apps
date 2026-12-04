@@ -1,5 +1,5 @@
 ---
-source: 6809b5a5ce70e3eb
+source: 9e3dc8dbbabdd707
 title: Abos und Kontingent
 description: Wie du deine KI-Abos hinzufügst, das Kontingent deines Tarifs ablesen kannst und was deine Crew tut, wenn es aufgebraucht ist.
 ---
@@ -93,6 +93,26 @@ Halt den Zeiger auf eine Anzeige, um zu sehen, wann sie zurückgesetzt wird.
 **Aktualisieren** oben in der Liste liest jedes Kontingent erneut.
 Infinitary liest kein Kontingent für OpenRouter oder eine eigene API, und die Zeile sagt das.
 Amazon Bedrock wird nach Nutzung über dein AWS-Konto abgerechnet; seine Zeile zeigt die Schätzung dieses Monats aus der Arbeit, die Infinitary erfasst hat.
+
+### Claude-Code-Zugang über einen Hub {#claude-code-access-through-a-hub}
+
+Wenn die Claude-Code-Einstellungen deiner Firma dir Zugang über deren eigenen Hub geben, kann die Zeile **Claude Code access** dieses Kontingent nicht selbst ablesen.
+Wähle **Kontingent-Leser** im Menü der Zeile oder suche nach **Kontingent-Leser festlegen**, und gib einen Befehl ein, der deinen Hub fragt, wie viel noch übrig ist.
+**Jetzt prüfen** führt ihn einmal aus und zeigt, was er gelesen hat.
+**Sichern** zeigt zuerst den ganzen Befehl, und erst **Ausführen und sichern** legt ihn fest.
+Infinitary führt ihn dann alle fünf Minuten und beim Drücken von **Aktualisieren** aus, aus deinem Benutzerordner auf dem Computer, der das Konto hält, und stoppt ihn nach einer Minute.
+Die Zeile zeigt, was er gelesen hat, wie alt dieser Stand ist, und eine Marke **Leser**.
+Wenn der Hub Arbeit ablehnt, führt Infinitary den Leser sofort aus, und ein Kontingent, das er mit 0 % abliest, pausiert das Konto, bis dieses Kontingent zurückgesetzt wird.
+
+Der Befehl gibt einen Stand als JSON aus:
+
+```json
+{"windows":[{"id":"seven_day","left_percent":62,"resets_at":"2026-12-07T17:00:00Z","window_seconds":604800}],"plan":"optional"}
+```
+
+Jedes Fenster braucht eine `id` und einen `left_percent` von 0 bis 100; `resets_at`, `window_seconds` und `label` sind optional.
+Die IDs `five_hour`, `seven_day`, `seven_day_opus`, `seven_day_sonnet` und `monthly` behalten ihre übliche Bedeutung, und jede andere ID gilt für das ganze Konto.
+Wenn der Befehl fehlschlägt oder etwas anderes ausgibt, behält die Zeile ihren letzten Stand mit dessen Alter, nie eine Null.
 
 ## Amazon Bedrock über deine Organisation {#amazon-bedrock-through-your-organization}
 

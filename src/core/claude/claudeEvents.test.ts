@@ -118,6 +118,23 @@ describe("fmEventsFromClaudeMessage, a turn's outcome", () => {
     });
   });
 
+  // The reader-claude-access part of the approved hub allowance plan: a hub
+  // behind Claude Code access refuses a spent allowance with a bare 429.
+  it("marks a 429 that names no cut-off as a refused limit, still an ordinary failure", () => {
+    const outcome = turn(
+      apiErrorMessage("rate_limit", "API Error: 429 Too Many Requests"),
+      successResult({
+        is_error: true,
+        result: "API Error: 429 Too Many Requests",
+        api_error_status: 429,
+      }),
+    );
+    expect(outcome.failure).toEqual({
+      error: "API Error: 429 Too Many Requests",
+      limitRefused: true,
+    });
+  });
+
   it("never settles an error result clean: it fails the turn in the session's own words", () => {
     const outcome = turn(errorResult("error_max_turns", ["Reached the maximum number of turns."]));
     expect(outcome.events).toEqual([{ type: "turn_end", taskId: "task-1" }]);

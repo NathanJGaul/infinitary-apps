@@ -1,5 +1,5 @@
 ---
-source: 6809b5a5ce70e3eb
+source: 9e3dc8dbbabdd707
 title: 구독과 사용 한도
 description: AI 구독을 추가하는 방법, 요금제의 사용 한도가 얼마나 남았는지 읽는 방법, 그리고 다 썼을 때 선원들이 하는 일이에요.
 ---
@@ -93,6 +93,26 @@ Infinitary는 시작할 때, 몇 시간마다, 그리고 설정에서 **지능**
 목록 맨 위의 **새로 고침**은 모든 사용 한도를 다시 읽어요.
 Infinitary는 OpenRouter나 사용자 지정 API의 사용 한도를 읽지 않고, 그 줄에 그렇다고 표시해요.
 Amazon Bedrock은 AWS 계정에 사용한 만큼 청구되며, 그 줄에는 Infinitary가 기록한 작업으로 계산한 이번 달 추정치가 보여요.
+
+### 허브를 거치는 Claude Code 액세스 {#claude-code-access-through-a-hub}
+
+회사의 Claude Code 설정이 자체 허브를 거쳐 액세스를 제공하면, **Claude Code access** 행은 그 한도를 스스로 읽을 수 없습니다.
+행의 메뉴에서 **한도 리더**를 고르거나 **한도 리더 설정**을 검색한 다음, 허브에 남은 양을 묻는 명령을 입력하세요.
+**지금 확인**은 명령을 한 번 실행하고 읽은 내용을 보여 줍니다.
+**저장**은 먼저 명령 전체를 보여 주고, **실행하고 저장**을 눌러야만 설정됩니다.
+그 뒤 Infinitary는 5분마다, 그리고 **새로 고침**을 누를 때, 계정을 보관한 컴퓨터의 홈 폴더에서 명령을 실행하고 1분이 지나면 멈춥니다.
+행에는 읽은 내용, 그 읽기가 얼마나 지났는지, 그리고 **리더** 태그가 표시됩니다.
+허브가 작업을 거절하면 Infinitary는 리더를 바로 실행하고, 0%로 읽힌 한도가 있으면 그 한도가 초기화될 때까지 계정을 일시 중지합니다.
+
+명령은 읽기 하나를 JSON으로 출력합니다.
+
+```json
+{"windows":[{"id":"seven_day","left_percent":62,"resets_at":"2026-12-07T17:00:00Z","window_seconds":604800}],"plan":"optional"}
+```
+
+각 창에는 `id`와 0부터 100까지의 `left_percent`가 필요하며, `resets_at`, `window_seconds`, `label`은 선택 사항입니다.
+ID `five_hour`, `seven_day`, `seven_day_opus`, `seven_day_sonnet`, `monthly`는 원래 뜻을 유지하고, 그 밖의 ID는 계정 전체에 적용됩니다.
+명령이 실패하거나 다른 것을 출력하면, 행은 마지막 읽기를 경과 시간과 함께 유지하며 0으로 표시하지 않습니다.
 
 ## 조직을 거치는 Amazon Bedrock {#amazon-bedrock-through-your-organization}
 

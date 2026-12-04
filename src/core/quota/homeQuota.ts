@@ -54,6 +54,12 @@ export type HomeQuota = {
   recordClaudeRateLimit: (accountId: string, reading: ClaudeRateLimit) => void;
   /** A typed cut-off a session observed, recorded on its account (`recordCutOff`). */
   noteCutOff: (accountId: string, cutOff: CutOff) => void;
+  /**
+   * A Claude Code access turn failed with a 429 and no typed cut-off: the
+   * account's allowance reader, if it has one, is asked at once
+   * (`OwnAllowance.limitRefused`).
+   */
+  limitRefused: (accountId: string) => void;
   /** The first mate's one-line allowance digest (`quotaContextLine`). */
   contextLine: () => string;
   /**
@@ -315,6 +321,11 @@ export function startHomeQuota(options: {
             resetsAt: refused.resetsAt,
             at: refused.at,
           }),
+        refresh: () => void quota.refresh("pushed"),
+      }),
+    limitRefused: (accountId) =>
+      void allowance.limitRefused(accountId, () => quota.latest(), {
+        refuse: () => {},
         refresh: () => void quota.refresh("pushed"),
       }),
     noteCredits: (snapshot) => {

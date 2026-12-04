@@ -1,4 +1,6 @@
 {
+  "commandAllowanceReader": "تعيين قارئ الرصيد",
+  "commandAllowanceReaderWords": "حصة, مركز, بوابة, استخدام, حد, أمر, قياس",
   "commandAllowanceRecheck": "إعادة التحقق من الرصيد",
   "commandAllowanceRecheckWords": "رصيد, حصة, تحديث, استخدام, حد, حساب, تبديل",
   "commandAmbientStyle": "اختيار الموسيقى الهادئة",

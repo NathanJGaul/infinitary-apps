@@ -9,6 +9,8 @@ type AccountHandlers = {
     | "inf:accounts:set-enabled"
     | "inf:accounts:keep-going"
     | "inf:accounts:pin"
+    | "inf:accounts:allowance-reader"
+    | "inf:accounts:allowance-reader-check"
   >]: (...args: InvokeRequest<C>) => Promise<InvokeResponse<C>> | InvokeResponse<C>;
 };
 
@@ -19,6 +21,7 @@ type AccountHandlers = {
  */
 export const CHANGES_THERE: Partial<Record<string, number>> = {
   "inf:accounts:keep-going": 2,
+  "inf:accounts:allowance-reader": 2,
   "inf:accounts:use-saved-resets": 2,
   "inf:accounts:rename": 2,
   "inf:accounts:set-enabled": 2,
@@ -52,6 +55,12 @@ export function accountHandlers(services: CoreServices): AccountHandlers {
       await services.setKeepGoingOnCredits(accountId, on, deviceId);
       return { ok: true as const };
     },
+    "inf:accounts:allowance-reader": async (accountId, command, deviceId) => {
+      await services.setAllowanceReader(accountId, command, deviceId);
+      return { ok: true as const };
+    },
+    "inf:accounts:allowance-reader-check": (command, deviceId) =>
+      services.checkAllowanceReader(command, deviceId),
     "inf:accounts:pin": async (providerId, accountId, deviceId) => {
       await at(deviceId).set({ kind: "pin", providerId, accountId });
       return { ok: true as const };

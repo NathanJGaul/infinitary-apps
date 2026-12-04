@@ -233,6 +233,86 @@ describe("a computer's sign-ins view", () => {
       signIns.dispose();
     }
   });
+  // The reader-claude-access part of the approved hub allowance plan: a
+  // computer that runs work keeps and runs the allowance reader of its own
+  // Claude Code access account, and receives the command only once it lists
+  // the change.
+  it("sends an allowance reader only to a computer that lists the change, for an account it has", async () => {
+    const changes: string[] = [];
+    const ask = vi.fn(async (_deviceId: string, channel: string) =>
+      channel === "inf:sign-ins:list"
+        ? {
+            providers: [],
+            accounts: [
+              {
+                id: "acct-hub",
+                providerId: "anthropic-claude",
+                kind: "subscription_oauth",
+                label: "Claude",
+                enabled: true,
+                connected: true,
+                pinned: false,
+                createdAt: 1,
+                access: "claude-settings",
+              },
+            ],
+            quota: null,
+          }
+        : channel === "inf:sign-ins:allowance-reader-check"
+          ? { ok: false, reason: "reader_timeout" }
+          : { ok: true },
+    );
+    const signIns = new DeviceSignIns({
+      devices: () => [MINI],
+      work: {
+        ask,
+        onWorkDevice: () => () => {},
+        inReach: () => true,
+        version: () => ({ contract: PROTOCOL_VERSION, takesWork: true, changes: [...changes] }),
+      },
+      emit: () => {},
+      broadcastEvent: () => {},
+    });
+    const sent = () =>
+      ask.mock.calls.filter(([, channel]) => channel.startsWith("inf:sign-ins:allowance-reader"));
+    try {
+      await signIns.refresh(MINI.id);
+      expect(signIns.view()[0]?.allowanceReader).toBe(false);
+      await expect(signIns.setAllowanceReader(MINI.id, "acct-hub", "hub-usage")).rejects.toThrow(
+        "Update Infinitary on Mac mini to read an allowance there.",
+      );
+      await expect(signIns.checkAllowanceReader(MINI.id, "hub-usage")).rejects.toThrow(
+        "Update Infinitary on Mac mini to read an allowance there.",
+      );
+      expect(sent()).toEqual([]);
+      changes.push("allowance-reader");
+      expect(signIns.view()[0]?.allowanceReader).toBe(true);
+      await expect(
+        signIns.setAllowanceReader(MINI.id, "acct-elsewhere", "hub-usage"),
+      ).rejects.toThrow("Mac mini has no account with that id.");
+      await expect(signIns.setAllowanceReader(MINI.id, "acct-hub", "hub-usage")).resolves.toEqual({
+        ok: true,
+      });
+      await expect(signIns.setAllowanceReader(MINI.id, "acct-hub", null)).resolves.toEqual({
+        ok: true,
+      });
+      await expect(signIns.checkAllowanceReader(MINI.id, "hub-usage")).resolves.toEqual({
+        ok: false,
+        reason: "reader_timeout",
+      });
+      expect(sent()).toEqual([
+        [
+          MINI.id,
+          "inf:sign-ins:allowance-reader",
+          [{ accountId: "acct-hub", command: "hub-usage" }],
+        ],
+        [MINI.id, "inf:sign-ins:allowance-reader", [{ accountId: "acct-hub", command: null }]],
+        [MINI.id, "inf:sign-ins:allowance-reader-check", [{ command: "hub-usage" }]],
+      ]);
+    } finally {
+      signIns.dispose();
+    }
+  });
   // INF-5478's plan, piece 1: a computer's own Codex account's saved reset is
   // used there, never by the home, and only on a computer that takes the order.
   it("uses a computer's own saved reset there only when it lists the change, and answers with what it came to", async () => {

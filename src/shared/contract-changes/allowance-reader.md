@@ -1,0 +1,4 @@
+Adds the core requests `inf:accounts:allowance-reader`, which saves or removes the allowance reader of an account, and `inf:accounts:allowance-reader-check`, which runs one once and answers what it read; a third element names the computer that runs work whose own account it is.
+Adds the optional `allowanceReader` on an account's view, the command its reader runs, and on a computer's sign-ins, whether it takes a reader for its own accounts.
+Adds the orders `inf:sign-ins:allowance-reader` and `inf:sign-ins:allowance-reader-check`, which save and check an allowance reader for one of a computer that runs work's own accounts, saved only on that computer.
+An older home answers neither request, so a window offers no reader against it, and an older computer gets neither order, so its accounts' reader item stays dim with a line to update it.

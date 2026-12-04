@@ -21,6 +21,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | AI-powered agent (what Google's Gmail and Calendar servers serve) | AI 代理程式 | The same 代理程式 as agent plugins. |
 | Allow for this task (secrets approval button) | 在此任務中允許 | Lets the same program use the secret again within one task. |
 | allowance left | 剩餘 {percent}% | The meter's own short form. |
+| allowance reader (a command that reads an allowance Infinitary cannot) | 額度讀取器 | The row's menu item and its tag's short form follow it. |
 | Always allow (secrets approval button) | 一律允許 | Saves one exact run for any task. |
 | Always use | 一律使用 | The setting that sends all crew work to one model; quoted as「一律使用」in sentences. |
 | Appearance | 外觀 | Standard. |
@@ -84,6 +85,7 @@ Words the person meets on GitHub follow what Taiwan's developers and Microsoft's
 | hold (on a task) | 暫緩 | 暫緩結束 for a hold ending. |
 | holds an override passes (named on a task's Activity) | asking first: 先問過你; the open decisions: 未決的決定; the waits: 對其他工作的等待; the open parts: 未完成的部分; the checks: 檢查; the delivery proof: 交付證明; the saved story: 已儲存的變更說明; the heavy-run line: 繁重執行的排隊; the cost limit: 費用上限; a retired hold: 已停用的項目 | Joined as one list in the reader's language on the line. |
 | How to get it (an ask for a secret) | 取得方法 | The heading over the steps a crewmate lays out for making or finding a secret. |
+| hub (a company's own service Claude Code access goes through) | 中轉服務 | |
 | Infinitary | Infinitary | Never translated. |
 | inspector | 檢閱器 | The Knowledge pane that reads one entry, as Apple's Taiwan apps say. |
 | intake round (a docs site guide) | 受理輪次 | A scheduled task that reads new issues and pull requests and drafts replies; 受理 as an office takes in what arrives. |

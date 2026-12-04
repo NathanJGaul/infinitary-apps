@@ -1,4 +1,6 @@
 {
+  "commandAllowanceReader": "利用枠リーダーを設定",
+  "commandAllowanceReaderWords": "利用枠, ハブ, ゲートウェイ, 使用量, 上限, コマンド, 測定",
   "commandAllowanceRecheck": "利用枠を再確認",
   "commandAllowanceRecheckWords": "上限, 更新, 使用量, 制限, アカウント, 切り替え",
   "commandAmbientStyle": "アンビエント音楽を選ぶ",

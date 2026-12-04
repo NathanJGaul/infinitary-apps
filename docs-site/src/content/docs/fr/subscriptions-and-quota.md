@@ -1,5 +1,5 @@
 ---
-source: 6809b5a5ce70e3eb
+source: 9e3dc8dbbabdd707
 title: Abonnements et allocation
 description: Comment ajouter vos abonnements d’IA, voir ce qui reste de l’allocation de votre forfait, et ce que fait votre équipage quand elle est épuisée.
 ---
@@ -93,6 +93,26 @@ Laissez le pointeur sur une jauge pour voir quand elle se réinitialise.
 **Actualiser**, en haut de la liste, relit chaque allocation.
 Infinitary ne lit pas d’allocation pour OpenRouter ni pour une API personnalisée, et la ligne le dit.
 Amazon Bedrock est facturé à l’usage sur votre compte AWS ; sa ligne affiche l’estimation de ce mois-ci d’après le travail qu’Infinitary a enregistré.
+
+### Accès Claude Code via un hub {#claude-code-access-through-a-hub}
+
+Quand les réglages Claude Code de votre entreprise vous donnent accès via son propre hub, la ligne **Claude Code access** ne peut pas lire cette allocation seule.
+Choisissez **Lecteur d’allocation** dans le menu de la ligne, ou cherchez **Définir un lecteur d’allocation**, et tapez une commande qui demande à votre hub ce qu’il reste.
+**Vérifier maintenant** l’exécute une fois et affiche ce qu’elle a lu.
+**Enregistrer** affiche d’abord la commande entière, et seul **L’exécuter et enregistrer** la définit.
+Infinitary l’exécute ensuite toutes les cinq minutes et quand vous appuyez sur **Actualiser**, depuis votre dossier personnel sur l’ordinateur qui garde le compte, et l’arrête au bout d’une minute.
+La ligne affiche ce qu’elle a lu, l’âge de cette lecture et une étiquette **Lecteur**.
+Quand le hub refuse du travail, Infinitary exécute le lecteur aussitôt, et une allocation qu’il lit à 0 % met le compte en pause jusqu’à ce que cette allocation soit réinitialisée.
+
+La commande affiche une lecture en JSON :
+
+```json
+{"windows":[{"id":"seven_day","left_percent":62,"resets_at":"2026-12-07T17:00:00Z","window_seconds":604800}],"plan":"optional"}
+```
+
+Chaque fenêtre a besoin d’un `id` et d’un `left_percent` de 0 à 100 ; `resets_at`, `window_seconds` et `label` sont facultatifs.
+Les id `five_hour`, `seven_day`, `seven_day_opus`, `seven_day_sonnet` et `monthly` gardent leur sens habituel, et tout autre id compte pour le compte entier.
+Quand la commande échoue ou affiche autre chose, la ligne garde sa dernière lecture avec son âge, jamais un zéro.
 
 ## Amazon Bedrock via votre organisation {#amazon-bedrock-through-your-organization}
 

@@ -287,6 +287,7 @@ export class AccountVault {
           pinned: this.registry.pins[account.providerId] === account.id,
           ...(account.keepGoingOnCredits === true ? { keepGoingOnCredits: true } : {}),
           ...(account.useSavedResets === true ? { useSavedResets: true } : {}),
+          ...(account.allowanceReader ? { allowanceReader: account.allowanceReader } : {}),
           createdAt: account.createdAt,
           ...(account.lastConnectedAt ? { lastConnectedAt: account.lastConnectedAt } : {}),
           ...(status.identity?.label ? { identity: status.identity.label } : {}),
@@ -1366,6 +1367,26 @@ export class AccountVault {
     if (on) account.keepGoingOnCredits = true;
     else delete account.keepGoingOnCredits;
     this.saveRegistry();
+  }
+
+  /**
+   * The account's allowance reader, saved or removed by the person's Save
+   * or Remove in Settings (docs/quota.md, "An allowance reader"): only a
+   * Claude account takes one.
+   */
+  setAllowanceReader(accountId: string, command: string | undefined): void {
+    const account = this.requireRegistryAccount(accountId);
+    if (command !== undefined && allowanceProviderOf(account.providerId) !== "claude") {
+      throw new Error("Only a Claude account takes an allowance reader.");
+    }
+    if (command !== undefined) account.allowanceReader = command;
+    else delete account.allowanceReader;
+    this.saveRegistry();
+  }
+
+  /** The account's allowance reader, if the person saved one. */
+  allowanceReader(accountId: string): string | undefined {
+    return this.get(accountId)?.allowanceReader;
   }
 
   /**

@@ -20,6 +20,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | Allow (secrets approval button) | « Autoriser » |  |
 | Allow for this task (secrets approval button) | Autoriser pour cette tâche | Lets the same program use the secret again within one task. |
 | allowance left | restant | "40 % restant". |
+| allowance reader (a command that reads an allowance Infinitary cannot) | lecteur d’allocation | The row's menu item and its tag's short form follow it. |
 | Always allow (secrets approval button) | Toujours autoriser | Saves one exact run for any task. |
 | Appearance | Apparence | |
 | Approves secret uses (switch) | Approuve l’utilisation des secrets | The computer's Settings → Devices should show the same words. |
@@ -83,6 +84,7 @@ A no-break space sits between a number and its unit or the percent sign ("1,6 Go
 | hold (on a task) | retenue | "elle est retenue", "à la fin de sa retenue"; as in "la retient" for a merge. |
 | holds an override passes (named on a task's Activity) | asking first: la demande préalable; the open decisions: les décisions ouvertes; the waits: les attentes; the open parts: les parties ouvertes; the checks: les vérifications; the delivery proof: la preuve de livraison; the saved story: le récit enregistré; the heavy-run line: la file des exécutions lourdes; the cost limit: le plafond de coût; a retired hold: une retenue qui n’existe plus | Joined as one list in the reader's language on the line. |
 | How to get it (an ask for a secret) | Comment l’obtenir | The heading over the steps a crewmate lays out for making or finding a secret. |
+| hub (a company's own service Claude Code access goes through) | hub | |
 | Infinitary | Infinitary | Never translated; "d’Infinitary" with elision. |
 | intake round (a docs site guide) | tournée de réception | A scheduled task that reads new issues and pull requests and drafts replies; "tournée" reads as a regular pass, feminine. |
 | Intelligence | Intelligence | |

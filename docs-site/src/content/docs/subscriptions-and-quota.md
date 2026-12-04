@@ -93,6 +93,26 @@ Rest the pointer on a meter to see when it resets.
 Infinitary does not read an allowance for OpenRouter or a custom API, and the row says so.
 Amazon Bedrock is billed by use on your AWS account; its row shows this month’s estimate from work Infinitary recorded.
 
+### Claude Code access through a hub
+
+When your company's Claude Code settings give you access through its own hub, the **Claude Code access** row can't read that allowance by itself.
+Choose **Allowance reader** in the row's menu, or search for **Set an allowance reader**, and type a command that asks your hub how much is left.
+**Check now** runs it once and shows what it read.
+**Save** shows the whole command first, and only **Run it and save** sets it.
+Infinitary then runs it every five minutes and when you press **Refresh**, from your home folder on the computer that keeps the account, and stops it after a minute.
+The row shows what it read, how old the reading is, and a **Reader** tag.
+When the hub refuses work, Infinitary runs the reader at once, and an allowance it reads at 0% pauses the account until that allowance resets.
+
+The command prints one reading as JSON:
+
+```json
+{"windows":[{"id":"seven_day","left_percent":62,"resets_at":"2026-12-07T17:00:00Z","window_seconds":604800}],"plan":"optional"}
+```
+
+Each window needs an `id` and a `left_percent` from 0 to 100; `resets_at`, `window_seconds` and `label` are optional.
+The ids `five_hour`, `seven_day`, `seven_day_opus`, `seven_day_sonnet` and `monthly` keep their usual meaning, and any other id counts for the whole account.
+When the command fails or prints anything else, the row keeps its last reading with its age, never a zero.
+
 ## Amazon Bedrock through your organization
 
 When you add Amazon Bedrock, Infinitary asks where its requests should go: **Straight to AWS** or **My organization's address**.

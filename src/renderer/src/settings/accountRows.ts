@@ -1,6 +1,7 @@
 import { type AccountView, standingCutOff } from "@shared/accounts";
 import {
   CLAUDE_ACCESS_LABEL,
+  CLAUDE_ACCESS_REASON,
   CLAUDE_ACCESS_REFUSED_TEXT,
   CLAUDE_ACCESS_TRY_AGAIN_LABEL,
   CLAUDE_GATEWAY_LABEL,
@@ -130,6 +131,11 @@ export type RowView = {
   signInLabel?: string;
   /** A Keychain VALUE refusal: retry the read (may raise the macOS ask). */
   retry: boolean;
+  /**
+   * Claude Code access measured by the allowance reader the person saved
+   * (docs/quota.md, "An allowance reader"): the row carries a Reader tag.
+   */
+  reader?: true;
 };
 
 /**
@@ -231,8 +237,17 @@ export function rowView(
   // earlier reading kept. A subscription whose requests go to an address in
   // Claude Code's settings says so after its plan, and a Bedrock account
   // names the organization address it sends through.
+  // Access its allowance reader measured says how old that reading is, kept
+  // on one line so a narrow column never splits "as of" from its age.
   const sub = account.access
-    ? CLAUDE_ACCESS_LABEL[account.access]
+    ? [
+        CLAUDE_ACCESS_LABEL[account.access],
+        account.allowanceReader && kind === "ok" && row?.measuredAt !== undefined
+          ? measuredAgeText(row.measuredAt, now).replaceAll(" ", "\u00a0")
+          : undefined,
+      ]
+        .filter(Boolean)
+        .join(" · ")
     : [
         plan ?? kindCopy(account.kind),
         identity,
@@ -274,6 +289,7 @@ export function rowView(
     meters: [],
     signIn: false,
     retry: false,
+    ...(account.access && account.allowanceReader ? { reader: true as const } : {}),
   };
   if (kind === "auth") {
     view.stateText =
@@ -331,6 +347,9 @@ export function rowView(
       if (row.detail) view.stateText = row.detail;
     } else {
       view.stateText = row.detail ?? emptyQuotaText(row.status);
+      // Access with no reader names the one thing that would measure it.
+      if (account.access && !account.allowanceReader && row.reason === CLAUDE_ACCESS_REASON)
+        view.stateText = `${view.stateText} ${m.settingsSubscriptionsReaderLine()}`;
       // Access set up for Claude Code is never measured, so its hold would
       // never show behind the allowance line: the hold says it instead.
       return account.access ? withHold(view, account, now) : view;

@@ -908,6 +908,8 @@ public enum PhoneMessages {
     public static func `closedFinished`(`key`: String) -> String { PhoneWords.format("closedFinished", [`key`]) }
     public static func `closedMerged`(`key`: String) -> String { PhoneWords.format("closedMerged", [`key`]) }
     public static func `closedReleased`(`key`: String) -> String { PhoneWords.format("closedReleased", [`key`]) }
+    public static func `commandAllowanceReader`() -> String { PhoneWords.format("commandAllowanceReader", []) }
+    public static func `commandAllowanceReaderWords`() -> String { PhoneWords.format("commandAllowanceReaderWords", []) }
     public static func `commandAllowanceRecheck`() -> String { PhoneWords.format("commandAllowanceRecheck", []) }
     public static func `commandAllowanceRecheckWords`() -> String { PhoneWords.format("commandAllowanceRecheckWords", []) }
     public static func `commandAmbientStyle`() -> String { PhoneWords.format("commandAmbientStyle", []) }
@@ -4782,6 +4784,19 @@ public enum PhoneMessages {
     public static func `settingsProjectsTasksLabel`() -> String { PhoneWords.format("settingsProjectsTasksLabel", []) }
     public static func `settingsProjectsWorkspace`() -> String { PhoneWords.format("settingsProjectsWorkspace", []) }
     public static func `settingsProjectsWorkspaceDescription`() -> String { PhoneWords.format("settingsProjectsWorkspaceDescription", []) }
+    public static func `settingsReaderApprove`() -> String { PhoneWords.format("settingsReaderApprove", []) }
+    public static func `settingsReaderApproveSave`() -> String { PhoneWords.format("settingsReaderApproveSave", []) }
+    public static func `settingsReaderBack`() -> String { PhoneWords.format("settingsReaderBack", []) }
+    public static func `settingsReaderCancel`() -> String { PhoneWords.format("settingsReaderCancel", []) }
+    public static func `settingsReaderCheck`() -> String { PhoneWords.format("settingsReaderCheck", []) }
+    public static func `settingsReaderChecking`() -> String { PhoneWords.format("settingsReaderChecking", []) }
+    public static func `settingsReaderCommand`() -> String { PhoneWords.format("settingsReaderCommand", []) }
+    public static func `settingsReaderIntro`() -> String { PhoneWords.format("settingsReaderIntro", []) }
+    public static func `settingsReaderNoWindows`() -> String { PhoneWords.format("settingsReaderNoWindows", []) }
+    public static func `settingsReaderRemove`() -> String { PhoneWords.format("settingsReaderRemove", []) }
+    public static func `settingsReaderSave`() -> String { PhoneWords.format("settingsReaderSave", []) }
+    public static func `settingsReaderTitle`() -> String { PhoneWords.format("settingsReaderTitle", []) }
+    public static func `settingsReaderWindow`(`label`: String, `percent`: String) -> String { PhoneWords.format("settingsReaderWindow", [`label`, `percent`]) }
     public static func `settingsReasoningAuto`() -> String { PhoneWords.format("settingsReasoningAuto", []) }
     public static func `settingsReasoningExtraHigh`() -> String { PhoneWords.format("settingsReasoningExtraHigh", []) }
     public static func `settingsReasoningHigh`() -> String { PhoneWords.format("settingsReasoningHigh", []) }
@@ -5086,6 +5101,8 @@ public enum PhoneMessages {
     public static func `settingsSubscriptionsMenuKeepGoingOffCodex`(`site`: String) -> String { PhoneWords.format("settingsSubscriptionsMenuKeepGoingOffCodex", [`site`]) }
     public static func `settingsSubscriptionsMenuModelSlots`() -> String { PhoneWords.format("settingsSubscriptionsMenuModelSlots", []) }
     public static func `settingsSubscriptionsMenuPrefer`() -> String { PhoneWords.format("settingsSubscriptionsMenuPrefer", []) }
+    public static func `settingsSubscriptionsMenuReader`() -> String { PhoneWords.format("settingsSubscriptionsMenuReader", []) }
+    public static func `settingsSubscriptionsMenuReaderDetail`() -> String { PhoneWords.format("settingsSubscriptionsMenuReaderDetail", []) }
     public static func `settingsSubscriptionsMenuRename`() -> String { PhoneWords.format("settingsSubscriptionsMenuRename", []) }
     public static func `settingsSubscriptionsMenuResetSlots`() -> String { PhoneWords.format("settingsSubscriptionsMenuResetSlots", []) }
     public static func `settingsSubscriptionsMenuSignInAnother`() -> String { PhoneWords.format("settingsSubscriptionsMenuSignInAnother", []) }
@@ -5112,6 +5129,13 @@ public enum PhoneMessages {
     public static func `settingsSubscriptionsPaused`() -> String { PhoneWords.format("settingsSubscriptionsPaused", []) }
     public static func `settingsSubscriptionsPersonalResourcesDescription`() -> String { PhoneWords.format("settingsSubscriptionsPersonalResourcesDescription", []) }
     public static func `settingsSubscriptionsPersonalResourcesTitle`() -> String { PhoneWords.format("settingsSubscriptionsPersonalResourcesTitle", []) }
+    public static func `settingsSubscriptionsReaderEmpty`() -> String { PhoneWords.format("settingsSubscriptionsReaderEmpty", []) }
+    public static func `settingsSubscriptionsReaderFailed`() -> String { PhoneWords.format("settingsSubscriptionsReaderFailed", []) }
+    public static func `settingsSubscriptionsReaderLine`() -> String { PhoneWords.format("settingsSubscriptionsReaderLine", []) }
+    public static func `settingsSubscriptionsReaderTag`() -> String { PhoneWords.format("settingsSubscriptionsReaderTag", []) }
+    public static func `settingsSubscriptionsReaderTagTitle`() -> String { PhoneWords.format("settingsSubscriptionsReaderTagTitle", []) }
+    public static func `settingsSubscriptionsReaderTimeout`() -> String { PhoneWords.format("settingsSubscriptionsReaderTimeout", []) }
+    public static func `settingsSubscriptionsReaderUnreadable`() -> String { PhoneWords.format("settingsSubscriptionsReaderUnreadable", []) }
     public static func `settingsSubscriptionsReading`() -> String { PhoneWords.format("settingsSubscriptionsReading", []) }
     public static func `settingsSubscriptionsRefresh`() -> String { PhoneWords.format("settingsSubscriptionsRefresh", []) }
     public static func `settingsSubscriptionsRefreshing`() -> String { PhoneWords.format("settingsSubscriptionsRefreshing", []) }
@@ -6786,6 +6810,8 @@ extension PhoneWords {
         "closedFinished": ["key"],
         "closedMerged": ["key"],
         "closedReleased": ["key"],
+        "commandAllowanceReader": [],
+        "commandAllowanceReaderWords": [],
         "commandAllowanceRecheck": [],
         "commandAllowanceRecheckWords": [],
         "commandAmbientStyle": [],
@@ -10660,6 +10686,19 @@ extension PhoneWords {
         "settingsProjectsTasksLabel": [],
         "settingsProjectsWorkspace": [],
         "settingsProjectsWorkspaceDescription": [],
+        "settingsReaderApprove": [],
+        "settingsReaderApproveSave": [],
+        "settingsReaderBack": [],
+        "settingsReaderCancel": [],
+        "settingsReaderCheck": [],
+        "settingsReaderChecking": [],
+        "settingsReaderCommand": [],
+        "settingsReaderIntro": [],
+        "settingsReaderNoWindows": [],
+        "settingsReaderRemove": [],
+        "settingsReaderSave": [],
+        "settingsReaderTitle": [],
+        "settingsReaderWindow": ["label", "percent"],
         "settingsReasoningAuto": [],
         "settingsReasoningExtraHigh": [],
         "settingsReasoningHigh": [],
@@ -10964,6 +11003,8 @@ extension PhoneWords {
         "settingsSubscriptionsMenuKeepGoingOffCodex": ["site"],
         "settingsSubscriptionsMenuModelSlots": [],
         "settingsSubscriptionsMenuPrefer": [],
+        "settingsSubscriptionsMenuReader": [],
+        "settingsSubscriptionsMenuReaderDetail": [],
         "settingsSubscriptionsMenuRename": [],
         "settingsSubscriptionsMenuResetSlots": [],
         "settingsSubscriptionsMenuSignInAnother": [],
@@ -10990,6 +11031,13 @@ extension PhoneWords {
         "settingsSubscriptionsPaused": [],
         "settingsSubscriptionsPersonalResourcesDescription": [],
         "settingsSubscriptionsPersonalResourcesTitle": [],
+        "settingsSubscriptionsReaderEmpty": [],
+        "settingsSubscriptionsReaderFailed": [],
+        "settingsSubscriptionsReaderLine": [],
+        "settingsSubscriptionsReaderTag": [],
+        "settingsSubscriptionsReaderTagTitle": [],
+        "settingsSubscriptionsReaderTimeout": [],
+        "settingsSubscriptionsReaderUnreadable": [],
         "settingsSubscriptionsReading": [],
         "settingsSubscriptionsRefresh": [],
         "settingsSubscriptionsRefreshing": [],

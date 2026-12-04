@@ -1,4 +1,6 @@
 {
+  "commandAllowanceReader": "Kontingent-Leser festlegen",
+  "commandAllowanceReaderWords": "Kontingent, Hub, Gateway, Nutzung, Limit, Befehl, messen",
   "commandAllowanceRecheck": "Kontingent erneut prüfen",
   "commandAllowanceRecheckWords": "Kontingent, aktualisieren, Nutzung, Limit, Konto, wechseln",
   "commandAmbientStyle": "Ambient-Musik auswählen",

@@ -258,7 +258,7 @@ async function fetchOneAccount(
     ...base,
     status: outcome.status,
     windows: outcome.windows,
-    ...(outcome.windows.length > 0 ? { measuredAt: now } : {}),
+    ...(outcome.windows.length > 0 ? { measuredAt: outcome.measuredAt ?? now } : {}),
     ...(outcome.credits ? { credits: outcome.credits } : {}),
     ...(outcome.savedResets ? { savedResets: outcome.savedResets } : {}),
     ...(outcome.plan ? { plan: outcome.plan } : {}),

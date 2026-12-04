@@ -818,6 +818,18 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
             ? invoke("inf:accounts:keep-going", accountId, on, deviceId)
             : invoke("inf:accounts:keep-going", accountId, on),
         ),
+      setAllowanceReader: (accountId, command, deviceId) =>
+        readableRequest("inf:accounts:allowance-reader", () =>
+          deviceId
+            ? invoke("inf:accounts:allowance-reader", accountId, command, deviceId)
+            : invoke("inf:accounts:allowance-reader", accountId, command),
+        ),
+      checkAllowanceReader: (command, deviceId) =>
+        readableRequest("inf:accounts:allowance-reader-check", () =>
+          deviceId
+            ? invoke("inf:accounts:allowance-reader-check", command, deviceId)
+            : invoke("inf:accounts:allowance-reader-check", command),
+        ),
       setUseSavedResets: (accountId, on, options) =>
         readableRequest("inf:accounts:use-saved-resets", () =>
           options

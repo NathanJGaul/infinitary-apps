@@ -95,6 +95,13 @@ export type ClaudeTurnFailure = {
    * failures are the same refusal.
    */
   refused?: ModelRefusal;
+  /**
+   * The API refused the turn with a 429 and no typed field named a cut-off:
+   * on Claude Code access a hub may send it for a spent allowance it does
+   * not report (docs/quota.md, "An allowance reader"). An ordinary failure
+   * all the same; the account's allowance reader is asked whether it is.
+   */
+  limitRefused?: true;
 };
 
 /** A model's refusal of a conversation, with the provider's category when it named one. */
@@ -284,6 +291,7 @@ function turnFailure(
       ? `The turn stopped before it finished (${subtype}).`
       : STOPPED_EARLY_TEXT);
   if (outcome.kind === "cut-off") return { error, cutOff: outcome.cutOff };
+  if (message.api_error_status === 429) return { error, limitRefused: true };
   if (message.terminal_reason === "prompt_too_long") return { error, contextOverflow: true };
   if (outputCapped) return { error, outputCapped: true };
   return refused ? { error, refused } : { error };

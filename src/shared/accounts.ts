@@ -41,6 +41,12 @@ export const accountViewSchema = z.object({
    */
   keepGoingOnCredits: z.boolean().optional(),
   /**
+   * The allowance reader the person saved for this account (docs/quota.md,
+   * "An allowance reader"), so Settings can show and edit it. Absent is
+   * none, and on an older side.
+   */
+  allowanceReader: z.string().optional(),
+  /**
    * Use saved resets on their own (docs/quota.md "Saved resets on their
    * own"): with work waiting on its spent Codex allowance, Infinitary may
    * use one of its saved resets without a click. Absent is off.

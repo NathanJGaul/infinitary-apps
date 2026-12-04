@@ -1,5 +1,5 @@
 ---
-source: 6809b5a5ce70e3eb
+source: 9e3dc8dbbabdd707
 title: Assinaturas e franquia
 description: Como adicionar suas assinaturas de IA, ver quanto ainda resta da franquia do seu plano e o que sua tripulação faz quando ela acaba.
 ---
@@ -93,6 +93,26 @@ Deixe o ponteiro sobre um medidor para ver quando ele renova.
 **Atualizar**, no topo da lista, lê todas as franquias de novo.
 O Infinitary não lê a franquia do OpenRouter nem de uma API personalizada, e a linha avisa isso.
 O Amazon Bedrock é cobrado pelo uso na sua conta da AWS; a linha dele mostra a estimativa deste mês a partir do trabalho que o Infinitary registrou.
+
+### Acesso ao Claude Code por um hub {#claude-code-access-through-a-hub}
+
+Quando as configurações do Claude Code da sua empresa dão acesso pelo próprio hub dela, a linha **Claude Code access** não consegue ler essa franquia sozinha.
+Escolha **Leitor de franquia** no menu da linha, ou busque **Definir um leitor de franquia**, e digite um comando que pergunte ao seu hub quanto resta.
+**Verificar agora** executa o comando uma vez e mostra o que ele leu.
+**Salvar** mostra primeiro o comando inteiro, e só **Executar e salvar** o define.
+Depois, o Infinitary o executa a cada cinco minutos e quando você aperta **Atualizar**, a partir da sua pasta pessoal no computador que guarda a conta, e o interrompe depois de um minuto.
+A linha mostra o que ele leu, a idade da leitura e uma etiqueta **Leitor**.
+Quando o hub recusa trabalho, o Infinitary executa o leitor na hora, e uma franquia que ele lê em 0% pausa a conta até essa franquia ser renovada.
+
+O comando imprime uma leitura em JSON:
+
+```json
+{"windows":[{"id":"seven_day","left_percent":62,"resets_at":"2026-12-07T17:00:00Z","window_seconds":604800}],"plan":"optional"}
+```
+
+Cada janela precisa de um `id` e de um `left_percent` de 0 a 100; `resets_at`, `window_seconds` e `label` são opcionais.
+Os ids `five_hour`, `seven_day`, `seven_day_opus`, `seven_day_sonnet` e `monthly` mantêm o significado de sempre, e qualquer outro id vale para a conta inteira.
+Quando o comando falha ou imprime outra coisa, a linha mantém a última leitura com a idade dela, nunca um zero.
 
 ## Amazon Bedrock pela sua organização {#amazon-bedrock-through-your-organization}
 

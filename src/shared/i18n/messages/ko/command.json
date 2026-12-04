@@ -1,4 +1,6 @@
 {
+  "commandAllowanceReader": "한도 리더 설정",
+  "commandAllowanceReaderWords": "한도, 허브, 게이트웨이, 사용량, 제한, 명령, 측정",
   "commandAllowanceRecheck": "사용 한도 다시 확인",
   "commandAllowanceRecheckWords": "한도, 새로 고침, 사용량, 제한, 계정, 전환",
   "commandAmbientStyle": "앰비언트 음악 고르기",

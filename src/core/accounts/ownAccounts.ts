@@ -1,6 +1,16 @@
+import {
+  ALLOWANCE_READER_EMPTY,
+  type AllowanceReaderCheck,
+  type AllowanceReaderFailure,
+} from "@shared/allowanceReader";
 import type { CutOff } from "@shared/authFailure";
 import { REFRESH_TOKEN_LAPSED } from "@shared/credentialHealth";
-import { KEYCHAIN_VALUE_FAILURE_THERE, type QuotaSnapshotView } from "@shared/quota";
+import * as m from "@shared/i18n/messages.generated";
+import {
+  KEYCHAIN_VALUE_FAILURE_THERE,
+  type QuotaSnapshotView,
+  type QuotaWindowView,
+} from "@shared/quota";
 import type { ClaudeAccess } from "../claude/claudeAccess";
 import {
   claudeCredentialStamp,
@@ -17,14 +27,25 @@ import {
 import { PlanWatch } from "../models/planWatch";
 import type { AppPaths } from "../paths";
 import type { AccountVault } from "../pi/accountVault";
+import { type AllowanceReaderRun, runAllowanceReader } from "../quota/allowanceReader";
 import { type ManagedAuth, quotaEntryForPiProvider } from "../quota/auth";
 import { managedFromClaudeStore } from "../quota/claudeAuthResolve";
 import { CreditsWatch } from "../quota/creditsSwitch";
-import { createQuotaFetcher, type QuotaFetcherOptions } from "../quota/fetchQuota";
+import {
+  CLAUDE_ASK_INTERVAL_MS,
+  createQuotaFetcher,
+  type QuotaFetcherOptions,
+} from "../quota/fetchQuota";
 import type { ProviderOutcome } from "../quota/outcome";
 import { claudeAccessOutcome } from "../quota/outcome";
 import type { QuotaRefresh } from "../quota/quotaService";
-import { lowestLeft, recordCutOff, roomOf, type SensedRoom } from "../quota/spentAllowance";
+import {
+  lowestLeft,
+  readerHold,
+  recordCutOff,
+  roomOf,
+  type SensedRoom,
+} from "../quota/spentAllowance";
 import { CredentialHealthService } from "./credentialHealthService";
 
 /**
@@ -62,6 +83,8 @@ export type OwnClaude = {
    * said at the home in words for a computer.
    */
   mayAsk: boolean;
+  /** Runs an allowance reader (`runAllowanceReader`); a test stands in its own. */
+  reader?: AllowanceReaderRun;
 };
 
 export type OwnAccounts = AccountStore & {
@@ -122,7 +145,28 @@ export type OwnAllowance = {
    * because credits answer again.
    */
   noteCredits: (snapshot: QuotaSnapshotView) => { lines: string[]; ended: string[] };
+  /**
+   * Check now in the allowance reader's sheet (docs/quota.md, "An
+   * allowance reader"): runs a command once, here, and answers what it
+   * read. Saves nothing and moves no row.
+   */
+  checkReader: (command: string) => Promise<AllowanceReaderCheck>;
+  /**
+   * A turn on Claude Code access failed with a 429 and no typed cut-off
+   * (`ClaudeTurnFailure.limitRefused`): with an allowance reader set, it is
+   * asked at once, and a reading taken after the refusal that shows a
+   * window spent with its reset ahead holds the account until that reset
+   * (`readerHold`). Otherwise the turn stays an ordinary failure.
+   */
+  limitRefused: (
+    accountId: string,
+    latest: () => QuotaSnapshotView | null | undefined,
+    refusal?: OwnRefusal,
+  ) => Promise<void>;
 };
+
+/** One allowance reader run, kept for the Claude ask interval. */
+type ReaderRead = { command: string; at: number; started: number; check: AllowanceReaderCheck };
 
 export function createOwnAccounts(options: OwnAccountsOptions): OwnAccounts {
   const now = options.now ?? Date.now;
@@ -154,6 +198,66 @@ export function ownAllowance(
   const sensedLeft = new Map<string, number>();
   const sensedRoom = new Map<string, SensedRoom>();
   const plans = new PlanWatch();
+  const runReader = claude.reader ?? ((command: string) => runAllowanceReader(command));
+  // The last run of each account's reader, served until the Claude ask
+  // interval passes, and the one run in flight: one at a time per account.
+  const readerReads = new Map<string, ReaderRead>();
+  const readerRuns = new Map<string, Promise<ReaderRead>>();
+  let readerStarted = 0;
+  // What a reading with more left than a held refusal ends (`SensorOptions.refusalEnded`).
+  let refusalEnded: ((accountId: string) => void) | undefined;
+  const sensed = (accountId: string, windows: QuotaWindowView[]) => {
+    const left = lowestLeft(windows);
+    if (left === undefined) sensedLeft.delete(accountId);
+    else sensedLeft.set(accountId, left);
+    if (left !== undefined && vault.noteReading(accountId, left)) refusalEnded?.(accountId);
+    const room = roomOf(windows);
+    sensedRoom.set(accountId, room);
+    return room;
+  };
+  /**
+   * The account's reader's reading: the last one while it is younger than
+   * the Claude ask interval and of the same command, unless `fresh` asks
+   * for a run started after this call (Recheck allowance, a refusal). A
+   * reading with windows moves the account's sensed room as the sensor's
+   * own does.
+   */
+  const readerRead = async (
+    accountId: string,
+    command: string,
+    fresh: boolean,
+  ): Promise<ReaderRead> => {
+    // Runs are numbered as they start, so "started after this call" holds
+    // even when the clock has not moved since a run in flight began.
+    const after = fresh ? readerStarted : Number.NEGATIVE_INFINITY;
+    const last = readerReads.get(accountId);
+    if (!fresh && last?.command === command && now() - last.at < CLAUDE_ASK_INTERVAL_MS)
+      return last;
+    for (;;) {
+      const running = readerRuns.get(accountId);
+      if (!running) break;
+      const read = await running;
+      if (read.command === command && read.started > after) return read;
+    }
+    readerStarted += 1;
+    const started = readerStarted;
+    const at = now();
+    const run = runReader(command)
+      .then((check): ReaderRead => {
+        const read = { command, at, started, check };
+        // A reading of a command the person changed or removed meanwhile is not kept.
+        if (vault.allowanceReader(accountId) === command) {
+          readerReads.set(accountId, read);
+          if (check.ok && check.windows.length > 0) sensed(accountId, check.windows);
+        }
+        return read;
+      })
+      .finally(() => {
+        if (readerRuns.get(accountId) === run) readerRuns.delete(accountId);
+      });
+    readerRuns.set(accountId, run);
+    return run;
+  };
   const creditsWatch = new CreditsWatch((accountId) => vault.keepsGoingOnCredits(accountId));
 
   // A Claude account's usage credential is the login in its own config
@@ -170,7 +274,13 @@ export function ownAllowance(
     // its sign-in is not the store's: the store is not read.
     const access = await claude.access();
     if (access) {
-      unread.set(accountId, claudeAccessOutcome(access.source));
+      const command = vault.allowanceReader(accountId);
+      unread.set(
+        accountId,
+        command
+          ? readerOutcome(await readerRead(accountId, command, asked?.allowPrompt === true))
+          : claudeAccessOutcome(access.source),
+      );
       return undefined;
     }
     if (!claude.mayAsk) clearKeychainLock(dir);
@@ -193,8 +303,9 @@ export function ownAllowance(
   };
 
   return {
-    sensor: (sensorOptions) =>
-      createQuotaFetcher({
+    sensor: (sensorOptions) => {
+      refusalEnded = sensorOptions.refusalEnded;
+      return createQuotaFetcher({
         auth: {
           accounts: () =>
             vault.list().flatMap((account) => {
@@ -250,18 +361,13 @@ export function ownAllowance(
           if (plans.changed(accountId, plan)) void store.readAccount(accountId);
           // More left than when the allowance was refused: credits were
           // added, so the hold ends now.
-          const left = lowestLeft(windows);
-          if (left === undefined) sensedLeft.delete(accountId);
-          else sensedLeft.set(accountId, left);
-          if (left !== undefined && vault.noteReading(accountId, left))
-            sensorOptions.refusalEnded?.(accountId);
+          const room = sensed(accountId, windows);
           // More usage credits than when a credits-only model was refused: it serves again.
-          const room = roomOf(windows);
-          sensedRoom.set(accountId, room);
           vault.modelHolds.noteCreditsLeft(accountId, room.creditsLeft);
         },
         now,
-      }),
+      });
+    },
     reading: (refresh) => async (reason) => {
       try {
         return await refresh(reason);
@@ -274,6 +380,30 @@ export function ownAllowance(
     forget: (accountId) => {
       sensedLeft.delete(accountId);
       sensedRoom.delete(accountId);
+      readerReads.delete(accountId);
+    },
+    checkReader: (command) => runReader(command),
+    limitRefused: async (accountId, latest, refusal) => {
+      const refusedAt = now();
+      const command = vault.allowanceReader(accountId);
+      if (!command || claudeFolderOf(vault, accountId, () => "") === undefined) return;
+      if (!(await claude.access())) return;
+      const read = await readerRead(accountId, command, true);
+      const hold = readerHold(read, refusedAt, now());
+      if (hold)
+        recordOwnCutOff(
+          {
+            vault,
+            sensedLeft: (id) => sensedLeft.get(id),
+            sensedRoom: (id) => sensedRoom.get(id),
+            ...refusal,
+          },
+          accountId,
+          { class: "no_headroom", resetsAt: hold.resetsAt },
+          latest(),
+          now(),
+        );
+      refusal?.refresh();
     },
     noteCutOff: (accountId, cutOff, latest, refusal) =>
       recordOwnCutOff(
@@ -359,4 +489,42 @@ export function claudeFolderOf(
     return undefined;
   const binding = vault.binding(accountId);
   return binding.via === "own-folder" ? binding.configDir : terminal();
+}
+
+/** The row's line when an allowance reader gave no reading this time, by why. */
+const READER_FAILURE_WORDS: Record<AllowanceReaderFailure, () => string> = {
+  reader_failed: m.settingsSubscriptionsReaderFailed,
+  reader_timeout: m.settingsSubscriptionsReaderTimeout,
+  reader_unreadable: m.settingsSubscriptionsReaderUnreadable,
+};
+
+/**
+ * The row an allowance reader's run makes (docs/quota.md, "An allowance
+ * reader"): its windows, read when it ran; a reading with no window is not
+ * measured; a run that gave no reading is unavailable for its own reason,
+ * and the last good windows stay on the row with their age
+ * (`mergeStaleProviders`). Never a zero it did not read.
+ */
+export function readerOutcome(read: Pick<ReaderRead, "at" | "check">): ProviderOutcome {
+  const { check } = read;
+  if (!check.ok)
+    return {
+      status: "unavailable",
+      windows: [],
+      reason: check.reason,
+      detail: READER_FAILURE_WORDS[check.reason](),
+    };
+  if (check.windows.length === 0)
+    return {
+      status: "not_measured",
+      windows: [],
+      reason: ALLOWANCE_READER_EMPTY,
+      detail: m.settingsSubscriptionsReaderEmpty(),
+    };
+  return {
+    status: "ok",
+    windows: check.windows,
+    measuredAt: read.at,
+    ...(check.plan ? { plan: check.plan } : {}),
+  };
 }

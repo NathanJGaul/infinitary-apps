@@ -147,6 +147,7 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/tasks/firstTag.integration.test.ts` | real git: a throwaway project with tags, at the run's own priority | 5 s default (Mac slowest case 0.66 s) |
 | `src/core/workspace/projectTags.integration.test.ts` | real git: throwaway folders, a clone and a shallow clone, whose ancestry answers a tag look keeps, at the run's own priority | 5 s default (Mac slowest case 0.19 s) |
 | `src/core/placed/fseventsdAutoRestart.integration.test.ts` | a real shell runs the automatic restart job's script with disposable tools for 40 seeded cases, with stand-in tools written once per file; no actual stop | 10 s for the generated cases (Mac fastest 1.4 s for 40) |
+| `src/core/quota/allowanceReader.integration.test.ts` | a real shell and Node run stand-in allowance reader scripts from the home folder, one stopped at a 1 s time limit with its process group | 15 s (Mac whole file 2.4 s) |
 | `src/core/placed/fseventsdRestart.integration.test.ts` | a real shell executes the Mac restart command with a sampled process row and disposable tools; no actual stop | 5 s default |
 | `src/core/placed/loadLine.integration.test.ts` | real native wrappers, command processes, process groups and two-second admission/lifetime cadence | 35 s |
 | `src/core/workspace/worktreePool.test.ts` | real git, real pnpm, at the run's own priority | 15 s for the file; the real-pnpm measurement test is 600 s |

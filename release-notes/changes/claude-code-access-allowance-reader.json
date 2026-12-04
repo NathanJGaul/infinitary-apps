@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "claude-code-access-allowance-reader",
+      "kind": "feature",
+      "area": "subscriptions",
+      "title": "Measure Claude Code access with an allowance reader",
+      "body": "When your company's Claude Code settings give you access through its own hub, you can now give that Claude row an allowance reader: a command that asks the hub how much is left. Choose Allowance reader in the row's menu, check it with Check now, and save it once you have seen the whole command. Infinitary runs it every five minutes, shows the allowance with its age and a Reader tag, and picks accounts by it. When the hub refuses work, Infinitary asks the reader at once and pauses the account until a spent allowance resets.",
+      "picture": {
+        "dark": "claude-code-access-allowance-reader-dark.webp",
+        "light": "claude-code-access-allowance-reader-light.webp",
+        "alt": "Settings, Intelligence: the Claude Code access row with a Reader tag, session 81% and weekly 62% left as of just now, above its open Allowance reader sheet with the command, what Check now read, and Check now, Save, Remove and Cancel"
+      },
+      "docsSite": ["subscriptions-and-quota"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -1,5 +1,5 @@
 ---
-source: 6809b5a5ce70e3eb
+source: 9e3dc8dbbabdd707
 title: 訂閱方案與額度
 description: 如何加入你的 AI 訂閱方案、查看方案額度還剩多少，以及額度用完時船員會怎麼做。
 ---
@@ -93,6 +93,26 @@ Infinitary 會在啟動時、每隔幾小時以及你在設定中開啟 **智慧
 清單頂端的 **重新整理** 會重新讀取每一項額度。
 Infinitary 不會讀取 OpenRouter 或自訂 API 的額度，那一列也會說明這件事。
 Amazon Bedrock 依用量向你的 AWS 帳號計費；它那一列會根據 Infinitary 記錄的工作，顯示本月的估計金額。
+
+### 透過中轉服務使用 Claude Code 存取 {#claude-code-access-through-a-hub}
+
+當你公司的 Claude Code 設定透過公司自己的中轉服務為你提供存取時，**Claude Code access** 這一列無法自行讀取該額度。
+在該列的選單中選擇 **額度讀取器**，或搜尋 **設定額度讀取器**，然後輸入一條向中轉服務詢問剩餘額度的指令。
+**立即檢查** 會執行它一次，並顯示它讀到的內容。
+**儲存** 會先顯示完整指令，只有按 **執行並儲存** 才會設定它。
+之後，Infinitary 每五分鐘以及你按 **重新整理** 時，會在保管該帳號的電腦上從你的主資料夾執行它，並在一分鐘後停止它。
+該列會顯示讀到的內容、這次讀數有多久，以及一個 **讀取器** 標籤。
+當中轉服務拒絕工作時，Infinitary 會立即執行讀取器；如果它讀到某項額度為 0%，帳號會暫停，直到該額度重設。
+
+該指令以 JSON 輸出一次讀數：
+
+```json
+{"windows":[{"id":"seven_day","left_percent":62,"resets_at":"2026-12-07T17:00:00Z","window_seconds":604800}],"plan":"optional"}
+```
+
+每個視窗都需要 `id` 和 0 到 100 之間的 `left_percent`；`resets_at`、`window_seconds` 和 `label` 可選。
+ID `five_hour`、`seven_day`、`seven_day_opus`、`seven_day_sonnet` 和 `monthly` 保持通常的含義，其他任何 ID 都計入整個帳號。
+當指令失敗或輸出其他內容時，該列會保留上一次讀數及其時長，絕不顯示為零。
 
 ## 透過你所屬組織使用 Amazon Bedrock {#amazon-bedrock-through-your-organization}
 

@@ -1,5 +1,5 @@
 ---
-source: 6809b5a5ce70e3eb
+source: 9e3dc8dbbabdd707
 title: Suscripciones y asignación
 description: Cómo agregar tus suscripciones de IA, leer cuánto queda de la asignación de tu plan y qué hace tu tripulación cuando se agota.
 ---
@@ -93,6 +93,26 @@ Deja el puntero sobre un medidor para ver cuándo se renueva.
 **Actualizar**, en la parte superior de la lista, vuelve a leer todas las asignaciones.
 Infinitary no lee una asignación para OpenRouter ni para una API personalizada, y la fila lo dice.
 Amazon Bedrock se factura por uso en tu cuenta de AWS; su fila muestra la estimación de este mes a partir del trabajo que registró Infinitary.
+
+### Acceso de Claude Code a través de un hub {#claude-code-access-through-a-hub}
+
+Cuando la configuración de Claude Code de tu empresa te da acceso a través de su propio hub, la fila **Claude Code access** no puede leer esa asignación por sí sola.
+Elige **Lector de asignación** en el menú de la fila, o busca **Configurar un lector de asignación**, y escribe un comando que pregunte a tu hub cuánto queda.
+**Comprobar ahora** lo ejecuta una vez y muestra lo que leyó.
+**Guardar** muestra primero el comando completo, y solo **Ejecutarlo y guardar** lo configura.
+Después, Infinitary lo ejecuta cada cinco minutos y cuando pulsas **Actualizar**, desde tu carpeta personal en el equipo que guarda la cuenta, y lo detiene al cabo de un minuto.
+La fila muestra lo que leyó, la antigüedad de la lectura y una etiqueta **Lector**.
+Cuando el hub rechaza trabajo, Infinitary ejecuta el lector enseguida, y una asignación que lee al 0 % pausa la cuenta hasta que esa asignación se restablezca.
+
+El comando imprime una lectura en JSON:
+
+```json
+{"windows":[{"id":"seven_day","left_percent":62,"resets_at":"2026-12-07T17:00:00Z","window_seconds":604800}],"plan":"optional"}
+```
+
+Cada ventana necesita un `id` y un `left_percent` de 0 a 100; `resets_at`, `window_seconds` y `label` son opcionales.
+Los id `five_hour`, `seven_day`, `seven_day_opus`, `seven_day_sonnet` y `monthly` conservan su significado habitual, y cualquier otro id cuenta para toda la cuenta.
+Cuando el comando falla o imprime otra cosa, la fila conserva su última lectura con su antigüedad, nunca un cero.
 
 ## Amazon Bedrock a través de tu organización {#amazon-bedrock-through-your-organization}
 

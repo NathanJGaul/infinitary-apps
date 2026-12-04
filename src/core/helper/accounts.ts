@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import type { AllowanceReaderCheck } from "@shared/allowanceReader";
 import type { CutOff } from "@shared/authFailure";
 import type { CrewSpeed } from "@shared/crewSpeed";
 import type { ProviderView } from "@shared/providers";
@@ -79,6 +80,16 @@ export type ComputerAccounts = {
    * (`OwnAllowance.noteCutOff`), against this computer's latest reading.
    */
   noteCutOff: (accountId: string, cutOff: CutOff) => void;
+  /**
+   * A turn here on Claude Code access failed with a 429 and no typed
+   * cut-off: the account's allowance reader here is asked at once
+   * (`OwnAllowance.limitRefused`), and the home hears what it read.
+   */
+  limitRefused?: (accountId: string) => Promise<void>;
+  /** Check now in the allowance reader's sheet, run here (`OwnAllowance.checkReader`). */
+  checkReader?: (command: string) => Promise<AllowanceReaderCheck>;
+  /** Saves or removes an account's allowance reader here, and reads its allowance with it. */
+  setAllowanceReader?: (accountId: string, command: string | undefined) => void;
   /**
    * The ids an account's own list named at its last successful read here,
    * which the home narrows this computer's list by behind its own rail
@@ -229,6 +240,16 @@ export async function startComputerAccounts(
     setKeepGoingOnCredits: (accountId, on) =>
       sensor.setKeepGoingOnCredits(accountId, on, stamped()),
     noteCutOff: (accountId, cutOff) => sensor.noteCutOff(accountId, cutOff, stamped()),
+    limitRefused: async (accountId) => {
+      await sensor.limitRefused(accountId, stamped);
+      await readAllowance("pushed");
+    },
+    checkReader: (command) => sensor.checkReader(command),
+    setAllowanceReader: (accountId, command) => {
+      vault.setAllowanceReader(accountId, command);
+      sensor.forget(accountId);
+      void readAllowance("demand");
+    },
     ...servedLists(served),
     providers,
     allowance: stamped,

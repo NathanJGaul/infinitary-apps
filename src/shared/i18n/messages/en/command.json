@@ -1,4 +1,6 @@
 {
+  "commandAllowanceReader": "Set an allowance reader",
+  "commandAllowanceReaderWords": "quota, hub, gateway, usage, limit, command, measure",
   "commandAllowanceRecheck": "Recheck allowance",
   "commandAllowanceRecheckWords": "quota, refresh, usage, limit, account, switch",
   "commandAmbientStyle": "Choose ambient music",

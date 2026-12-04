@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ACCOUNT_LABEL_MAX, accountViewSchema } from "../accounts";
+import { allowanceReaderCheckSchema, allowanceReaderCommandSchema } from "../allowanceReader";
 import {
   customApiAddressSchema,
   customApiConnectInputSchema,
@@ -234,6 +235,26 @@ export const signInChannels = {
     reach: "views",
     request: z.tuple([z.string(), z.boolean(), DEVICE]),
     response: okSchema,
+  },
+  // An account's allowance reader (docs/quota.md, "An allowance reader"):
+  // the command the person's Save approves, or null for Remove. A third
+  // element names the computer that runs work whose own account it is
+  // (`allowance-reader`), where it is saved and runs.
+  "inf:accounts:allowance-reader": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string(), allowanceReaderCommandSchema.nullable(), DEVICE]),
+    response: okSchema,
+  },
+  // Check now in the reader's sheet: runs the command once on the computer
+  // the account is on and answers what it read. It saves nothing.
+  "inf:accounts:allowance-reader-check": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([allowanceReaderCommandSchema, DEVICE]),
+    response: allowanceReaderCheckSchema,
   },
   // Uses one of a Codex account's saved resets through the Codex CLI the
   // person installed (docs/codex-client.md, `use-saved-reset`): with

@@ -1,4 +1,6 @@
 {
+  "commandAllowanceReader": "Definir um leitor de franquia",
+  "commandAllowanceReaderWords": "cota, hub, gateway, uso, limite, comando, medir",
   "commandAllowanceRecheck": "Verificar a franquia de novo",
   "commandAllowanceRecheckWords": "cota, atualizar, uso, limite, conta, trocar",
   "commandAmbientStyle": "Escolher a música ambiente",

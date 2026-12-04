@@ -324,6 +324,7 @@
         "!src/core/claude/claudeSeatOverflow.integration.test.ts",
         "!src/core/claude/claudeBypassPolicy.integration.test.ts",
         "!src/core/pi/seatCompaction.integration.test.ts",
+        "!src/core/quota/allowanceReader.integration.test.ts",
         "!src/core/claude/claudeAutoMemory.integration.test.ts",
         "!src/core/claude/claudeEntrypoint.integration.test.ts",
         "!src/core/claude/claudeClassifierSession.integration.test.ts",

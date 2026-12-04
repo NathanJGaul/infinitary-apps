@@ -1,4 +1,8 @@
-import { CLAUDE_ACCESS_ALLOWANCE_TEXT, type ClaudeAccessSource } from "@shared/claudeAccess";
+import {
+  CLAUDE_ACCESS_ALLOWANCE_TEXT,
+  CLAUDE_ACCESS_REASON,
+  type ClaudeAccessSource,
+} from "@shared/claudeAccess";
 import {
   KEYCHAIN_VALUE_FAILURE_DETAIL,
   type KeychainValueFailure,
@@ -21,6 +25,8 @@ export type ProviderOutcome = {
   savedResets?: QuotaSavedResetsView;
   plan?: string;
   account?: string;
+  /** When the windows were read, where it was earlier than this fetch (an allowance reader's last run). */
+  measuredAt?: number;
   /** User-facing disclosure for a row with no window. */
   detail?: string;
   /** Sanitized machine reason: our own vocabulary, never vendor text. */
@@ -35,8 +41,7 @@ export const CREDENTIAL_UNAVAILABLE: ProviderOutcome = {
   reason: "credential_unavailable",
 };
 
-/** Why a Claude account on access set up for Claude Code is not measured. */
-export const CLAUDE_ACCESS_REASON = "claude_access";
+export { CLAUDE_ACCESS_REASON };
 
 /**
  * A Claude account on access an organization or the person set up for

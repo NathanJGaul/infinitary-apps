@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import type { AllowanceReaderCheck } from "@shared/allowanceReader";
 import { hasSince16, speaksCustomApi } from "@shared/contractFeatures";
 import type { CustomHomeDefinition } from "@shared/customApiFile";
 import { HERE } from "@shared/deviceNames";
@@ -56,6 +57,8 @@ import type { WorkDevices } from "../placed/workDevices";
 
 /** A computer that takes Keep going on credits for its own accounts (`computer-keep-going.md`). */
 const COMPUTER_KEEP_GOING = contractChange("computer-keep-going");
+/** A computer that runs an allowance reader for its own accounts (`allowance-reader.md`). */
+const ALLOWANCE_READER = contractChange("allowance-reader");
 /** Using a computer's own account's saved Codex reset there (`use-saved-reset.md`). */
 const USE_SAVED_RESET = contractChange("use-saved-reset");
 /** A computer that takes Use saved resets on their own for its own accounts (`auto-saved-resets.md`). */
@@ -165,6 +168,7 @@ export class DeviceSignIns {
         customApi: speaksCustomApi(this.options.work.version(device.id)?.contract ?? ""),
         ...(this.takesCustomFromHome(device.id) ? { customFromHome: true } : {}),
         keepGoing: this.takesKeepGoing(device.id),
+        allowanceReader: this.takesAllowanceReader(device.id),
         ...(this.takesSavedReset(device.id) ? { savedReset: true } : {}),
         ...(this.takesAutoSavedResets(device.id) ? { autoSavedResets: true } : {}),
         accountSettings: this.takesAccountSettings(device.id),
@@ -505,6 +509,51 @@ export class DeviceSignIns {
     }
     await this.refresh(deviceId);
     return { ok: true };
+  }
+
+  /**
+   * Saves or removes the allowance reader of one of that computer's own
+   * accounts there (docs/quota.md, "An allowance reader"), on the person's
+   * Save or Remove in Settings. The command crosses only to a computer that
+   * lists the `allowance-reader` change; its rows come back as that
+   * computer's sign-ins, whole, and this resolves once they have.
+   */
+  async setAllowanceReader(
+    deviceId: string,
+    accountId: string,
+    command: string | null,
+  ): Promise<{ ok: true }> {
+    this.computer(deviceId);
+    const who = this.who(deviceId);
+    if (!this.takesAllowanceReader(deviceId))
+      throw new Error(`Update Infinitary on ${who} to read an allowance there.`);
+    if (!this.said.get(deviceId)?.signIns?.accounts.some((account) => account.id === accountId))
+      throw new Error(`${who} has no account with that id. Look in Settings → Intelligence.`);
+    if (!this.options.work.inReach(deviceId))
+      throw new Error(`${who} is out of reach, so nothing was sent.`);
+    try {
+      await this.options.work.ask(deviceId, "inf:sign-ins:allowance-reader", [
+        { accountId, command },
+      ]);
+    } catch (error) {
+      throw reachable(error, who);
+    }
+    await this.refresh(deviceId);
+    return { ok: true };
+  }
+
+  /** Check now for one of that computer's own accounts: the command runs once there. */
+  async checkAllowanceReader(deviceId: string, command: string): Promise<AllowanceReaderCheck> {
+    this.computer(deviceId);
+    const who = this.who(deviceId);
+    if (!this.takesAllowanceReader(deviceId))
+      throw new Error(`Update Infinitary on ${who} to read an allowance there.`);
+    return this.send(deviceId, "inf:sign-ins:allowance-reader-check", [{ command }], who);
+  }
+
+  /** Whether that computer takes `inf:sign-ins:allowance-reader` (`allowance-reader.md`). */
+  takesAllowanceReader(deviceId: string): boolean {
+    return listsChange(this.options.work.version(deviceId)?.changes, ALLOWANCE_READER);
   }
 
   /**
