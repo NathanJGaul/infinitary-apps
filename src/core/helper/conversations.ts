@@ -201,9 +201,9 @@ export async function startConversations(options: {
    */
   signedIn?: () => Promise<ComputerAccounts> | undefined;
   /** This computer's decoder for a card's demo recording (src/main/mediaProbe.ts). */
-  probeMedia?: MediaProbe;
+  mediaProbe?: MediaProbe;
   /** This computer's loader for a preview's project font (src/main/mediaProbe.ts). */
-  probeTypeface?: TypefaceProbe;
+  typefaceProbe?: TypefaceProbe;
   /** The contract the home said in its welcome, while it is known. */
   homeVersion?: () => string | null;
   /** The contract changes its home listed, while known (`handover-files.md`). */
@@ -346,8 +346,8 @@ export async function startConversations(options: {
       home: hostEnv().HOME ?? homedir(),
       workDir: options.dataDir,
     }),
-    ...(options.probeMedia ? { probeMedia: options.probeMedia } : {}),
-    ...(options.probeTypeface ? { probeTypeface: options.probeTypeface } : {}),
+    ...(options.mediaProbe ? { mediaProbe: options.mediaProbe } : {}),
+    ...(options.typefaceProbe ? { typefaceProbe: options.typefaceProbe } : {}),
     ...(options.homeVersion ? { homeVersion: options.homeVersion } : {}),
     ...(options.homeChanges ? { homeChanges: options.homeChanges } : {}),
     ...(browsers

@@ -60,6 +60,7 @@ vi.mock("./ownDisplay", async (importOriginal) => ({
 
 import { frameScheme } from "./frames/frameScheme";
 import { startOwnDisplay } from "./ownDisplay";
+import { STOP_SIGNALS } from "./stopSignals";
 import { prepareWorkMode, runWorkMode } from "./work";
 
 /**
@@ -79,7 +80,6 @@ it("registers the frame scheme's stream privileges when the work mode loads", ()
   });
 });
 
-const STOP_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
 const process_ = process as NodeJS.Process & { resourcesPath?: string };
 const before = {
   execPath: process.execPath,

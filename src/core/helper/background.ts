@@ -1,5 +1,5 @@
 import { execFile, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import type { NetworkInterfaceInfo } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { OWN_IDENTITY, type Spelling, workLabelOf, workLabels } from "@shared/codeNames";
@@ -13,13 +13,30 @@ import { readMoveRecord } from "../folderMove/record";
 import { hostEnv } from "../hostEnv";
 import { moveLockPathFor, moveLockRunning } from "../storage/moveLock";
 import { onHomeMac } from "./homePlace";
-import { linuxStartup, type SystemdRuntime } from "./linuxStartup";
+import type { SystemdRuntime } from "./linuxStartup";
 import { folderHolder } from "./lock";
+import {
+  agentPlist,
+  agentUnit,
+  type InBackgroundNow,
+  type Launchctl,
+  type LaunchctlResult,
+  type Launcher,
+  launchdLifecycle,
+  plistString,
+  type StopAnswer,
+  type Systemctl,
+  systemdLifecycle,
+  systemdUserUnits,
+  unitWord,
+  wantedBy,
+} from "./serviceLifecycle";
 import { trialPathOf } from "./updateTrial";
 import {
   createTask,
   requestRunStop,
   type Schtasks,
+  startRunTask,
   workTaskXml,
   writeTaskFile,
 } from "./windowsTask";
@@ -45,33 +62,6 @@ import {
  * there records both, so removing what Firstmate set up removes exactly
  * those and nothing the person put there.
  */
-
-/** How this app starts itself: its executable, and before `work` the folder an unpackaged run loads. */
-export type Launcher = { executable: string; args: readonly string[] };
-
-/**
- * What one call to the service manager answered: `launchctl`, or `systemctl
- * --user`; `code` is its exit status, absent where it did not exit on its own,
- * as one that timed out or could not be run.
- */
-export type LaunchctlResult = { ok: boolean; output: string; code?: number };
-
-/**
- * Asks the service manager; `program` names the one it runs, which a
- * process of its own can run too (`reloadInBackground`), and is absent for
- * a stand-in asked in this process.
- */
-export type Launchctl = ((args: readonly string[]) => Promise<LaunchctlResult>) & {
-  readonly program?: string;
-  /**
-   * How long a job just loaded or asked to start is watched for its start
-   * (`watchJobStart`); a stand-in that answers at once shortens it.
-   */
-  readonly startWaitMs?: number;
-};
-
-/** `systemctl`, which the systemd adapter always asks with `--user` first. */
-export type Systemctl = Launchctl;
 
 /**
  * The system's own service manager for this user's background work: launchd
@@ -173,19 +163,15 @@ export function forgetInstalled(dataDir: string): void {
   rmSync(join(dataDir, AUTOMATIC_STARTUP_FILE), { force: true });
 }
 
-/** The lines that start an agent's run as an app: a separate Mac's. */
-const STARTS_AS_APP = ["\t<key>ProcessType</key>", "\t<string>Interactive</string>"];
-
-const xml = (text: string) =>
-  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
 /**
- * The agent: `<app> work run` at login, kept running while the user is
- * joined - while its grant (`home.json`) is in the data folder - so a stop
- * after the home removes it is the last. `interactive` starts it at the
- * priority of an app the person started: a separate Mac's. What it says
- * goes to the folder's own `service.log`. `env` is what it carries of the
- * joining process's environment: a development run's stand-ins alone.
+ * The work agent's text: `<app> work run` at login, kept running while the
+ * user is joined - while its grant (`home.json`) is in the data folder - so
+ * a stop after the home removes it is the last. `interactive` starts it at
+ * the priority of an app the person started: a separate Mac's; another
+ * user's work on the home's own Mac keeps a throttled daemon's
+ * (`separateMac`). What it says goes to the folder's own `service.log`.
+ * `env` is what it carries of the joining process's environment: a
+ * development run's stand-ins alone.
  */
 export function servicePlist(options: {
   label: string;
@@ -194,120 +180,38 @@ export function servicePlist(options: {
   env: Readonly<Record<string, string>>;
   interactive?: boolean;
 }): string {
-  const strings = (values: readonly string[]) =>
-    values.map((value) => `\t\t<string>${xml(value)}</string>`).join("\n");
-  const env = Object.entries(options.env);
-  const log = join(options.dataDir, "service.log");
-  return [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
-    '<plist version="1.0">',
-    "<dict>",
-    "\t<key>Label</key>",
-    `\t<string>${xml(options.label)}</string>`,
-    "\t<key>ProgramArguments</key>",
-    "\t<array>",
-    strings([options.launcher.executable, ...options.launcher.args, "work", "run"]),
-    "\t</array>",
-    "\t<key>RunAtLoad</key>",
-    "\t<true/>",
-    "\t<key>KeepAlive</key>",
-    "\t<dict>",
-    "\t\t<key>PathState</key>",
-    "\t\t<dict>",
-    `\t\t\t<key>${xml(join(options.dataDir, "home.json"))}</key>`,
-    "\t\t\t<true/>",
-    "\t\t</dict>",
-    "\t</dict>",
-    // Named, launchd starts the run as an app the person started; unnamed, as
-    // a throttled daemon, where it and every process under it - a crewmate's
-    // builds and tests among them - run below the computer's other work and
-    // starve while it is busy (INF-247). Another user's work on the home's own
-    // Mac keeps that low priority (`separateMac`).
-    ...(options.interactive ? STARTS_AS_APP : []),
-    "\t<key>StandardOutPath</key>",
-    `\t<string>${xml(log)}</string>`,
-    "\t<key>StandardErrorPath</key>",
-    `\t<string>${xml(log)}</string>`,
-    ...(env.length > 0
-      ? [
-          "\t<key>EnvironmentVariables</key>",
-          "\t<dict>",
-          ...env.flatMap(([key, value]) => [
-            `\t\t<key>${xml(key)}</key>`,
-            `\t\t<string>${xml(value)}</string>`,
-          ]),
-          "\t</dict>",
-        ]
-      : []),
-    "</dict>",
-    "</plist>",
-    "",
-  ].join("\n");
+  return agentPlist({
+    label: options.label,
+    launcher: options.launcher,
+    command: ["work", "run"],
+    keepAlive: { whilePresent: [join(options.dataDir, "home.json")] },
+    interactive: options.interactive === true,
+    log: join(options.dataDir, "service.log"),
+    env: options.env,
+  });
 }
 
 /**
- * Chromium's display system for a Linux unit's run: X11, on the display the
- * run starts of its own (src/main/ownDisplay.ts). Chromium chooses once, at
- * its start, before the app's code runs, so only the command line can choose
- * for it; left to choose, Electron picks Wayland from the session the user's
- * systemd describes, a session the run must outlive and may not reach.
- */
-const OWN_DISPLAY_SWITCH = "--ozone-platform=x11";
-
-/**
- * A Linux user's service: `<app> work run` started by that user's own
- * systemd whenever they are logged in (`WantedBy=default.target`), and again
- * ten seconds after it ends, as launchd keeps a Mac's agent alive. Like the
- * Mac's agent, it runs only while the folder holds its grant (`home.json`) or
- * a removal it has yet to finish (`left.json`), so a finished removal is its
- * last stop. What it says goes to the folder's own `service.log`. `env` is
- * what it carries of the joining process's environment: a development run's
- * stand-ins alone.
+ * A Linux user's work service: the Mac agent's run, which also runs while a
+ * removal it has yet to finish (`left.json`) is in the folder, so a finished
+ * removal is its last stop.
  */
 export function serviceUnit(options: {
   launcher: Launcher;
   dataDir: string;
   env: Readonly<Record<string, string>>;
 }): string {
-  const log = unitValue(join(options.dataDir, "service.log"));
-  const words = [
-    options.launcher.executable,
-    ...options.launcher.args,
-    OWN_DISPLAY_SWITCH,
-    "work",
-    "run",
-  ];
-  return [
-    '# Infinitary\'s work for this user (docs/helper.md, "In the background").',
-    "[Unit]",
-    "Description=Infinitary work",
-    // Never give up starting it while the user is joined, as launchd does not.
-    "StartLimitIntervalSec=0",
-    "",
-    "[Service]",
-    "Type=simple",
-    // Its run draws on a display of its own rather than a Wayland session's,
-    // which goes when that session does (src/main/ownDisplay.ts).
-    "UnsetEnvironment=WAYLAND_DISPLAY",
-    `ExecCondition=/bin/sh -c ${unitWord('test -e "$1" || test -e "$2"')} sh ${unitWord(join(options.dataDir, "home.json"))} ${unitWord(join(options.dataDir, "left.json"))}`,
-    `ExecStart=${words.map(unitWord).join(" ")}`,
-    "Restart=always",
-    "RestartSec=10",
-    // launchd's own wait before it ends an agent that does not stop. The
-    // run hears the stop first; its display goes once the run has.
-    "TimeoutStopSec=20",
-    "KillMode=mixed",
-    ...Object.entries(options.env).map(
-      ([key, value]) => `Environment=${unitQuoted(`${key}=${value}`)}`,
-    ),
-    `StandardOutput=append:${log}`,
-    `StandardError=append:${log}`,
-    "",
-    "[Install]",
-    "WantedBy=default.target",
-    "",
-  ].join("\n");
+  return agentUnit({
+    title: 'Infinitary\'s work for this user (docs/helper.md, "In the background").',
+    description: "Infinitary work",
+    launcher: options.launcher,
+    command: ["work", "run"],
+    keepAlive: {
+      whilePresent: [join(options.dataDir, "home.json"), join(options.dataDir, "left.json")],
+    },
+    log: join(options.dataDir, "service.log"),
+    env: options.env,
+  });
 }
 
 /**
@@ -325,49 +229,25 @@ export function runAgentEnv(label: string, env: Readonly<Record<string, string>>
 
 /**
  * The service `infinitary start-at-boot` sets up (docs/run.md, "Starting at
- * boot"): `<app> run` started by this user's own systemd at their login, and
- * at boot once the user lingers. A failure starts it again ten seconds later,
- * an update's exit 75 among them, so the new version runs; a clean stop
- * (exit 0) and a settings file to fix (exit 78) do not. What it says goes to
- * this user's journal.
+ * boot"), the window's run agent too: `<app> run` started by this user's own
+ * systemd at their login, and at boot once the user lingers. A failure starts
+ * it again ten seconds later, an update's exit 75 among them, so the new
+ * version runs; a clean stop (exit 0) and a settings file to fix (exit 78) do
+ * not. What it says goes to this user's journal.
  */
 export function bootUnit(options: {
   launcher: Launcher;
   settings?: string;
   env: Readonly<Record<string, string>>;
 }): string {
-  const words = [
-    options.launcher.executable,
-    ...options.launcher.args,
-    OWN_DISPLAY_SWITCH,
-    "run",
-    ...(options.settings ? ["--settings", options.settings] : []),
-  ];
-  return [
-    '# Infinitary started at boot for this user (docs/run.md, "Starting at boot").',
-    "[Unit]",
-    "Description=Infinitary",
-    "StartLimitIntervalSec=0",
-    "",
-    "[Service]",
-    "Type=simple",
-    // Its run draws on a display of its own rather than a Wayland session's,
-    // which goes when that session does (src/main/ownDisplay.ts).
-    "UnsetEnvironment=WAYLAND_DISPLAY",
-    `ExecStart=${words.map(unitWord).join(" ")}`,
-    "Restart=on-failure",
-    "RestartSec=10",
-    "RestartPreventExitStatus=78",
-    "TimeoutStopSec=20",
-    "KillMode=mixed",
-    ...Object.entries(options.env).map(
-      ([key, value]) => `Environment=${unitQuoted(`${key}=${value}`)}`,
-    ),
-    "",
-    "[Install]",
-    "WantedBy=default.target",
-    "",
-  ].join("\n");
+  return agentUnit({
+    title: 'Infinitary started at boot for this user (docs/run.md, "Starting at boot").',
+    description: "Infinitary",
+    launcher: options.launcher,
+    command: ["run", ...(options.settings ? ["--settings", options.settings] : [])],
+    keepAlive: { afterFailure: { preventExit: 78 } },
+    env: options.env,
+  });
 }
 
 /**
@@ -377,13 +257,12 @@ export function bootUnit(options: {
  * them in automatically. A run there sees the login keychain unlocked by that
  * log in; a system job started before anyone logs in never does, since macOS
  * keeps the keychain's lock per session (the captain's choice on INF-1659).
- * `LimitLoadToSessionType` keeps it to the logged-in session, never a remote
- * connection's. A failure starts it again, an update's exit 75 among them, so
- * the new version runs; a clean stop (exit 0) does not. It runs at the
- * priority of an app the person started, as the home's own work does
- * (INF-247). What it says goes to `log`. The window's own agent for the run
- * it starts is this one too, in the same file while Start at login is on
- * (`startRunAgent`, ./runAgent.ts).
+ * It is kept to the logged-in session, never a remote connection's. A failure
+ * starts it again, an update's exit 75 among them, so the new version runs; a
+ * clean stop (exit 0) does not. It runs at the priority of an app the person
+ * started, as the home's own work does (INF-247). What it says goes to `log`.
+ * The window's own agent for the run it starts is this one too, in the same
+ * file while Start at login is on (`startRunAgent`, ./runAgent.ts).
  */
 export function bootPlist(options: {
   label: string;
@@ -392,69 +271,16 @@ export function bootPlist(options: {
   log: string;
   env: Readonly<Record<string, string>>;
 }): string {
-  const words = [
-    options.launcher.executable,
-    ...options.launcher.args,
-    "run",
-    ...(options.settings ? ["--settings", options.settings] : []),
-  ];
-  const env = Object.entries(options.env);
-  return [
-    '<?xml version="1.0" encoding="UTF-8"?>',
-    '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
-    '<plist version="1.0">',
-    "<dict>",
-    "\t<key>Label</key>",
-    `\t<string>${xml(options.label)}</string>`,
-    "\t<key>ProgramArguments</key>",
-    "\t<array>",
-    ...words.map((word) => `\t\t<string>${xml(word)}</string>`),
-    "\t</array>",
-    "\t<key>LimitLoadToSessionType</key>",
-    "\t<string>Aqua</string>",
-    "\t<key>RunAtLoad</key>",
-    "\t<true/>",
-    "\t<key>KeepAlive</key>",
-    "\t<dict>",
-    "\t\t<key>SuccessfulExit</key>",
-    "\t\t<false/>",
-    "\t</dict>",
-    ...STARTS_AS_APP,
-    "\t<key>StandardOutPath</key>",
-    `\t<string>${xml(options.log)}</string>`,
-    "\t<key>StandardErrorPath</key>",
-    `\t<string>${xml(options.log)}</string>`,
-    ...(env.length > 0
-      ? [
-          "\t<key>EnvironmentVariables</key>",
-          "\t<dict>",
-          ...env.flatMap(([key, value]) => [
-            `\t\t<key>${xml(key)}</key>`,
-            `\t\t<string>${xml(value)}</string>`,
-          ]),
-          "\t</dict>",
-        ]
-      : []),
-    "</dict>",
-    "</plist>",
-    "",
-  ].join("\n");
-}
-
-/** A value a unit file holds as it is: one line, with systemd's specifiers kept literal. */
-function unitValue(text: string): string {
-  if (/[\n\r\0]/.test(text)) throw new Error("A unit file cannot hold a line break.");
-  return text.replace(/%/g, "%%");
-}
-
-/** A quoted string in a unit file, its escapes and specifiers kept literal. */
-function unitQuoted(text: string): string {
-  return `"${unitValue(text).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
-}
-
-/** One word of a unit file's command line: quoted, and its variables kept literal too. */
-function unitWord(text: string): string {
-  return unitQuoted(text).replace(/\$/g, "$$$$");
+  return agentPlist({
+    label: options.label,
+    launcher: options.launcher,
+    command: ["run", ...(options.settings ? ["--settings", options.settings] : [])],
+    keepAlive: { afterFailure: {} },
+    aqua: true,
+    interactive: true,
+    log: options.log,
+    env: options.env,
+  });
 }
 
 /** One system's way of keeping the agent: launchd's or systemd's. */
@@ -482,193 +308,133 @@ type Adapter = {
 
 type AgentText = { launcher: Launcher; env: Readonly<Record<string, string>> };
 
-/** How long a restart asks launchd to let a label go, and how often: past launchd's own 20 s force. */
-const LAUNCHD_LET_GO_MS = 30_000;
-const LAUNCHD_ASK_EVERY_MS = 500;
-
-/** Startup outcome: running, verified next login, refusal, unsupported setup, or unreadable facts. */
-export type InBackgroundNow = "running" | "at-login" | "failed" | "unavailable" | "unknown";
-
 /**
- * A Mac agent's load, as `loadAgent` answers it: as `InBackgroundNow`, or
- * `never-ran` where launchd took the job and never started it, even when
- * asked directly.
+ * The work agent on each of the three, each kept through its service
+ * manager's one lifecycle (./serviceLifecycle.ts, ./windowsTask.ts).
  */
-export type MacLoad = InBackgroundNow | "never-ran";
-
-/** What `launchctl print` says of a job's runs: how many it started, and whether one runs now. */
-export type JobRuns = { runs: number; running: boolean };
-
-/**
- * A job's runs from `launchctl print <domain>/<label>`: `runs` counts every
- * start launchd tried, a failed one included, and a live run shows its `pid`.
- * Null where the answer names no runs, as a stand-in's or another macOS's.
- */
-export function jobRunsOf(print: string): JobRuns | null {
-  const runs = /^\s*runs = (\d+)\s*$/m.exec(print)?.[1];
-  if (runs === undefined) return null;
-  return {
-    runs: Number(runs),
-    running: /^\s*pid = \d+\s*$/m.test(print) || /^\s*state = running\s*$/m.test(print),
-  };
-}
-
-/** How long a job is watched for its start, and how often it is read meanwhile. */
-const JOB_START_WAIT_MS = 3_000;
-const JOB_START_LOOK_MS = 250;
-
-/**
- * Reads the job until launchd started it since `before` (a run now, or more
- * runs than then), until its answer names no runs, or until the wait ends:
- * started, never started, or unreadable, with its last answer.
- */
-export async function watchJobStart(
-  launchctl: Launchctl,
-  job: string,
-  before: number,
-): Promise<JobStart> {
-  const until = Date.now() + (launchctl.startWaitMs ?? JOB_START_WAIT_MS);
-  for (;;) {
-    const read = await launchctl(["print", job]);
-    const runs = read.ok ? jobRunsOf(read.output) : null;
-    if (!runs) return { start: "unreadable", print: read.output };
-    if (runs.running || runs.runs > before)
-      return { start: "started", print: read.output, runs: runs.runs };
-    const left = until - Date.now();
-    if (left <= 0) return { start: "never-started", print: read.output, runs: runs.runs };
-    await new Promise((resolve) => setTimeout(resolve, Math.min(JOB_START_LOOK_MS, left)));
-  }
-}
-
-/** What `watchJobStart` saw, with launchd's last answer and, where it names them, the job's runs. */
-export type JobStart =
-  | { start: "unreadable"; print: string }
-  | { start: "started" | "never-started"; print: string; runs: number };
-
-/**
- * A Mac start of a job launchd took, a normal start at load included, as
- * typed facts a problem report carries (docs/feedback.md, "What a report
- * holds"): whether it ran in the end, its run count then, and whether launchd
- * was asked directly to start it.
- */
-export type MacStartFacts = {
-  outcome: "started" | "never-ran";
-  runs: number;
-  directStart: boolean;
-};
-
-/**
- * Asks launchd directly to start `job` and watches it start since `before`.
- * One still not started is logged with launchd's answers, for a person reading
- * the app's log; a problem report carries only `MacStartFacts`.
- */
-export async function startJobDirectly(
-  launchctl: Launchctl,
-  job: string,
-  before: number,
-): Promise<JobStart> {
-  // Without -k, so a run that started meanwhile is left alone.
-  const kick = await launchctl(["kickstart", job]);
-  const after = await watchJobStart(launchctl, job, before);
-  if (after.start === "never-started")
-    console.warn(
-      `[launchd] ${job} was asked to start directly and never started (${kick.output || `exit ${kick.code ?? "unknown"}`}):\n${after.print}`,
-    );
-  return after;
-}
-
-/**
- * Loads a Mac agent from its file in this user's session: running once
- * launchd took it and started it, failed when it refused, and at-login with
- * no session. A job launchd took and never started (`runs = 0`), as while its
- * session holds every start at load (launchd's on-demand-only mode), is asked
- * once to start directly, which runs it there; still not started, it is
- * `never-ran`. An answer that names no runs is taken as started, as before
- * this check. The window's run agent loads this way too (./runAgent.ts).
- */
-export async function loadAgent(
-  launchctl: Launchctl,
-  uid: number,
-  service: Service,
-  started?: (facts: MacStartFacts) => void,
-): Promise<MacLoad> {
-  const domain = `gui/${uid}`;
-  const job = `${domain}/${service.label}`;
-  // One left loaded goes first, so launchd reads this file again.
-  await launchctl(["bootout", job]);
-  if ((await launchctl(["bootstrap", domain, service.file])).ok) {
-    const atLoad = await watchJobStart(launchctl, job, 0);
-    if (atLoad.start === "unreadable") return "running";
-    if (atLoad.start === "started") {
-      started?.({ outcome: "started", runs: atLoad.runs, directStart: false });
+const AGENTS: Record<"launchd" | "systemd" | "schtasks", Adapter> = {
+  launchd: {
+    service: (context, named) => {
+      const label = named ?? serviceLabel(context.flavor, context.spelling);
+      return { label, file: join(context.homeDir, "Library", "LaunchAgents", `${label}.plist`) };
+    },
+    write: (context, service, text) =>
+      launchdOf(context).write(
+        service,
+        servicePlist({
+          label: service.label,
+          dataDir: context.dataDir,
+          interactive: separateMac(context.dataDir),
+          ...text,
+        }),
+      ),
+    // A job launchd never started is one the background cannot start, as a
+    // refused one. It stays loaded, so a start launchd gives it later still
+    // runs the work, which nothing else here runs instead; the window's run
+    // agent lets such a job go, since the window runs its first mate itself
+    // (`startRunAgent`, ./runAgent.ts).
+    load: async (context, service) => {
+      const loaded = await launchdOf(context).load(service);
+      return loaded === "never-ran" ? "failed" : loaded;
+    },
+    unload: async (context, service) => {
+      await launchdOf(context).stop(service.label);
+    },
+    pause: (context, service) => paused(service, launchdOf(context).stop(service.label)),
+    resume: async (context, service) => {
+      await launchdOf(context).bootstrap(service);
+    },
+    restart: (context, service) => launchdOf(context).restart(service),
+    state: (context, service) => launchdOf(context).state(service.label),
+  },
+  systemd: {
+    service: (context, named) => {
+      const label = `${named ?? serviceLabel(context.flavor, context.spelling)}.service`;
+      return { label, file: join(systemdUserUnits(configHomeOf(context)), label) };
+    },
+    write: (context, service, text) =>
+      systemdOf(context).write(
+        service.file,
+        serviceUnit({ dataDir: context.dataDir, ...text }),
+        true,
+      ),
+    load: (context, service) => systemdOf(context).load(service.label),
+    // Not waited for: run from the service itself, the stop ends this process.
+    unload: (context, service) => systemdOf(context).letGo(service.label),
+    pause: (context, service) => paused(service, systemdOf(context).stop(service.label)),
+    resume: async (context, service) => {
+      await systemdOf(context).start(service.label);
+    },
+    restart: (context, service) => systemdOf(context).restart(service.label),
+    state: (context, service) => systemdOf(context).state(service.label),
+  },
+  /**
+   * Task Scheduler's: the task's file, `<label>.xml`, sits in the work folder,
+   * where `schtasks /Create /XML` reads it and a removal finds it; the task
+   * itself is in this user's own Task Scheduler. Whether it runs is whether
+   * Task Scheduler holds the task, never its words, which follow the system's
+   * language; `agentProbe` then reads whether a run holds the folder.
+   */
+  schtasks: {
+    service: (context, named) => {
+      const label = named ?? serviceLabel(context.flavor, context.spelling);
+      return { label, file: join(context.dataDir, `${label}.xml`) };
+    },
+    write: (context, service, text) => {
+      writeTaskFile(
+        service.file,
+        workTaskXml({ launcher: text.launcher, account: schedulerOf(context).account }),
+      );
+    },
+    load: async (context, service) => {
+      const { schtasks } = schedulerOf(context);
+      if (!(await createTask(schtasks, service))) return "failed";
+      // Started now, not at the next minute: a run going already is left alone.
+      return (await startRunTask(schtasks, service.label)) ? "running" : "failed";
+    },
+    unload: async (context, service) => {
+      await schedulerOf(context).schtasks(["/Delete", "/TN", service.label, "/F"]);
+      // Task Scheduler's own end of a task ends its program with no clean stop,
+      // so the run is asked to stop itself, as launchd's bootout asks it with a
+      // signal; a removal that already took the folder away asks nothing.
+      requestRunStop(context.dataDir);
+    },
+    pause: async (context, service) => {
+      const { schtasks } = schedulerOf(context);
+      // Off first, so its next minute starts nothing, then the run is asked to stop.
+      await schtasks(["/Change", "/TN", service.label, "/DISABLE"]);
+      requestRunStop(context.dataDir);
+    },
+    resume: async (context, service) => {
+      const { schtasks } = schedulerOf(context);
+      await schtasks(["/Change", "/TN", service.label, "/ENABLE"]);
+      await startRunTask(schtasks, service.label);
+    },
+    // The run is asked to stop itself; the task's repeat starts it again within a minute.
+    restart: async (context, service) => {
+      if (!(await schedulerOf(context).schtasks(["/Query", "/TN", service.label])).ok)
+        return "failed";
+      requestRunStop(context.dataDir);
       return "running";
-    }
-    const after = await startJobDirectly(launchctl, job, 0);
-    if (after.start === "unreadable") return "running";
-    const outcome = after.start === "started" ? "started" : "never-ran";
-    started?.({ outcome, runs: after.runs, directStart: true });
-    return outcome === "started" ? "running" : "never-ran";
-  }
-  // launchd knows the domain only while the user is logged in: asking for it
-  // tells an absent session from a refusal, without reading launchctl's words.
-  const session = await launchctl(["print", domain]);
-  return session.ok ? "failed" : "at-login";
-}
-
-const launchd: Adapter = {
-  service: (context, named) => {
-    const label = named ?? serviceLabel(context.flavor, context.spelling);
-    return { label, file: join(context.homeDir, "Library", "LaunchAgents", `${label}.plist`) };
-  },
-  write: (context, service, text) => {
-    mkdirSync(dirname(service.file), { recursive: true });
-    writePrivate(
-      service.file,
-      servicePlist({
-        label: service.label,
-        dataDir: context.dataDir,
-        interactive: separateMac(context.dataDir),
-        ...text,
-      }),
-    );
-  },
-  // A job launchd never started is one the background cannot start, as a refused one.
-  load: async (context, service) => {
-    const loaded = await loadAgent(launchctlOf(context), context.uid, service);
-    return loaded === "never-ran" ? "failed" : loaded;
-  },
-  unload: async (context, service) => {
-    await launchctlOf(context)(["bootout", `gui/${context.uid}/${service.label}`]);
-  },
-  pause: async (context, service) => {
-    await launchctlOf(context)(["bootout", `gui/${context.uid}/${service.label}`]);
-  },
-  resume: async (context, service) => {
-    await launchctlOf(context)(["bootstrap", `gui/${context.uid}`, service.file]);
-  },
-  restart: async (context, service) => {
-    const launchctl = launchctlOf(context);
-    const domain = `gui/${context.uid}`;
-    if (!(await launchctl(["print", domain])).ok) return "at-login";
-    // launchd sends the run SIGTERM and SIGKILL after its exit timeout, 20 s
-    // unless the agent says otherwise, and bootout waits for it to go.
-    await launchctl(["bootout", `${domain}/${service.label}`]);
-    if ((await launchctl(["bootstrap", domain, service.file])).ok) return "running";
-    // A bootout that answered before the run went leaves it loaded: launchd
-    // is asked until it lets the label go, never a process number read.
-    for (let waited = 0; waited < LAUNCHD_LET_GO_MS; waited += LAUNCHD_ASK_EVERY_MS) {
-      if (!(await launchctl(["print", `${domain}/${service.label}`])).ok) break;
-      await new Promise((resolve) => setTimeout(resolve, LAUNCHD_ASK_EVERY_MS));
-    }
-    return (await launchctl(["bootstrap", domain, service.file])).ok ? "running" : "failed";
-  },
-  state: async (context, service) => {
-    const launchctl = launchctlOf(context);
-    const domain = `gui/${context.uid}`;
-    if (!(await launchctl(["print", domain])).ok) return "at-login";
-    return (await launchctl(["print", `${domain}/${service.label}`])).ok ? "running" : "failed";
+    },
+    state: async (context, service) =>
+      (await schedulerOf(context).schtasks(["/Query", "/TN", service.label])).ok
+        ? "running"
+        : "failed",
   },
 };
+
+/**
+ * A pause's stop, whose check the caller does not throw on: the run it
+ * stops lets the data folder go, and the folder's lock is what the pause's
+ * caller waits on (`takeFolderWithin`), resuming the agent when it is not let
+ * go in time. A stop the service manager kept is said in the log.
+ */
+async function paused(service: Service, stop: Promise<StopAnswer>): Promise<void> {
+  const { kept, said } = await stop;
+  if (kept)
+    console.warn(`[background] ${service.label} was asked to stop and is still held: ${said}`);
+}
 
 /**
  * Whether the folder runs work for a home on a separate Mac: its agent then
@@ -686,126 +452,6 @@ export function separateMac(
   return joined ? !onHomeMac(joined.grant, interfaces) : false;
 }
 
-/** The states in which this user's systemd holds the service as running or about to. */
-const SYSTEMD_RUNNING = new Set(["active", "activating", "reloading", "deactivating"]);
-
-const systemd: Adapter = {
-  service: (context, named) => {
-    const label = `${named ?? serviceLabel(context.flavor, context.spelling)}.service`;
-    return { label, file: join(systemdUnits(context), label) };
-  },
-  write: (context, service, text) => {
-    mkdirSync(dirname(service.file), { recursive: true });
-    writePrivate(service.file, serviceUnit({ dataDir: context.dataDir, ...text }));
-    // What `systemctl --user enable` makes, made here so the service starts at
-    // the next login even when this user's systemd cannot be asked now.
-    const wants = wantedBy(service.file);
-    mkdirSync(dirname(wants), { recursive: true });
-    rmSync(wants, { force: true });
-    symlinkSync(service.file, wants);
-  },
-  load: async (context, service) => {
-    const readiness = await linuxReadiness(context);
-    if (readiness !== "available") return readiness;
-    const systemctl = systemctlOf(context);
-    // Its user's systemd reads the file again; one an earlier join started
-    // stops first, so the new one runs.
-    const read = (await systemctl(["daemon-reload"])).ok;
-    if (read && (await systemctl(["restart", service.label])).ok) return "running";
-    // Re-read the runtime/session facts if the user manager stopped during startup.
-    // A failed manager read alone never promises a later login.
-    const after = await linuxReadiness(context);
-    return after === "available" ? "failed" : after;
-  },
-  unload: async (context, service) => {
-    const systemctl = systemctlOf(context);
-    await systemctl(["daemon-reload"]);
-    await systemctl(["reset-failed", service.label]);
-    // Not waited for: run from the service itself, the stop ends this process.
-    await systemctl(["stop", "--no-block", service.label]);
-  },
-  pause: async (context, service) => {
-    await systemctlOf(context)(["stop", service.label]);
-  },
-  resume: async (context, service) => {
-    await systemctlOf(context)(["start", service.label]);
-  },
-  // The unit's own TimeoutStopSec forces a stop that hangs past 20 s.
-  restart: async (context, service) => {
-    const readiness = await linuxReadiness(context);
-    if (readiness !== "available") return readiness;
-    return (await systemctlOf(context)(["restart", service.label])).ok ? "running" : "failed";
-  },
-  state: async (context, service) => {
-    const systemctl = systemctlOf(context);
-    const readiness = await linuxReadiness(context);
-    if (readiness !== "available") return readiness;
-    const active = await systemctl(["show", "--property=ActiveState", "--value", service.label]);
-    if (!active.ok) return "unknown";
-    const state = active.output.trim();
-    return SYSTEMD_RUNNING.has(state)
-      ? "running"
-      : state === "inactive" || state === "failed"
-        ? "failed"
-        : "unknown";
-  },
-};
-
-/**
- * Task Scheduler's: the task's file, `<label>.xml`, sits in the work folder,
- * where `schtasks /Create /XML` reads it and a removal finds it; the task
- * itself is in this user's own Task Scheduler. Whether it runs is whether
- * Task Scheduler holds the task, never its words, which follow the system's
- * language; `agentProbe` then reads whether a run holds the folder.
- */
-const taskScheduler: Adapter = {
-  service: (context, named) => {
-    const label = named ?? serviceLabel(context.flavor, context.spelling);
-    return { label, file: join(context.dataDir, `${label}.xml`) };
-  },
-  write: (context, service, text) => {
-    writeTaskFile(
-      service.file,
-      workTaskXml({ launcher: text.launcher, account: schedulerOf(context).account }),
-    );
-  },
-  load: async (context, service) => {
-    const { schtasks } = schedulerOf(context);
-    if (!(await createTask(schtasks, service))) return "failed";
-    // Started now, not at the next minute: a run going already is left alone.
-    return (await schtasks(["/Run", "/TN", service.label])).ok ? "running" : "failed";
-  },
-  unload: async (context, service) => {
-    await schedulerOf(context).schtasks(["/Delete", "/TN", service.label, "/F"]);
-    // Task Scheduler's own end of a task ends its program with no clean stop,
-    // so the run is asked to stop itself, as launchd's bootout asks it with a
-    // signal; a removal that already took the folder away asks nothing.
-    requestRunStop(context.dataDir);
-  },
-  pause: async (context, service) => {
-    const { schtasks } = schedulerOf(context);
-    // Off first, so its next minute starts nothing, then the run is asked to stop.
-    await schtasks(["/Change", "/TN", service.label, "/DISABLE"]);
-    requestRunStop(context.dataDir);
-  },
-  resume: async (context, service) => {
-    const { schtasks } = schedulerOf(context);
-    await schtasks(["/Change", "/TN", service.label, "/ENABLE"]);
-    await schtasks(["/Run", "/TN", service.label]);
-  },
-  // The run is asked to stop itself; the task's repeat starts it again within a minute.
-  restart: async (context, service) => {
-    if (!(await schedulerOf(context).schtasks(["/Query", "/TN", service.label])).ok)
-      return "failed";
-    requestRunStop(context.dataDir);
-    return "running";
-  },
-  state: async (context, service) =>
-    (await schedulerOf(context).schtasks(["/Query", "/TN", service.label])).ok
-      ? "running"
-      : "failed",
-};
-
 function schedulerOf(context: ServiceManager): { schtasks: Schtasks; account: string } {
   if (!("schtasks" in context))
     throw new Error("Task Scheduler is not this computer's service manager.");
@@ -814,37 +460,33 @@ function schedulerOf(context: ServiceManager): { schtasks: Schtasks; account: st
 
 /** The Linux adapter's runtime/session facts, shared by start, status and reconnect. */
 export function linuxReadiness(context: BackgroundContext) {
-  if (!("systemctl" in context)) throw new Error("Not a Linux background context.");
-  return linuxStartup(context.systemctl, context.uid, context.runtime);
+  return systemdOf(context).readiness();
 }
 
 function adapterOf(context: BackgroundContext): Adapter {
-  return "schtasks" in context ? taskScheduler : "systemctl" in context ? systemd : launchd;
+  return "schtasks" in context
+    ? AGENTS.schtasks
+    : "systemctl" in context
+      ? AGENTS.systemd
+      : AGENTS.launchd;
+}
+
+function launchdOf(context: BackgroundContext) {
+  return launchdLifecycle(launchctlOf(context), context.uid);
+}
+
+function systemdOf(context: BackgroundContext) {
+  if (!("systemctl" in context)) throw new Error("Not a Linux background context.");
+  return systemdLifecycle(context.systemctl, context.uid, context.runtime);
+}
+
+function configHomeOf(context: BackgroundContext): string {
+  return "configHome" in context ? context.configHome : join(context.homeDir, ".config");
 }
 
 export function launchctlOf(context: ServiceManager): Launchctl {
   if (!("launchctl" in context)) throw new Error("launchd is not this computer's service manager.");
   return context.launchctl;
-}
-
-/** systemd's own, always about this user's services. */
-export function systemctlOf(context: ServiceManager): Systemctl {
-  if (!("systemctl" in context)) throw new Error("systemd is not this computer's service manager.");
-  const { systemctl } = context;
-  return (args) => systemctl(["--user", ...args]);
-}
-
-function systemdUnits(context: BackgroundContext): string {
-  return join(
-    "configHome" in context ? context.configHome : join(context.homeDir, ".config"),
-    "systemd",
-    "user",
-  );
-}
-
-/** The link that has a user's login start a service: beside its file, in `default.target.wants`. */
-export function wantedBy(file: string): string {
-  return join(dirname(file), "default.target.wants", basename(file));
 }
 
 /**
@@ -1078,7 +720,8 @@ export async function retireStrays(context: BackgroundContext): Promise<void> {
     } catch {
       continue;
     }
-    if (!grants.some((home) => text.includes(xml(home)) || text.includes(unitWord(home)))) continue;
+    if (!grants.some((home) => text.includes(plistString(home)) || text.includes(unitWord(home))))
+      continue;
     for (const file of serviceFiles(stray)) rmSync(file, { force: true });
     await adapter.unload(context, stray);
   }
@@ -1107,7 +750,7 @@ export async function stopInBackground(
  */
 export async function stopUnjoinedTask(context: BackgroundContext): Promise<void> {
   if (!("schtasks" in context)) return;
-  await stopInBackground(context, taskScheduler.service(context));
+  await stopInBackground(context, AGENTS.schtasks.service(context));
 }
 
 /**

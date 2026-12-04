@@ -1,6 +1,7 @@
 import { rmSync } from "node:fs";
 import { homedir } from "node:os";
-import { forgetRunAgentFiles, sessionAgentFile, userUnitsDir } from "@core/helper/runAgent";
+import { forgetRunAgentFiles, sessionAgentFile } from "@core/helper/runAgent";
+import { userUnitsDir } from "@core/helper/serviceLifecycle";
 import { runLabelOf } from "@shared/codeNames";
 import type { BuildFlavor } from "@shared/userDataFolders";
 

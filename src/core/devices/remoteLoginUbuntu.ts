@@ -31,11 +31,11 @@ export type BeforeUpdateSteps = {
   stillNeeded?: () => void;
 };
 
+import { STAGE_KEPT_LINE } from "../update/rootInstall";
 import {
   lingerOff,
   STAGE_DEB_LINE,
   STAGE_INSTALL_LINE,
-  STAGE_KEPT_LINE,
   STAGE_READY_LINE,
   STAGE_RECEIVED_LINE,
   SUDO_PROMPT,

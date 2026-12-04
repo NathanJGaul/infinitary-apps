@@ -1,6 +1,7 @@
 import { UPDATE_SAVE_LIMIT_MS } from "@shared/workUpdate";
 import type { ComputerBehindError, ContractChangeName } from "../connection/contractChanges";
 import { LOCAL_MACHINE_ID } from "../session/session";
+import { UpdateStops, type UpdateStopsOutcome } from "../session/updateStops";
 import { QUIT_SETTLE_MS, type TaskRuntime } from "./crewRuntime";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import type { RestartWatch } from "./restartWatch";
@@ -9,7 +10,7 @@ import type { RestartWatch } from "./restartWatch";
  * How a save for this computer's own update ended (`saveForUpdate`):
  * `let-go` once it passed its limit (`UPDATE_SAVE_LIMIT_MS`).
  */
-export type UpdateSaveOutcome = "saved" | "withdrawn" | "let-go";
+export type UpdateSaveOutcome = UpdateStopsOutcome;
 /**
  * How a computer's pause for its update ended (`pauseForUpdate`); its limit
  * is counted by the update that asked it (`Computers.saveWork`).
@@ -21,12 +22,8 @@ type UpdateTurn = {
   task: TaskRuntime;
   /** The lane row that carries it on. */
   row: number;
-  /** Withdraws the stop while it still waits. */
-  withdraw: AbortController;
   /** How many calls it runs that the stop waits for. */
   running: number;
-  /** Resolves once the turn has ended here, or the stop was withdrawn. */
-  ended: Promise<void>;
 };
 
 /**
@@ -68,8 +65,8 @@ type RemoteUpdate = {
 type LocalUpdate = {
   /** Each task's latest turn the update stops. */
   turns: Map<string, UpdateTurn>;
-  /** How many turns it stopped, a later turn of the same task's included. */
-  asked: number;
+  /** Each turn's stop, and the wait for them all. */
+  stops: UpdateStops;
   /** Tells the update which tasks' running work it waits for now. */
   report: () => void;
   /** Every turn here has stopped: the copy may be replaced. */
@@ -573,7 +570,7 @@ export class CrewUpdates {
       );
     const update: LocalUpdate = {
       turns,
-      asked: 0,
+      stops: new UpdateStops(),
       report,
       saved: false,
       now: options.now === true,
@@ -603,33 +600,19 @@ export class CrewUpdates {
     limitMs: number,
     atLimit: "let-go" | "saved",
   ): Promise<UpdateSaveOutcome> {
-    let letGo = (_outcome: UpdateSaveOutcome) => {};
-    const lettingGo = new Promise<UpdateSaveOutcome>((resolve) => {
-      letGo = resolve;
+    const outcome = await update.stops.settle({
+      current: () => this.localUpdate === update,
+      signal,
+      limitMs,
+      atLimit,
     });
-    const later = () => letGo("withdrawn");
-    if (signal?.aborted) later();
-    else signal?.addEventListener("abort", later, { once: true });
-    const limit = setTimeout(() => letGo(atLimit), limitMs);
-    limit.unref?.();
-    try {
-      for (let asked = -1; asked !== update.asked; ) {
-        asked = update.asked;
-        const ended = Promise.all([...update.turns.values()].map((turn) => turn.ended));
-        const outcome = await Promise.race([ended.then(() => "saved" as const), lettingGo]);
-        if (this.localUpdate !== update) return "withdrawn";
-        if (outcome !== "saved") {
-          this.releaseUpdate();
-          return outcome;
-        }
-      }
-      update.saved = true;
-      update.report();
-      return "saved";
-    } finally {
-      clearTimeout(limit);
-      signal?.removeEventListener("abort", later);
+    if (outcome !== "saved") {
+      if (this.localUpdate === update) this.releaseUpdate();
+      return outcome;
     }
+    update.saved = true;
+    update.report();
+    return "saved";
   }
 
   /**
@@ -667,36 +650,28 @@ export class CrewUpdates {
     this.host.restarts.observe(task.id);
     this.host.restarts.recordRestartOutcome(task.id, "waiting", "Infinitary is being updated");
     if (kept === undefined) this.options.tasks.note(task.id, UPDATE_PAUSE_NOTE, { news: true });
-    const withdraw = new AbortController();
-    const turn: UpdateTurn = { task, row, withdraw, running: 0, ended: Promise.resolve() };
-    const stopped = session.stopSafely
-      ? session.stopSafely({
-          signal: withdraw.signal,
-          waiting: (calls) => {
-            turn.running = calls.length;
-            update.report();
-          },
-        })
-      : session.abort().then(() => "stopped" as const);
-    turn.ended = stopped
-      .catch((caught: unknown) => {
-        // Its end comes with the update instead, and is read as the pause.
-        console.warn("[crew] a paused turn could not be stopped:", caught);
-        return "stopped" as const;
-      })
-      .then((outcome) => {
-        turn.running = 0;
-        if (outcome === "stopped") return this.host.untilTurnOver(task);
-        // Let go before it was cut: the turn goes on as if never asked. A
-        // row an earlier stopped turn carries on with stays, with its pause.
-        if (kept === undefined && task.turn.pause?.row === row) {
-          task.turn.takePause();
-          this.options.inbox.withdraw([row]);
-          this.host.restarts.forget(task.id);
-        }
-      });
+    const turn: UpdateTurn = { task, row, running: 0 };
+    const stopped = update.stops.stop(session, {
+      waiting: (calls) => {
+        turn.running = calls.length;
+        update.report();
+      },
+      // Its end comes with the update instead, and is read as the pause.
+      failed: (caught) => console.warn("[crew] a paused turn could not be stopped:", caught),
+    });
+    const ended = stopped.then((outcome) => {
+      turn.running = 0;
+      if (outcome === "stopped") return this.host.untilTurnOver(task);
+      // Let go before it was cut: the turn goes on as if never asked. A
+      // row an earlier stopped turn carries on with stays, with its pause.
+      if (kept === undefined && task.turn.pause?.row === row) {
+        task.turn.takePause();
+        this.options.inbox.withdraw([row]);
+        this.host.restarts.forget(task.id);
+      }
+    });
     update.turns.set(task.id, turn);
-    update.asked += 1;
+    update.stops.add(task.id, ended);
     update.report();
     if (update.now && session.stopSafely) this.cutTurn(task);
   }
@@ -711,7 +686,7 @@ export class CrewUpdates {
     const update = this.localUpdate;
     if (!update) return;
     this.localUpdate = undefined;
-    for (const turn of update.turns.values()) turn.withdraw.abort();
+    update.stops.withdraw.abort();
     if (this.host.disposed()) return;
     const now = this.host.now();
     for (const taskId of this.options.inbox.recipientsWithRows())

@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "one-service-lifecycle",
+      "reason": "Internal: the background agents, start at boot, the save before an update and the Linux root install now share one implementation each. The repaired cases (a Linux update's package folder opening only after its checksum, a Linux run service restarting under its rewritten file, a refused stop now logged) change nothing a person sees."
+    }
+  ]
+}

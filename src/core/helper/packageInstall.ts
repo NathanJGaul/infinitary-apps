@@ -9,7 +9,6 @@ import { fetchFromHome } from "../devices/dial";
 import {
   STAGE_DEB_LINE,
   STAGE_INSTALL_LINE,
-  STAGE_KEPT_LINE,
   STAGE_READY_LINE,
   STAGE_RECEIVED_LINE,
   SUDO_PROMPT,
@@ -20,6 +19,7 @@ import {
 import { hostEnv } from "../hostEnv";
 import { thisDeviceSystem } from "../platform";
 import { readLinuxInstallation } from "../update/linuxInstall";
+import { ROOT_INSTALL_MISMATCH, STAGE_KEPT_LINE } from "../update/rootInstall";
 import { homeDialOptions } from "./route";
 
 /**
@@ -33,8 +33,6 @@ import { homeDialOptions } from "./route";
 
 /** What `STAGE_AS_ROOT` exits with when the deb did not match its size and SHA-256. */
 const STAGE_MISMATCH_EXIT = 4;
-/** What `INSTALL_AS_ROOT` exits with when root's own copy did not match. */
-const INSTALL_MISMATCH_EXIT = 65;
 
 /** What sudo says, in the C locale, of an account it lets run nothing as root. */
 const NOT_A_SUDOER =
@@ -188,7 +186,7 @@ export async function installPackageHere(
       if (!installing)
         return code === STAGE_MISMATCH_EXIT ? { failed: "mismatch" } : { failed: "fetch" };
       if (code === 0) return { installed: true };
-      if (code === INSTALL_MISMATCH_EXIT) return { failed: "mismatch" };
+      if (code === ROOT_INSTALL_MISMATCH) return { failed: "mismatch" };
       // i18n-exempt: the folder's own log, which no person is shown
       log(`the package's installer ended with ${String(code)}`);
       return { failed: "install" };

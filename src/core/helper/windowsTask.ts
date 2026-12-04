@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { writePrivate } from "../devices/identity";
 import { hostEnv } from "../hostEnv";
 import { encodedCommand, windowsPowerShell } from "../storage/ownerOnly";
-import type { Launchctl, Launcher } from "./background";
+import type { Launchctl, Launcher } from "./serviceLifecycle";
 
 /**
  * The command's start entry on Windows (docs/run.md, "On Windows"; INF-4243's

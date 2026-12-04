@@ -114,7 +114,7 @@ A Linux installation updates through the one update reader (`src/core/update/upd
 - **A deb or an rpm.**
   The panel offers Install.
   The app downloads the build into its own data folder, refuses bytes whose SHA-256 is not the published one, saves the crew's work ("Saving work before an update" below), and asks the system for the person's password (`pkexec`).
-  The command that runs then copies the package into a folder only the superuser can write, checks that copy's checksum again, so the bytes it installs are the bytes it checked, and hands it to `apt-get` or `dnf`, which bring anything the package needs.
+  The command that runs then copies the package into a folder only the superuser can write, checks that copy's checksum again before the folder opens for the installer to read, so the bytes it installs are the bytes it checked, and hands it to `apt-get` or `dnf`, which bring anything the package needs; it is the one root install a computer that runs work runs too (`rootInstallScript`, `src/core/update/rootInstall.ts`).
   The app then writes its channel marker with the version it installed and starts again.
 - **An AppImage.**
   The panel offers Install; the app downloads the build beside the AppImage it runs from, checks its checksum, saves the crew's work, replaces the file in one rename and starts the new one, with no password.
@@ -168,7 +168,7 @@ A Windows installation updates through the same update reader, from the builds f
 ## Saving work before an update
 
 An update of this computer's own copy saves the crew's work here before anything replaces the copy (INF-2245, the stop-and-resume update the captain approved on INF-2223).
-The update asks the crew's work (`CrewWorkForUpdate`, `src/core/update/updateWork.ts`), which `CrewUpdates.saveForUpdate` answers.
+The update asks the crew's work (`CrewWorkForUpdate`, `src/core/update/updateWork.ts`), which `CrewUpdates.saveForUpdate` answers, through the stops and wait a computer that runs work uses too (`UpdateStops`, `src/core/session/updateStops.ts`).
 The Mac updater asks once the download is done and before native installation; the Linux updater asks once the download's checksum is checked and before the password prompt or the AppImage's rename (`beforeReplace`, `src/core/update/linuxInstall.ts`), and the Windows updater once the installer's checksum is checked and before it hands the installer over (`src/core/update/windowsInstall.ts`).
 
 - **Nothing new starts.**

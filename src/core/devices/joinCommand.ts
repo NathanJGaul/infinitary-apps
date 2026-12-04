@@ -290,12 +290,14 @@ function printable(script: string): string {
  * address does (`INSTALL_AS_ROOT`). The package came over the link's pinned
  * connection with its SHA-256, `$3`, in `FETCH_APP_SHA256_HEADER`; the user's
  * copy can change while sudo asks the password, so root copies it into a
- * folder only root writes and installs that copy only if it matches. Where
+ * folder only root writes and installs that copy only if it matches. The
+ * folder opens to apt's unprivileged reader only after the copy matched, as
+ * in `rootInstallScript`: `$1` could name a file only root may read. Where
  * systemd does not run, linger fails and the install still stands: the
  * command names the sudo line after it joins.
  */
-const UBUNTU_INSTALL =
-  'd="$(mktemp -d)" || exit 1; chmod 755 "$d"; cp "$1" "$d/i.deb" && printf "%s  %s\\n" "$3" "$d/i.deb" | sha256sum -c --status && DEBIAN_FRONTEND=noninteractive apt-get install -y --allow-downgrades "$d/i.deb"; r=$?; rm -rf "$d"; [ "$r" = 0 ] || exit "$r"; loginctl enable-linger "$2" 2>/dev/null || :';
+export const UBUNTU_INSTALL =
+  'd="$(mktemp -d)" || exit 1; cp "$1" "$d/i.deb" && chmod 644 "$d/i.deb" && printf "%s  %s\\n" "$3" "$d/i.deb" | sha256sum -c --status && chmod 755 "$d" && DEBIAN_FRONTEND=noninteractive apt-get install -y --allow-downgrades "$d/i.deb"; r=$?; rm -rf "$d"; [ "$r" = 0 ] || exit "$r"; loginctl enable-linger "$2" 2>/dev/null || :';
 
 /** What a Linux computer lacks for the AppImage, as one word the command's `printf %b` gives back. */
 const LINUX_NEEDS_SCRIPT = printable(LINUX_TOOL_NEEDS.join("\n"));

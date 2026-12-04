@@ -1,5 +1,6 @@
 import { UPDATE_RETURN_MS } from "@shared/workUpdate";
 import type { ModelSession } from "../session/session";
+import { UpdateStops } from "../session/updateStops";
 import type { PlacedTaskState } from "./placedTasks";
 
 /**
@@ -42,14 +43,10 @@ export type UpdateSavesHost<H extends SavedConversation> = {
  * the update ends this run or the save is let go (`saveForUpdate`).
  */
 type UpdateSave = {
-  /** Withdraws each stop still waiting (`releaseUpdate`). */
-  readonly withdraw: AbortController;
-  /** Each task's latest stop, settled once its turn ended here or it was withdrawn. */
-  readonly stops: Map<string, Promise<void>>;
+  /** Each task's latest stop; one still waiting is withdrawn by `releaseUpdate`. */
+  readonly stops: UpdateStops;
   /** Each task whose stop is under way now. */
   readonly stopping: Set<string>;
-  /** How many stops it asked for, a later turn's of the same task included. */
-  asked: number;
   /** Resolves once every turn here stopped and the home has every end. */
   saving: Promise<void>;
   /** Lets the save go here when the home says nothing for `UPDATE_RETURN_MS` after it saved. */
@@ -103,10 +100,8 @@ export class UpdateSaves<H extends SavedConversation> {
     let save = this.updateSave;
     if (!save) {
       const own: UpdateSave = {
-        withdraw: new AbortController(),
-        stops: new Map(),
+        stops: new UpdateStops(),
         stopping: new Set(),
-        asked: 0,
         saving: Promise.resolve(),
         timer: undefined,
       };
@@ -142,16 +137,18 @@ export class UpdateSaves<H extends SavedConversation> {
 
   /**
    * Waits for every stop, including one a turn begun meanwhile needed, then
-   * for the home to have every event written by then.
+   * for the home to have every event written by then. It has no limit and
+   * no Update now of its own: its home counts the limit and lets the save
+   * go from there (`../devices/computerWorkSaves.ts`).
    */
   private async saveTurns(save: UpdateSave): Promise<void> {
-    for (let asked = -1; asked !== save.asked; ) {
-      asked = save.asked;
-      await Promise.all(save.stops.values());
-      if (this.updateSave !== save) return;
-      const kept = [...this.host.held.values()].filter((held) => !held.removed);
-      await Promise.all(kept.map((held) => this.host.flushed(held)));
-    }
+    await save.stops.settle({
+      current: () => this.updateSave === save,
+      afterRound: async () => {
+        const kept = [...this.host.held.values()].filter((held) => !held.removed);
+        await Promise.all(kept.map((held) => this.host.flushed(held)));
+      },
+    });
   }
 
   /**
@@ -173,20 +170,15 @@ export class UpdateSaves<H extends SavedConversation> {
     const session = held.session;
     if (!session || held.state.closed || save.stopping.has(held.task) || !this.host.busy(held))
       return;
-    const stopping = session.stopSafely
-      ? session.stopSafely({ signal: save.withdraw.signal })
-      : session.abort().then(() => "stopped" as const);
+    const stopping = save.stops.stop(session, {
+      // i18n-exempt: this computer's own log.
+      failed: (caught) => this.host.log(`could not stop ${held.task} safely: ${messageOf(caught)}`),
+    });
     save.stopping.add(held.task);
-    save.asked += 1;
     this.markStop(held, "stopping");
-    save.stops.set(
+    save.stops.add(
       held.task,
       stopping
-        .catch((caught: unknown) => {
-          // i18n-exempt: this computer's own log.
-          this.host.log(`could not stop ${held.task} safely: ${messageOf(caught)}`);
-          return "stopped" as const;
-        })
         .then(async (outcome) => {
           if (outcome !== "stopped") {
             this.markStop(held, "withdrawn");
@@ -212,8 +204,8 @@ export class UpdateSaves<H extends SavedConversation> {
     if (save) {
       this.updateSave = undefined;
       clearTimeout(save.timer);
-      save.withdraw.abort();
-      await Promise.all(save.stops.values());
+      save.stops.withdraw.abort();
+      await save.stops.all();
     }
     return { stopped: this.updateStops("stopped"), withdrawn: this.updateStops("withdrawn") };
   }

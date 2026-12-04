@@ -76,7 +76,7 @@ describe("a conversation held on a computer that runs work", () => {
   it("sends a demo's recording in pieces after its poster and before the card, checked by this computer's decoder", async () => {
     const decoded: number[] = [];
     const at = await placed({
-      probeMedia: async ({ bytes }) => {
+      mediaProbe: async ({ bytes }) => {
         decoded.push(bytes.length);
         return { ok: true, width: 400, height: 300, durationMs: 2000 };
       },
@@ -130,7 +130,7 @@ describe("a conversation held on a computer that runs work", () => {
   it("sends a GIF demo as a GIF after its poster, by its own walk with no decoder asked", async () => {
     const decoded: number[] = [];
     const at = await placed({
-      probeMedia: async ({ bytes }) => {
+      mediaProbe: async ({ bytes }) => {
         decoded.push(bytes.length);
         return { ok: false, reason: "a GIF is never probed" };
       },
@@ -178,7 +178,7 @@ describe("a conversation held on a computer that runs work", () => {
   it("sends a preview's project font before the card, checked by this computer's font loader", async () => {
     const loaded: string[] = [];
     const at = await placed({
-      probeTypeface: async (typefaces) => {
+      typefaceProbe: async (typefaces) => {
         loaded.push(...typefaces.map(({ contentType }) => contentType));
         return typefaces.map(() => ({ ok: true }));
       },
@@ -219,7 +219,7 @@ describe("a conversation held on a computer that runs work", () => {
 
   it("refuses a card naming a project font to a home too old to keep one, sending none of it", async () => {
     const at = await placed({
-      probeTypeface: async (typefaces) => typefaces.map(() => ({ ok: true })),
+      typefaceProbe: async (typefaces) => typefaces.map(() => ({ ok: true })),
       // A minor before the one that keeps project fonts (`CARD_TYPEFACES_SINCE`).
       homeVersion: "8.8.0",
     });
@@ -266,7 +266,7 @@ describe("a conversation held on a computer that runs work", () => {
     async ({ homeChanges, keeps }) => {
       const at = await placed({
         homeChanges,
-        probeMedia: async ({ contentType }) =>
+        mediaProbe: async ({ contentType }) =>
           contentType === "audio/wav"
             ? { ok: true, width: 0, height: 0, durationMs: 2000 }
             : { ok: false, reason: "not sound" },

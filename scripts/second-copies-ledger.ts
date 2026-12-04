@@ -57,7 +57,9 @@ export const LEDGER: Ledger = {
     "src/core/orchestrator/crewSupervisor.ts": [merges("restart-rules", 2)],
     "src/core/orchestrator/crewToolHooks.ts": [merges("tool-table", 11)],
     "src/core/orchestrator/crewTurns.ts": [merges("restart-rules", 3), merges("account-choice", 3)],
-    "src/core/orchestrator/crewUpdates.ts": [merges("start-and-update", 3)],
+    "src/core/orchestrator/crewUpdates.ts": [
+      stands("one record", "each computer saves the turns that run on it; the home's crew picks its own turns from the task record it holds", 3),
+    ],
     "src/core/orchestrator/crewWatch.ts": [merges("restart-rules", 1)],
     "src/core/orchestrator/doneClose.ts": [merges("working-copies", 1)],
     "src/core/orchestrator/homeCrew.ts": [
@@ -418,38 +420,9 @@ export const LEDGER: Ledger = {
         { path: "src/core/helper/run.ts", name: "!fileEventsFixture) return \"failed\"" },
       ],
     },
-    "agent-lifecycle": {
-      merges: "start-and-update",
-      sides: [
-        { path: "src/core/helper/background.ts", name: "launchd" },
-        { path: "src/core/helper/runAgent.ts", name: "startRunAgent" },
-        { path: "src/main/startAtBoot.ts", name: "runStartAtBoot" },
-      ],
-    },
-    "units-folder": {
-      merges: "start-and-update",
-      sides: [
-        { path: "src/core/helper/runAgent.ts", name: "userUnitsDir" },
-        { path: "src/main/workContext.ts", name: "env.XDG_CONFIG_HOME?.trim()" },
-        { path: "src/core/helper/background.ts", name: "systemdUnits" },
-      ],
-    },
-    "systemd-states": {
-      merges: "start-and-update",
-      sides: [
-        { path: "src/core/helper/runAgent.ts", name: "SYSTEMD_STOPPED" },
-        { path: "src/core/helper/background.ts", name: "SYSTEMD_RUNNING" },
-      ],
-    },
-    "root-package-install": {
-      merges: "start-and-update",
-      sides: [
-        { path: "src/core/update/linuxInstall.ts", name: "PRIVILEGED_INSTALL" },
-        { path: "src/core/devices/ubuntuPackage.ts", name: "INSTALL_AS_ROOT" },
-      ],
-    },
     "checked-download": {
-      merges: "start-and-update",
+      stands: "captain",
+      why: "the shell steps serve every Mac download, a Mac added by its address or a pasted join command with no copy of the app yet and a Mac that runs work updating itself; the in-app one serves the home's Linux and Windows updates. The captain chose to keep both rather than build one declared step both render",
       sides: [
         { path: "src/core/update/updateDownload.ts", name: "downloadChecked" },
         { path: "src/core/devices/remoteDownload.ts", name: "MAC_DOWNLOAD" },
@@ -462,15 +435,9 @@ export const LEDGER: Ledger = {
         { path: "src/core/helper/cli.ts", name: "CliContext" },
       ],
     },
-    "run-scaffolding": {
-      merges: "start-and-update",
-      sides: [
-        { path: "src/main/work.ts", name: "STOP_SIGNALS" },
-        { path: "src/main/runHandOver.ts", name: "STOP_SIGNALS" },
-      ],
-    },
     "save-before-update": {
-      merges: "start-and-update",
+      stands: "one record",
+      why: "both saves stop their turns through the one UpdateStops; what stays on each side is that computer's own record of a stopped turn, the home's lane rows and a work computer's saved state",
       sides: [
         { path: "src/core/orchestrator/crewUpdates.ts", name: "saveForUpdate" },
         { path: "src/core/helper/updateSaves.ts", name: "saveForUpdate" },

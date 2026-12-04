@@ -5,7 +5,6 @@ import { type TakeOverDeps, takeOverOlderCopy } from "../folderMove/takeOver";
 import { isProfileRetired } from "../storage/retiredProfile";
 import {
   type BackgroundContext,
-  type Launcher,
   moveInBackground,
   pauseInBackground,
   readInstalled,
@@ -15,6 +14,7 @@ import {
 } from "./background";
 import { fetchedLauncher } from "./join";
 import { type HelperPlace, workFolderNow } from "./place";
+import type { Launcher } from "./serviceLifecycle";
 
 /**
  * The work's own part in the one-time move of the Infinitary rename

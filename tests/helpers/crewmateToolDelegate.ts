@@ -13,8 +13,8 @@ export function crewmateToolDelegate(): Required<
     | "evidenceDir"
     | "cardBodiesDir"
     | "handoverDir"
-    | "probeMedia"
-    | "probeTypeface"
+    | "mediaProbe"
+    | "typefaceProbe"
   >
 > & {
   calls: { callback: string; input: unknown }[];

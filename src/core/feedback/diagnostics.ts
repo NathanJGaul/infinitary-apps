@@ -1,5 +1,5 @@
 import { FEEDBACK_LINK_MAX, type FeedbackKind, feedbackMark } from "@shared/feedback";
-import type { MacStartFacts } from "../helper/background";
+import type { MacStartFacts } from "../helper/serviceLifecycle";
 
 /**
  * The diagnostics a feedback report carries (docs/feedback.md, "What a

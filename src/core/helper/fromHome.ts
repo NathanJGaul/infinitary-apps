@@ -6,7 +6,6 @@ import type { ExpectedHome } from "@shared/sshConnection";
 import { JoinedHome } from "../devices/joinedHome";
 import {
   type BackgroundContext,
-  type Launcher,
   pauseInBackground,
   readInstalled,
   restartInBackground,
@@ -19,6 +18,7 @@ import { cleanUp } from "./cleanUp";
 import { homePlace } from "./homePlace";
 import { fetchedLauncher, keepApp } from "./join";
 import { STOPPED_RUN_WAIT_MS, takeFolderWithin } from "./lock";
+import type { Launcher } from "./serviceLifecycle";
 import {
   beginTrial,
   disarmTrial,

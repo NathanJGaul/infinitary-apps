@@ -254,6 +254,8 @@ function supervise(label) {
   }, 50);
   start();
 }
+// A unit is named with its .service or without, as systemd takes either.
+const unitOf = (name) => join(__UNITS__, name.endsWith(".service") ? name : name + ".service");
 let code = 0;
 if (args[0] === "__supervise") supervise(args[1]);
 else if (args[0] === "bootstrap") code = begin(plistJob(args[2]));
@@ -268,10 +270,10 @@ else if (args[0] === "print") {
 else if (args[0] === "kickstart" && args[1] === "-k") code = kick(args[2].split("/").pop());
 else if (args[0] === "kickstart") code = startLoaded(args[1].split("/").pop());
 else if (args[0] === "--user" && args[1] === "kill" && args[2] === "--signal=SIGKILL") code = kill(args[3]);
-else if (args[0] === "--user" && args[1] === "start") code = begin(unitJob(join(__UNITS__, args[2] + ".service"), args[2]));
+else if (args[0] === "--user" && args[1] === "start") code = begin(unitJob(unitOf(args[2]), args[2]));
 else if (args[0] === "--user" && args[1] === "stop") code = end(args[2]);
 else if (args[0] === "--user" && args[1] === "restart") {
-  code = end(args[2]) === 1 ? 1 : begin(unitJob(join(__UNITS__, args[2]), args[2]));
+  code = end(args[2]) === 1 ? 1 : begin(unitJob(unitOf(args[2]), args[2]));
 }
 // A job's ActiveState, as systemd shows it: active while its supervisor runs, or while a run it
 // started was never seen to exit, its supervisor gone first; inactive once stopped.

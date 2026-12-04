@@ -22,12 +22,13 @@ import {
 } from "../devices/dial";
 import { HomeLink } from "../devices/homeLink";
 import { type Joined, JoinedHome } from "../devices/joinedHome";
-import { type Launcher, readInstalled } from "./background";
+import { readInstalled } from "./background";
 import type { CleanUpResult } from "./cleanUp";
 import { adoptWindowGrant } from "./fromWindow";
 import { homePlace } from "./homePlace";
 import { FolderBusyError, lockFolder, STOPPED_RUN_WAIT_MS, takeFolderWithin } from "./lock";
 import { homeDialOptions } from "./route";
+import type { Launcher } from "./serviceLifecycle";
 import {
   afterInstall,
   type HomePlace,

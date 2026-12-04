@@ -62,8 +62,8 @@ export type TaskAsks = {
 export type ToolCallbackOptions = {
   tasks: PlacedTasks;
   protectedPlaces?: readonly string[];
-  probeMedia?: MediaProbe;
-  probeTypeface?: TypefaceProbe;
+  mediaProbe?: MediaProbe;
+  typefaceProbe?: TypefaceProbe;
   homeVersion?: () => string | null;
   homeChanges?: () => readonly string[] | null;
 };
@@ -154,8 +154,8 @@ export function toolCallbacks(
     evidenceDir: folders.evidence,
     // Reported files are kept in the temporary folder, which goes when the task closes.
     handoverDir: join(folders.temp, HANDOVER_OUT_DIR_NAME),
-    ...(options.probeMedia ? { probeMedia: options.probeMedia } : {}),
-    ...(options.probeTypeface ? { probeTypeface: options.probeTypeface } : {}),
+    ...(options.mediaProbe ? { mediaProbe: options.mediaProbe } : {}),
+    ...(options.typefaceProbe ? { typefaceProbe: options.typefaceProbe } : {}),
     contributionNotes: true,
     // Every tool's forwarder as its declaration gives it; those below check or send first.
     ...forwarded,

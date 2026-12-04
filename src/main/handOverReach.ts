@@ -6,7 +6,7 @@ import type { MoveDeps } from "@core/folderMove/move";
 import { olderRunAgent, type TakeOverDeps } from "@core/folderMove/takeOver";
 import { pauseInBackground, resumeInBackground } from "@core/helper/background";
 import { handBackgroundOver } from "@core/helper/moveWork";
-import { userUnitsDir } from "@core/helper/runAgent";
+import { userUnitsDir } from "@core/helper/serviceLifecycle";
 import { APP_IDENTITIES } from "@shared/codeNames";
 import { spellingOfUserDataFolder } from "@shared/userDataFolders";
 import { hostPlatform } from "../core/platform";

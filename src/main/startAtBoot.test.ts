@@ -8,8 +8,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { type Launchctl, RUN_AGENT_ENV } from "@core/helper/background";
+import { RUN_AGENT_ENV } from "@core/helper/background";
 import { loginAgentFile, sessionAgentFile } from "@core/helper/runAgent";
+import type { Launchctl } from "@core/helper/serviceLifecycle";
 import { readRunTask, runTaskFile } from "@core/helper/windowsTask";
 import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../tests/helpers/scratchDirs";

@@ -17,6 +17,7 @@ import * as m from "@shared/i18n/messages.generated";
 import { fillOf, type HandOverNames, sizeOf } from "./handOverPage";
 import { handOverNames, handOverReach } from "./handOverReach";
 import { RUN_WORDS, type RunEnd } from "./runCommand";
+import { onStopSignals } from "./stopSignals";
 import { windowsStdin } from "./windowsStdin";
 import type { WorkContext } from "./workContext";
 
@@ -226,9 +227,6 @@ export function terminalQuestion(options: {
     });
 }
 
-/** The signals that stop a run: Ctrl-C, its starter stopping it, its terminal closing. */
-export const STOP_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
-
 /**
  * The one-time move for a run a command started (docs/run.md, "Before it
  * starts"): in the terminal, before Electron is ready, so the run goes on
@@ -244,7 +242,7 @@ export async function handOverInRun(
 ): Promise<RunHandOver> {
   const stop = new AbortController();
   const onStop = () => stop.abort();
-  for (const signal of STOP_SIGNALS) process.on(signal, onStop);
+  const stopListening = onStopSignals(onStop);
   // Only a person at a terminal can answer; a run a service manager started has none.
   const ask = (lines: readonly string[], prompt: string) => {
     const input = hostPlatform() === "win32" ? windowsStdin() : process.stdin;
@@ -268,6 +266,6 @@ export async function handOverInRun(
       startAtLogin: carryStartAtLogin,
     });
   } finally {
-    for (const signal of STOP_SIGNALS) process.off(signal, onStop);
+    stopListening();
   }
 }

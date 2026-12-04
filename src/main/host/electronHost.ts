@@ -5,7 +5,6 @@ import * as m from "@shared/i18n/messages.generated";
 import { type BuildFlavor, userDataFolderFor } from "@shared/userDataFolders";
 import { app, clipboard, dialog, Notification, shell } from "electron";
 import { hostDesktop, hostPlatform, hostPlatformProfile } from "../../core/platform";
-import { createMediaProbe, createTypefaceProbe } from "../mediaProbe";
 import { noteNoticedCard, noteNotifiedCard } from "../notifiedCard";
 import { packagedFlavor, readPackageJsonAt } from "../userDataDir";
 import { appWindows, frontWindows } from "../windows";
@@ -14,13 +13,13 @@ import { createAxiProcessSpawner } from "./axiProcess";
 import { createDarwinSecretClipboard } from "./darwinSecretClipboard";
 import { diskDiscovery } from "./diskDiscovery";
 import { createDesktopKeychain } from "./electronKeychain";
+import { hostProbes } from "./hostProbes";
 import { createLinuxSecretClipboard } from "./linuxSecretClipboard";
 import { macUpdateStandIn } from "./macUpdateStandIn";
 import { createMacUpdateDriver } from "./macUpdates";
 import { captureDockedPanel } from "./panelCapture";
 import { createPanelProcessSpawner } from "./panelProcess";
 import { createProgramProcessSpawner } from "./programProcess";
-import { memoryPressureStandIn, readResourceMemory } from "./resourceMemory";
 import { createSecretRecoveryDialogs } from "./secretRecoveryDialogs";
 import { createSetAsideProcessSpawner } from "./setAsideProcess";
 import { createSqlProcessSpawner } from "./sqlProcess";
@@ -292,9 +291,7 @@ export function createElectronHost(options: ElectronHostOptions = {}): HostCapab
     },
     keychain: createDesktopKeychain(keychainProcessPath, Boolean(isolatedUserDataDir)),
     capture: { capturePanel: captureDockedPanel },
-    mediaProbe: createMediaProbe(),
-    typefaceProbe: createTypefaceProbe(),
-    resourceMemory: () => readResourceMemory(memoryPressureStandIn(process.env, app.isPackaged)),
+    ...hostProbes(),
     // Electron's private footprint, in kilobytes: macOS's phys_footprint, which
     // counts compressed and swapped memory that resident size leaves out.
     processFootprint: () =>

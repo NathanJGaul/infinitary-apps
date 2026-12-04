@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { execStart } from "../../../tests/helpers/unitExecStart";
-import { bootPlist, bootUnit, runAgentEnv, wantedBy } from "./background";
+import { bootPlist, bootUnit, runAgentEnv } from "./background";
 import {
   kickRunAgent,
   loginAgentFile,
@@ -29,6 +29,7 @@ import {
   stopRunAgent,
 } from "./runAgent";
 import { RUN_FORCE_DIR } from "./runForce";
+import { wantedBy } from "./serviceLifecycle";
 import {
   RUN_RECORD_FILE,
   RUN_STOP_FILE,
@@ -620,9 +621,11 @@ describe("the command the window starts, on Linux", () => {
   it("starts the user service start-at-boot writes, wanted by the login only for Start at login", async () => {
     const { context, asked, unit } = linux();
     expect(await startRunAgent(context)).toBe("running");
+    // Restart, as a work computer's service and a Mac's agent start: a run going under an earlier
+    // unit stops first, so the unit as written runs (INF-8661's plan, part 11, disagreement 30).
     expect(asked.slice(1)).toEqual([
       ["--user", "daemon-reload"],
-      ["--user", "start", LABEL],
+      ["--user", "restart", LABEL],
     ]);
     const text = readFileSync(unit, "utf8");
     expect(text).toContain(`ExecStart="/usr/bin/infinitary" "--ozone-platform=x11" "run"`);

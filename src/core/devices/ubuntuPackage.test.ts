@@ -14,13 +14,13 @@ import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { hostEnv } from "../hostEnv";
+import { LINGER_OFF_LINE, rootInstallScript, STAGE_KEPT_LINE } from "../update/rootInstall";
+import { UBUNTU_INSTALL } from "./joinCommand";
 import { shellWord } from "./shellWord";
 import {
   INSTALL_AS_ROOT,
-  LINGER_OFF_LINE,
   STAGE_AS_ROOT,
   STAGE_DEB_LINE,
-  STAGE_KEPT_LINE,
   STAGE_READY_LINE,
   STAGE_RECEIVED_LINE,
 } from "./ubuntuPackage";
@@ -53,8 +53,20 @@ function packageFile(at: string): string {
  * apt records its input, and loginctl records its call. The live Ubuntu proof checks
  * the root/account permission boundary; here the shell owns ordering and cleanup.
  */
+/**
+ * Root's install with stand-ins for its tools; with `home`, the home's own
+ * update's install (`rootInstallScript`), run as pkexec runs it, and with
+ * `join`, the one a Linux computer's join command runs under sudo
+ * (`UBUNTU_INSTALL`), rather than a computer that runs work's (`INSTALL_AS_ROOT`).
+ */
 function installer(
-  options: { swapAfterCheck?: boolean; aptExit?: number; lingerExit?: number } = {},
+  options: {
+    swapAfterCheck?: boolean;
+    aptExit?: number;
+    lingerExit?: number;
+    home?: boolean;
+    join?: boolean;
+  } = {},
 ) {
   const at = scratchDir("infinitary-install-test-");
   const bin = join(at, "bin");
@@ -84,6 +96,8 @@ function installer(
   ]);
   tool("sha256sum", [
     `cat > ${file("check")}`,
+    // The folder's mode as the check starts, which no other account may enter yet.
+    `${statMode} "$(dirname "$(sed 's/^[^ ]*  //' ${file("check")})")" > ${file("folder-at-check")}`,
     process.platform === "darwin"
       ? `shasum -a 256 -c -s < ${file("check")}`
       : `/usr/bin/sha256sum -c --status < ${file("check")}`,
@@ -104,10 +118,25 @@ function installer(
     src,
     original,
     run: () =>
-      spawnSync("/bin/sh", ["-c", `umask 000\n${INSTALL_AS_ROOT}`, "firstmate", src, sum], {
-        env: { ...hostEnv(), PATH: `${bin}:/usr/bin:/bin`, SUDO_USER: "sam" },
-        encoding: "utf8",
-      }),
+      spawnSync(
+        "/bin/sh",
+        options.home
+          ? [
+              "-c",
+              `umask 000\n${rootInstallScript({ work: false })}`,
+              "infinitary-update",
+              src,
+              sum,
+              "deb",
+            ]
+          : options.join
+            ? ["-c", `umask 000\n${UBUNTU_INSTALL}`, "firstmate", src, "sam", sum]
+            : ["-c", `umask 000\n${INSTALL_AS_ROOT}`, "firstmate", src, sum],
+        {
+          env: { ...hostEnv(), PATH: `${bin}:/usr/bin:/bin`, SUDO_USER: "sam" },
+          encoding: "utf8",
+        },
+      ),
     staged: () => readFileSync(join(at, "staged"), "utf8"),
   };
 }
@@ -146,6 +175,39 @@ describe("the Ubuntu address install's private copy", () => {
     // A source could point at a root-only file: unverified contents must never become readable.
     expect(existsSync(join(at.at, "exposed-modes"))).toBe(false);
     expect(existsSync(join(at.at, "apt-args"))).toBe(false);
+    expect(existsSync(join(at.at, "linger"))).toBe(false);
+    expect(existsSync(at.staged())).toBe(false);
+  });
+
+  // INF-8724: the home's own update and the join command opened their folders before the
+  // check. Bounded check, every case: the home's install, a work computer's and the join
+  // command's, each with a package that matches and one that does not; no other account may
+  // enter root's folder before the check, nor after a failed one.
+  it("keeps root's copy private until its checksum passes, on every install and outcome", () => {
+    for (const via of ["home", "work", "join"] as const)
+      for (const matches of [true, false]) {
+        const at = installer({ home: via === "home", join: via === "join" });
+        if (!matches) writeFileSync(at.src, "replaced while the password was asked\n");
+        const ran = at.run();
+        const atCheck = Number.parseInt(readFileSync(join(at.at, "folder-at-check"), "utf8"), 8);
+        const named = `${via}, matches ${matches}`;
+        expect(atCheck & 0o077, named).toBe(0);
+        // The join command says only that the install failed, so any failing exit does.
+        if (via === "join") expect(ran.status === 0, named).toBe(matches);
+        else expect(ran.status, named).toBe(matches ? 0 : 65);
+        expect(existsSync(join(at.at, "exposed-modes")), named).toBe(matches);
+        expect(existsSync(join(at.at, "apt-args")), named).toBe(matches);
+      }
+  });
+
+  it("installs the home's checked update and leaves its download and linger alone", () => {
+    const at = installer({ home: true });
+    const ran = at.run();
+    expect(ran.status, ran.stderr).toBe(0);
+    expect(readFileSync(join(at.at, "installed.deb"))).toEqual(at.original);
+    const exposed = Number.parseInt(readFileSync(join(at.at, "exposed-modes"), "utf8"), 8);
+    expect(exposed & 0o022).toBe(0);
+    expect(existsSync(at.src)).toBe(true);
     expect(existsSync(join(at.at, "linger"))).toBe(false);
     expect(existsSync(at.staged())).toBe(false);
   });

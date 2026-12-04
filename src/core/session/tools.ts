@@ -382,13 +382,13 @@ export type CrewmateToolDelegate = {
    * The host's isolated decoder for demo recordings (docs/card-authoring.md
    * "Demo recordings"). Absent, a card that names a recording is refused.
    */
-  probeMedia?: MediaProbe;
+  mediaProbe?: MediaProbe;
   /**
    * The host's isolated loader for a preview's project fonts
    * (docs/card-authoring.md "Fonts by reference"). Absent, a card that names
    * a font file is refused.
    */
-  probeTypeface?: TypefaceProbe;
+  typefaceProbe?: TypefaceProbe;
   /** This callback host resolves actionless contribution stories; it still checks the task's route. */
   contributionNotes?: boolean;
   /**

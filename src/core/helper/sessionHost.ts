@@ -159,7 +159,7 @@ export type SessionHostOptions = {
    * This computer's decoder for a card's demo recording (docs/card-authoring.md
    * "Demo recordings"). Absent, a card naming one is refused here.
    */
-  probeMedia?: MediaProbe;
+  mediaProbe?: MediaProbe;
   /**
    * The app's own sign-ins and keys on this computer (`protectedPlaces`),
    * which a crewmate's card files never copy.
@@ -169,7 +169,7 @@ export type SessionHostOptions = {
    * This computer's loader for a preview's project font (docs/card-authoring.md
    * "Fonts by reference"). Absent, a card naming one is refused here.
    */
-  probeTypeface?: TypefaceProbe;
+  typefaceProbe?: TypefaceProbe;
   /**
    * The contract the home said in its welcome, while it is known: a project
    * font goes home only to a home that keeps one (`CARD_TYPEFACES_SINCE`).

@@ -202,11 +202,11 @@ export class CrewToolHooks {
           }
         : {}),
       // A task held on another computer checks its recordings and fonts where it runs.
-      ...(machine === LOCAL_MACHINE_ID && this.core.options.probeMedia
-        ? { probeMedia: this.core.options.probeMedia }
+      ...(machine === LOCAL_MACHINE_ID && this.core.options.mediaProbe
+        ? { mediaProbe: this.core.options.mediaProbe }
         : {}),
-      ...(machine === LOCAL_MACHINE_ID && this.core.options.probeTypeface
-        ? { probeTypeface: this.core.options.probeTypeface }
+      ...(machine === LOCAL_MACHINE_ID && this.core.options.typefaceProbe
+        ? { typefaceProbe: this.core.options.typefaceProbe }
         : {}),
       contributionNotes: true,
       onCard: (card) =>

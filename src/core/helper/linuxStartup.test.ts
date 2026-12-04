@@ -10,11 +10,11 @@ import {
   readAutomaticStartup,
   readInstalled,
   restartInBackground,
-  type Systemctl,
   startInBackground,
   writeInstalled,
 } from "./background";
 import { linuxStartup, systemdRuntime } from "./linuxStartup";
+import type { Systemctl } from "./serviceLifecycle";
 import { updateHere } from "./update";
 
 // INF-1575/INF-1617: keep joining when automatic startup is unsupported, without a next-login promise.

@@ -6,6 +6,7 @@ import { basename, dirname, isAbsolute, join } from "node:path";
 import { cutTextEnd } from "@shared/textCut";
 import type { UpdateChannel } from "@shared/update";
 import { type BuildDownload, isLinuxPackage, type LinuxPackage } from "./releaseBuilds";
+import { ROOT_INSTALL_MISMATCH, rootInstallScript } from "./rootInstall";
 import { downloadChecked, rememberUpdateChannel, UpdateInstallProblem } from "./updateDownload";
 
 /**
@@ -135,45 +136,9 @@ export type LinuxInstallPlan = {
   appImage?: string;
 };
 
-/**
- * What runs as the superuser after the system asked for the person's
- * password: it copies the downloaded package into a folder only the
- * superuser can write, checks that copy's checksum again - so the bytes it
- * installs are the bytes that were checked - and hands it to the system's
- * own installer, which brings anything the package depends on.
- */
-const PRIVILEGED_INSTALL = `set -eu
-src=$1
-sum=$2
-kind=$3
-dir=$(mktemp -d)
-trap 'rm -rf "$dir"' EXIT
-pkg="$dir/infinitary.$kind"
-cp "$src" "$pkg"
-chmod 0755 "$dir"
-chmod 0644 "$pkg"
-printf '%s  %s\\n' "$sum" "$pkg" | sha256sum -c --status || exit 65
-case $kind in
-  deb)
-    if command -v apt-get >/dev/null 2>&1; then
-      DEBIAN_FRONTEND=noninteractive apt-get install -y --allow-downgrades "$pkg"
-    else
-      dpkg -i "$pkg"
-    fi ;;
-  rpm)
-    if command -v dnf >/dev/null 2>&1; then
-      dnf install -y "$pkg"
-    else
-      rpm -U --oldpackage "$pkg"
-    fi ;;
-  *) exit 64 ;;
-esac
-`;
-
 /** pkexec's own exit codes: the person dismissed the prompt, or no prompt could be shown. */
 const PROMPT_DISMISSED = 126;
 const NO_PROMPT = 127;
-const CHECKSUM_MISMATCH = 65;
 
 export type LinuxInstallerOptions = {
   /** The run's own userData: the downloads folder and the channel marker. */
@@ -207,7 +172,8 @@ export function createLinuxInstaller(
         [
           "/bin/sh",
           "-c",
-          PRIVILEGED_INSTALL,
+          // Under pkexec, after the system asked for the person's password.
+          rootInstallScript({ work: false }),
           "infinitary-update",
           file,
           plan.download.sha256,
@@ -242,7 +208,7 @@ export function createLinuxInstaller(
             ),
           );
         }
-        if (code === CHECKSUM_MISMATCH) {
+        if (code === ROOT_INSTALL_MISMATCH) {
           return reject(
             new UpdateInstallProblem(
               "The download did not match its published checksum, so nothing was installed.",

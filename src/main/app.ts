@@ -126,7 +126,7 @@ import {
   runEnvironment,
   startedByAgent,
 } from "./runEnvironment";
-import { handOverInRun, type RunHandOver, STOP_SIGNALS } from "./runHandOver";
+import { handOverInRun, type RunHandOver } from "./runHandOver";
 import { bundleOf, openNewCopy, openWindowOnReopen } from "./runReopen";
 import { readRunSettings } from "./runSettings";
 import { readRunStatus } from "./runStatus";
@@ -141,6 +141,7 @@ import {
 } from "./security/rendererSource";
 import { Shell } from "./shell";
 import { ownStartEntry } from "./startAtBootContext";
+import { onStopSignals, STOP_SIGNALS } from "./stopSignals";
 import { showTrayIcon } from "./trayIcon";
 import {
   chooseUserDataDir,
@@ -874,7 +875,7 @@ export async function startApp(
         stopping = true;
         app.quit();
       };
-      const onStopSignal = (signal: (typeof STOP_SIGNALS)[number]) => () => {
+      onStopSignals((signal) => {
         if (stopping) return;
         runEnd = {
           reason: "signal",
@@ -882,16 +883,14 @@ export async function startApp(
           lines: [`Infinitary stopped after ${signal}.`],
         };
         stopRun();
-      };
-      const stopListeners = STOP_SIGNALS.map((signal) => [signal, onStopSignal(signal)] as const);
-      for (const [signal, listener] of stopListeners) process.on(signal, listener);
+      });
       // Once ready, Electron puts its own handler for these signals in the system's place, which
       // quits as a quit does: a run on a Mac never heard its stop as a stop, and one asked while its
       // first mate started ended as if it controlled another computer. Node asks the system for a
       // signal again only when its first listener comes, so every listener (signal-exit's too) is
       // taken off and put back, in its order, after Electron's: the signal comes here again.
       void app.whenReady().then(() => {
-        for (const [signal] of stopListeners) {
+        for (const signal of STOP_SIGNALS) {
           // Raw, so a listener added once stays one that runs once.
           const listeners = process.rawListeners(signal) as (() => void)[];
           process.removeAllListeners(signal);

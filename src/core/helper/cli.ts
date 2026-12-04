@@ -8,7 +8,6 @@ import { settingFrom } from "@shared/envSettings";
 import { PROTOCOL_VERSION } from "@shared/ipc";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { type WorkOutcome, workOutcomeLine } from "@shared/remoteLogin";
-import type { ResourceMemory } from "@shared/resources";
 import {
   type ExpectedHome,
   expectedHomeSchema,
@@ -23,16 +22,13 @@ import { ownComputerName } from "../devices/computerName";
 import { thisDeviceUser } from "../devices/deviceUser";
 import { homeFinder } from "../devices/findHome";
 import { shellWord } from "../devices/shellWord";
-import type { HostChildSpawner, HostKeychain, HostTaskBrowser } from "../host";
-import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
-import type { DiskDiscovery } from "../placed/diskVolumes";
+import type { HostCapabilities, HostChildSpawner, HostTaskBrowser } from "../host";
 import { hostPlatform } from "../platform";
 import type { StandbyLockHost } from "../standby/lock";
 import { adoptBundledGit, type BundledGitApp } from "../workspace/bundledGit";
 import {
   agentProbe,
   type BackgroundContext,
-  type Launcher,
   linuxReadiness,
   pauseInBackground,
   pauseNewerWork,
@@ -50,7 +46,8 @@ import { fetchedLauncher, type HelperIO, joinHome } from "./join";
 import { moveWork } from "./moveWork";
 import type { HelperPlace } from "./place";
 import { finishRemoval, helperStatus, startHelper, workLog } from "./run";
-import { startRunAgent, userUnitsDir } from "./runAgent";
+import { startRunAgent } from "./runAgent";
+import { type Launcher, userUnitsDir } from "./serviceLifecycle";
 import { runsSourceBuild } from "./sourceBuild";
 import { helperWords } from "./words";
 
@@ -61,72 +58,68 @@ import { helperWords } from "./words";
  * started as `<app> work <command>` (src/main/work.ts).
  */
 
-export type CliContext = {
-  source?: import("../selfSource/resolve").SelfSourceReader;
-  version: string;
-  /** Which build it runs (`buildIdentityOf`), which its hello tells the home. */
-  build?: BuildIdentity;
-  /** The folder its app was loaded from: a build of its home's source in its work folder runs from there. */
-  appDir?: string;
-  /** Where its data lives, and whether it runs from a packaged app. */
-  place: HelperPlace;
-  /** The app's own git helper, which every git it starts answers a host's sign-in with. */
-  gitAskpass?: string;
-  /** The app's own automatic fseventsd restart program, on a Mac (`placed/fseventsdAutoRestart.ts`). */
-  fseventsdHelper?: string;
-  /**
-   * Where this build keeps the app's own git (`workspace/bundledGit.ts`),
-   * which every git it starts runs, as the app's own does; absent, every
-   * git is the one the search path finds.
-   */
-  appGit?: BundledGitApp;
-  /** This Mac's saved passwords, where Claude Code keeps its login; read only without asking. */
-  keychain?: HostKeychain;
-  /** This computer's own lock for the secrets kept with its copy (`HelperOptions.standbyLock`). */
-  standbyLock?: StandbyLockHost;
-  /** This computer's decoder for a card's demo recording; absent, a card naming one is refused here. */
-  probeMedia?: MediaProbe;
-  /** This computer's loader for a preview's project font; absent, a card naming one is refused here. */
-  probeTypeface?: TypefaceProbe;
-  resourceMemory?: () => Promise<ResourceMemory | null>;
-  /**
-   * This computer's browser engine, the process a task's command runs in
-   * and the launcher's folder: its tasks' own browsers run here
-   * (docs/task-browser.md, "On another computer"). Absent, it keeps none.
-   */
-  browser?: { host: HostTaskBrowser; spawner: HostChildSpawner; binDir: string };
-  /**
-   * Starts the process each file the home copies from this computer is set
-   * aside in (`FileReachOptions.setAsideProcess`); absent, in this process.
-   */
-  setAsideProcess?: HostChildSpawner;
-  diskDiscovery?: DiskDiscovery | undefined;
-  /** How this app starts itself, which the background starts again at each login. */
-  launcher: Launcher;
-  /**
-   * The system's service manager - launchctl on a Mac, this user's systemd on
-   * Linux - or a development run's stand-in (`INFINITARY_LAUNCHCTL`,
-   * `INFINITARY_SYSTEMCTL`); null for a development run whose data a test
-   * isolated, or a computer with neither, which sets up nothing in the
-   * background.
-   */
-  serviceManager: ServiceManager | null;
-  /**
-   * What the background carries of this process's environment: a
-   * development run's stand-ins alone, never anything of an installed app's.
-   */
-  backgroundEnv: Readonly<Record<string, string>>;
-  env: NodeJS.ProcessEnv;
-  stdin: NodeJS.ReadableStream;
-  stdout: NodeJS.WritableStream;
-  /** Resolves when the person asks the running process to stop (Ctrl-C, or a service stopping it). */
-  stopSignal: () => Promise<void>;
-  /**
-   * Told the folder the run works from once the one-time move brought the
-   * work into this app's own (`moveWork`), so the notes go there.
-   */
-  workingIn?: (dataDir: string) => void;
-};
+/**
+ * What the command reads of this computer: the capabilities it shares with
+ * the app's window (`HostCapabilities`), where its keychain is read only on
+ * a Mac, and what only the command reads.
+ */
+export type CliContext = Pick<
+  HostCapabilities,
+  "mediaProbe" | "typefaceProbe" | "resourceMemory" | "diskDiscovery" | "setAsideProcess"
+> &
+  Partial<Pick<HostCapabilities, "keychain">> & {
+    source?: import("../selfSource/resolve").SelfSourceReader;
+    version: string;
+    /** Which build it runs (`buildIdentityOf`), which its hello tells the home. */
+    build?: BuildIdentity;
+    /** The folder its app was loaded from: a build of its home's source in its work folder runs from there. */
+    appDir?: string;
+    /** Where its data lives, and whether it runs from a packaged app. */
+    place: HelperPlace;
+    /** The app's own git helper, which every git it starts answers a host's sign-in with. */
+    gitAskpass?: string;
+    /** The app's own automatic fseventsd restart program, on a Mac (`placed/fseventsdAutoRestart.ts`). */
+    fseventsdHelper?: string;
+    /**
+     * Where this build keeps the app's own git (`workspace/bundledGit.ts`),
+     * which every git it starts runs, as the app's own does; absent, every
+     * git is the one the search path finds.
+     */
+    appGit?: BundledGitApp;
+    /** This computer's own lock for the secrets kept with its copy (`HelperOptions.standbyLock`). */
+    standbyLock?: StandbyLockHost;
+    /**
+     * This computer's browser engine, the process a task's command runs in
+     * and the launcher's folder: its tasks' own browsers run here
+     * (docs/task-browser.md, "On another computer"). Absent, it keeps none.
+     */
+    browser?: { host: HostTaskBrowser; spawner: HostChildSpawner; binDir: string };
+    /** How this app starts itself, which the background starts again at each login. */
+    launcher: Launcher;
+    /**
+     * The system's service manager - launchctl on a Mac, this user's systemd on
+     * Linux - or a development run's stand-in (`INFINITARY_LAUNCHCTL`,
+     * `INFINITARY_SYSTEMCTL`); null for a development run whose data a test
+     * isolated, or a computer with neither, which sets up nothing in the
+     * background.
+     */
+    serviceManager: ServiceManager | null;
+    /**
+     * What the background carries of this process's environment: a
+     * development run's stand-ins alone, never anything of an installed app's.
+     */
+    backgroundEnv: Readonly<Record<string, string>>;
+    env: NodeJS.ProcessEnv;
+    stdin: NodeJS.ReadableStream;
+    stdout: NodeJS.WritableStream;
+    /** Resolves when the person asks the running process to stop (Ctrl-C, or a service stopping it). */
+    stopSignal: () => Promise<void>;
+    /**
+     * Told the folder the run works from once the one-time move brought the
+     * work into this app's own (`moveWork`), so the notes go there.
+     */
+    workingIn?: (dataDir: string) => void;
+  };
 
 function terminalIO(context: CliContext): HelperIO {
   const write = (lines: readonly string[]) => {
@@ -541,8 +534,8 @@ export async function runCli(args: readonly string[], context: CliContext): Prom
         ...(context.fseventsdHelper ? { fseventsdHelper: context.fseventsdHelper } : {}),
         ...(context.keychain ? { keychain: context.keychain } : {}),
         ...(context.standbyLock ? { standbyLock: context.standbyLock } : {}),
-        ...(context.probeMedia ? { probeMedia: context.probeMedia } : {}),
-        ...(context.probeTypeface ? { probeTypeface: context.probeTypeface } : {}),
+        ...(context.mediaProbe ? { mediaProbe: context.mediaProbe } : {}),
+        ...(context.typefaceProbe ? { typefaceProbe: context.typefaceProbe } : {}),
         ...(context.resourceMemory ? { resourceMemory: context.resourceMemory } : {}),
         ...(context.browser
           ? { browser: { ...context.browser, ...browserLookup(place.packaged) } }

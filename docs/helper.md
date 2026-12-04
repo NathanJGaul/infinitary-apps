@@ -247,7 +247,7 @@ Nothing reads the agent's text or the home's SSH session for it, and nothing rea
 Its run dials the home through macOS's own nc, as every dial of the join does (`docs/devices.md`, "Through macOS's own nc"); over a private network service's address, or to a home on the same network once that Mac has been granted local network access, it reaches the home with nobody at this Mac's screen, while on a local-network address alone, a launchd agent's dial is gated by local network privacy, which a headless Mac has no one to answer.
 A run whose home reaches it through the home's own SSH connection dials the route that connection keeps instead, a private socket on this Mac, with no nc and no network dial (below, "Through the home's SSH").
 The join loads it at once (`launchctl bootout`, then `bootstrap gui/<uid>`).
-A job launchd took and never started is asked once to start directly, and one still not started reads as refused (`loadAgent`, `docs/run.md`, "The window starts it").
+A job launchd took and never started is asked once to start directly, and one still not started reads as refused (`loadAgent`, `src/core/helper/serviceLifecycle.ts`; `docs/run.md`, "The window starts it").
 When launchd refuses it, the join asks for that user's login session (`launchctl print gui/<uid>`), never reading launchctl's words.
 A Terminal that has no session to give it to (one reached over SSH while that user is not logged in at the screen) leaves it to start at the next login, and says so, as the home does for a Mac it added over Remote Login.
 A session that is there and refused it is `failed`, as is an agent that could not be written, since no login mends either: the join says it could not set itself to start in the background, and so does the home.
@@ -489,6 +489,8 @@ This computer, not the home, decides when its work is saved:
 4. It answers once every stopped turn's end is written here and the home has taken every event written by then (`flushed`), naming each task whose turn it stopped.
    The home writes what it took before it answers, so each stopped turn's outcome is kept on both sides before anything here stops, and the home keeps answering the crew's tool calls until then.
 5. The same save asked again, such as after the home went out of reach and came back, joins the first and answers the same.
+
+Its stops and its wait for them are the ones the home's own update uses (`UpdateStops`, `src/core/session/updateStops.ts`), with neither a limit nor Update now of its own.
 
 The save lasts until the update ends this run, and this run sets no limit of its own: the home counts the save's limit (`UPDATE_SAVE_LIMIT_MS`) and lets the update go once it passes.
 When the update did not replace this copy, the captain chose Update later, or the save's limit let the update go, the home asks `inf:session:release-update`: a stop still waiting is withdrawn and its turn goes on as if never asked, turns start here again, and the answer names the same stopped tasks and, under `withdrawn`, each task whose stop it withdrew.

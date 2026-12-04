@@ -668,9 +668,9 @@ export type CrewSupervisorOptions = {
    */
   personal?: PersonalLiveDelegate;
   /** The host's decoder for crewmates' demo recordings (`HostCapabilities.mediaProbe`). */
-  probeMedia?: MediaProbe;
+  mediaProbe?: MediaProbe;
   /** The host's loader for crewmates' project fonts (`HostCapabilities.typefaceProbe`). */
-  probeTypeface?: TypefaceProbe;
+  typefaceProbe?: TypefaceProbe;
   /** The computer's declared-run owner and its advertised command capability. */
   load?: {
     forTask: (taskId: string) => import("../placed/loadLine").TaskLoad;

@@ -292,8 +292,8 @@ export function folderCopies(dataDir: string): WorkingCopies {
 export async function placed(
   options: {
     copies?: boolean;
-    probeMedia?: MediaProbe;
-    probeTypeface?: TypefaceProbe;
+    mediaProbe?: MediaProbe;
+    typefaceProbe?: TypefaceProbe;
     /** The contract the home's welcome says, in place of the one the link heard. */
     homeVersion?: string;
     homeChanges?: readonly string[];
@@ -406,8 +406,8 @@ export async function placed(
             binding.backend === "claude" && options.claude
               ? options.claude.binding
               : { backend: "pi", runtime },
-          ...(options.probeMedia ? { probeMedia: options.probeMedia } : {}),
-          ...(options.probeTypeface ? { probeTypeface: options.probeTypeface } : {}),
+          ...(options.mediaProbe ? { mediaProbe: options.mediaProbe } : {}),
+          ...(options.typefaceProbe ? { typefaceProbe: options.typefaceProbe } : {}),
           ...(options.tools ? { tools: options.tools } : {}),
           ...(options.homeVersion
             ? { homeVersion: () => options.homeVersion as string }

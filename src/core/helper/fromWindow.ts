@@ -4,8 +4,8 @@ import { dirname, join } from "node:path";
 import { type DeviceFold, type DeviceGrant, deviceFoldText } from "@shared/devices";
 import { keyPin } from "../devices/identity";
 import { type Joined, JoinedHome } from "../devices/joinedHome";
-import type { Launcher } from "./background";
 import { FolderBusyError, lockFolder } from "./lock";
+import type { Launcher } from "./serviceLifecycle";
 import type { InBackground } from "./words";
 import { backgroundFromRecord, keepWindowGrant } from "./workSetup";
 

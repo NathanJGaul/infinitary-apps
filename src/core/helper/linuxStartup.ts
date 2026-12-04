@@ -1,5 +1,5 @@
 import { statSync } from "node:fs";
-import type { Systemctl } from "./background";
+import type { Systemctl } from "./serviceLifecycle";
 
 /** Runtime facts, not the presence of a program or the words of an error. */
 export type SystemdRuntime = "systemd" | "unavailable" | "unknown";

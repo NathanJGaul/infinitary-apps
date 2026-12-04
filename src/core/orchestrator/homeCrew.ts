@@ -406,8 +406,8 @@ export function startHomeCrew({
     leftovers: leftoverPrograms,
     step,
     personal: homePersonal.live,
-    ...(host.mediaProbe ? { probeMedia: host.mediaProbe } : {}),
-    ...(host.typefaceProbe ? { probeTypeface: host.typefaceProbe } : {}),
+    ...(host.mediaProbe ? { mediaProbe: host.mediaProbe } : {}),
+    ...(host.typefaceProbe ? { typefaceProbe: host.typefaceProbe } : {}),
     ...(browsers ? { browsers } : {}),
     ...(taskCommands
       ? {

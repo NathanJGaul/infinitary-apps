@@ -4,7 +4,7 @@ import { hostEnv } from "../hostEnv";
 import { type LinuxInstallation, readLinuxInstallation } from "../update/linuxInstall";
 import type { LinuxPackage } from "../update/releaseBuilds";
 import { findOnPath } from "../userBin";
-import type { Launcher } from "./background";
+import type { Launcher } from "./serviceLifecycle";
 
 /** The command a Linux package puts on the search path. */
 const LINUX_COMMAND = "infinitary";

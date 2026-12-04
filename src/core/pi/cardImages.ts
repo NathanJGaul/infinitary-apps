@@ -211,8 +211,8 @@ export function cardPictureRoot(spec: {
   cwd?: string;
   picturesDir?: string;
   evidenceDir?: string;
-  probeMedia?: MediaProbe;
-  probeTypeface?: TypefaceProbe;
+  mediaProbe?: MediaProbe;
+  typefaceProbe?: TypefaceProbe;
 }): CardPictureRoot | undefined {
   return spec.picturesDir && spec.cwd && spec.taskId
     ? {
@@ -220,8 +220,8 @@ export function cardPictureRoot(spec: {
         dir: spec.picturesDir,
         taskId: spec.taskId,
         ...(spec.evidenceDir ? { evidenceDir: spec.evidenceDir } : {}),
-        ...(spec.probeMedia ? { probe: spec.probeMedia } : {}),
-        ...(spec.probeTypeface ? { typefaceProbe: spec.probeTypeface } : {}),
+        ...(spec.mediaProbe ? { probe: spec.mediaProbe } : {}),
+        ...(spec.typefaceProbe ? { typefaceProbe: spec.typefaceProbe } : {}),
       }
     : undefined;
 }

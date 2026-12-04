@@ -2,7 +2,7 @@ import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
-import type { Launchctl } from "./background";
+import type { Launchctl } from "./serviceLifecycle";
 import {
   RUN_STOP_FILE,
   RUN_STOP_FOR_FILE,

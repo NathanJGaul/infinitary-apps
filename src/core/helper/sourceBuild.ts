@@ -23,12 +23,12 @@ import { findOnPath } from "../userBin";
 import { atUtilityQos } from "../utilityQos";
 import {
   type BackgroundContext,
-  type Launcher,
   readInstalled,
   reloadInBackground,
   rewriteInBackground,
 } from "./background";
 import { homeDialOptions } from "./route";
+import type { Launcher } from "./serviceLifecycle";
 import {
   beginTrial,
   putBack,

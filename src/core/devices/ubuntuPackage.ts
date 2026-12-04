@@ -1,4 +1,5 @@
 import type { Writable } from "node:stream";
+import { LINGER_OFF_LINE, rootInstallScript, STAGE_KEPT_LINE } from "../update/rootInstall";
 
 /**
  * Adding an Ubuntu 24.04 or 26.04 computer by its address (docs/devices.md,
@@ -116,46 +117,14 @@ export const UBUNTU_KEPT_LINES: readonly string[] = [
   "fi",
 ];
 
-/** What root's steps say, on their way out, when they could not remove what they made or were given. */
-export const STAGE_KEPT_LINE = "infinitary:kept";
-
-/** What the install says when it could not turn on linger, on a line of its own. */
-export const LINGER_OFF_LINE = "infinitary:linger=off";
-
 /**
- * What root runs, with `$1` the deb and `$2` its SHA-256: copy into a
- * root-owned folder, check and install that copy, turn on linger for the
- * account that asked, and delete the deb. What it was given may change after
- * it is checked, but never the checked copy apt reads. Root's copy is removed
- * on exit, including a failed check or install. A file or folder it could not
- * remove is said with `STAGE_KEPT_LINE` and never changes its exit, so the
- * install's own outcome stands.
- * Where systemd does not run, as in a container or WSL without it, linger
- * fails and the install still stands: the step says `LINGER_OFF_LINE`, so
- * the home names the sudo line once the work joined. The password is not in
- * this script.
+ * What root runs, with `$1` the deb and `$2` its SHA-256: the one root
+ * install (`rootInstallScript`), which for a computer that runs work also
+ * turns on linger for the account that asked and deletes the deb, so the
+ * home names the sudo line once the work joined where linger failed
+ * (`LINGER_OFF_LINE`).
  */
-export const INSTALL_AS_ROOT = [
-  "set -eu",
-  'src="$1"',
-  'sum="$2"',
-  'd="$(mktemp -d /tmp/infinitary-install-XXXXXX)"',
-  `trap 'rm -rf "$d" || printf "%s\\n" ${STAGE_KEPT_LINE}' EXIT`,
-  "trap 'exit 1' HUP INT TERM",
-  'deb="$d/infinitary.deb"',
-  'cp -- "$src" "$deb"',
-  // Set the file's mode before exposing the directory, even with a permissive source/umask.
-  // Keep unverified contents private: the source could point at a root-only file.
-  'chmod 644 "$deb"',
-  'printf \'%s  %s\\n\' "$sum" "$deb" | sha256sum -c --status || exit 65',
-  // Root owns both; apt's unprivileged reader may now read, but nobody else may write.
-  'chmod 755 "$d"',
-  "export DEBIAN_FRONTEND=noninteractive",
-  'apt-get install -y --allow-downgrades "$deb"',
-  'user="${SUDO_USER:-$USER}"',
-  `loginctl enable-linger "$user" 2>/dev/null || printf '%s\\n' ${LINGER_OFF_LINE}`,
-  `rm -f "$src" || printf '%s\\n' ${STAGE_KEPT_LINE}`,
-].join("\n");
+export const INSTALL_AS_ROOT = rootInstallScript({ work: true });
 
 export function lingerOff(stdout: string): boolean {
   return stdout.split("\n").some((line) => line.trim() === LINGER_OFF_LINE);

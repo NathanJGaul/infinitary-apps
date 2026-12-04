@@ -1,8 +1,6 @@
 import { homedir, userInfo } from "node:os";
-import { isAbsolute, join } from "node:path";
+import { join } from "node:path";
 import {
-  type Launchctl,
-  type Launcher,
   launchctlAt,
   type ServiceManager,
   systemLaunchctl,
@@ -10,6 +8,7 @@ import {
 } from "@core/helper/background";
 import { appLauncher } from "@core/helper/launcher";
 import { type HelperPlace, helperPlace } from "@core/helper/place";
+import { type Launchctl, type Launcher, userConfigHome } from "@core/helper/serviceLifecycle";
 import { windowsAccount } from "@core/helper/windowsTask";
 import { hostEnv } from "@core/hostEnv";
 import { hostPlatform } from "@core/platform";
@@ -172,7 +171,7 @@ function systemServiceManager(platform: string, env: NodeJS.ProcessEnv): Service
     ? serviceManagerAt(platform, systemSystemctl(systemctl), env)
     : {
         systemctl: async () => ({ ok: false, output: "" }),
-        configHome: join(homedir(), ".config"),
+        configHome: userConfigHome(env, homedir()),
         runtime: () => "unavailable",
       };
 }
@@ -186,11 +185,5 @@ function serviceManagerAt(
   if (platform === "win32")
     return { schtasks: program, account: windowsAccount(env, userInfo().username) };
   if (platform !== "linux") return { launchctl: program };
-  // Where this user's own systemd reads their services: the person's
-  // XDG_CONFIG_HOME when they moved it, else ~/.config.
-  const xdg = env.XDG_CONFIG_HOME?.trim();
-  return {
-    systemctl: program,
-    configHome: xdg && isAbsolute(xdg) ? xdg : join(homedir(), ".config"),
-  };
+  return { systemctl: program, configHome: userConfigHome(env, homedir()) };
 }

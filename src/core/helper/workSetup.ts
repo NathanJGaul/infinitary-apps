@@ -5,9 +5,10 @@ import type { WorkSetupReport } from "@shared/workSetup";
 import { JoinedHome } from "../devices/joinedHome";
 import { hostPlatform } from "../platform";
 import { moveLockPathFor, moveLockRunning } from "../storage/moveLock";
-import { type Launcher, readInstalled } from "./background";
+import { readInstalled } from "./background";
 import { fetchedLauncher } from "./join";
 import { FolderBusyError, folderHolder, lockFolder } from "./lock";
+import type { Launcher } from "./serviceLifecycle";
 import type { InBackground } from "./words";
 
 /**

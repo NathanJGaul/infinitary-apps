@@ -200,9 +200,9 @@ export type StartHelperOptions = {
    */
   keychain?: HostKeychain;
   /** This computer's decoder for a card's demo recording; absent, a card naming one is refused here. */
-  probeMedia?: MediaProbe;
+  mediaProbe?: MediaProbe;
   /** This computer's loader for a preview's project font; absent, a card naming one is refused here. */
-  probeTypeface?: TypefaceProbe;
+  typefaceProbe?: TypefaceProbe;
   /** Host memory observations, independent of accounts and conversations. */
   resourceMemory?: () => Promise<ResourceMemory | null>;
   /**
@@ -287,8 +287,8 @@ export type StartHelperOptions = {
     accounts: () => Promise<ComputerAccounts>;
     /** This computer's own sign-ins when it keeps or is making any, never loaded for nothing. */
     signedIn: () => Promise<ComputerAccounts> | undefined;
-    probeMedia?: MediaProbe;
-    probeTypeface?: TypefaceProbe;
+    mediaProbe?: MediaProbe;
+    typefaceProbe?: TypefaceProbe;
     source?: import("../selfSource/resolve").SelfSourceReader;
     homeVersion?: () => string | null;
     homeChanges?: () => readonly string[] | null;
@@ -707,9 +707,9 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
             : {}),
           accounts: async () => (await signingIn()).accounts,
           signedIn: () => signIns?.then((held) => held.accounts),
-          ...(options.probeMedia ? { probeMedia: options.probeMedia } : {}),
+          ...(options.mediaProbe ? { mediaProbe: options.mediaProbe } : {}),
           ...(options.source ? { source: options.source } : {}),
-          ...(options.probeTypeface ? { probeTypeface: options.probeTypeface } : {}),
+          ...(options.typefaceProbe ? { typefaceProbe: options.typefaceProbe } : {}),
           // The contract its home said in its welcome, which decides whether it keeps project fonts.
           homeVersion: () => link.state().homeVersion,
           // The changes its home listed, which decide whether a report hands files on.
