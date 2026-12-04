@@ -706,15 +706,16 @@ export class SessionHost {
         break;
       }
       case "inf:session:clean-files":
+      case "inf:session:clean-temp": {
         if (held.session || held.opening || held.state.running || !held.state.closed)
           throw new Error("This task's conversation is not closed here yet.");
-        answer = await this.options.tasks.removeLeftovers(held.task);
+        // With a keep, the files move into this computer's kept-files folder instead (`kept-files-there.md`).
+        const [{ keep }] = request as WorkOrderRequest<"inf:session:clean-files">;
+        answer = await (channel === "inf:session:clean-files"
+          ? this.options.tasks.removeLeftovers(held.task, keep)
+          : this.options.tasks.removeOwnedTemp(held.task, keep));
         break;
-      case "inf:session:clean-temp":
-        if (held.session || held.opening || held.state.running || !held.state.closed)
-          throw new Error("This task's conversation is not closed here yet.");
-        answer = await this.options.tasks.removeOwnedTemp(held.task);
-        break;
+      }
       case "inf:session:remove":
         // Nothing is remembered: its orders go with its folder, and asked
         // again it finds nothing left to remove.

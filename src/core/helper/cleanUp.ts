@@ -86,6 +86,8 @@ const ALWAYS = [
   "pi-agent",
   "pi-base",
   "tasks",
+  // A closed task's working files kept apart; no home sends their removal order after this one lets go.
+  "kept-files",
   "bundles",
   "artifacts",
   "worktree-pool",

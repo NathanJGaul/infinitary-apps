@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import type { KeptFilesKeep } from "@shared/keptFiles";
 import type { KeptWorkingFiles } from "./keptWorkingFiles";
 import { keptLeftoversNote } from "./keptWorkingFiles";
 import { APP_KEPT_PARTS, leftoverNames, removedWords, removeTaskLeftovers } from "./taskLeftovers";
@@ -45,15 +46,29 @@ export type ClosedTaskFilesOptions = {
    */
   placed?: {
     inReach: (deviceId: string) => boolean;
-    remove: (record: TaskRetentionFields) => Promise<{ removedFiles: string[]; bytes: number }>;
+    /** The computer lists `kept-files-there`, so it keeps files apart there on a `keep`. */
+    keepsThere?: (deviceId: string) => boolean;
+    remove: (
+      record: TaskRetentionFields,
+      keep?: KeptFilesKeep,
+    ) => Promise<{
+      removedFiles: string[];
+      bytes: number;
+      keptFiles?: string[];
+      keptBytes?: number;
+    }>;
   };
   /**
    * The person's Keep a closed task's working files (docs/task-retention.md,
-   * "Keeping working files longer"): longer than a week, a local task's
-   * leftovers move apart at this moment instead of going, and a task on
-   * another computer gets no cleanup order before the chosen time ends.
+   * "Keeping working files longer"): longer than a week, a task's leftovers
+   * move apart at this moment instead of going, here or on the computer
+   * that runs it; a computer without that change gets no cleanup order
+   * before the chosen time ends.
    */
-  keep?: Pick<KeptWorkingFiles, "keptUntil" | "holdsElsewhere" | "keepApart">;
+  keep?: Pick<
+    KeptWorkingFiles,
+    "keptUntil" | "holdsElsewhere" | "keepApart" | "keepThere" | "keptThere"
+  >;
 };
 
 function closedTaskFilesDue(record: TaskRetentionFields, held: Set<string>, now: number): boolean {
@@ -82,11 +97,12 @@ export class ClosedTaskFiles {
    */
   private readonly waiting = new Map<string, Set<string>>();
   /**
-   * Tasks on another computer whose cleanup order waits for the chosen
-   * keeping time to end, by their close: read again once that time ends
-   * under the length chosen then, so a shorter choice frees them at once.
+   * Tasks on a computer without `kept-files-there` whose cleanup order waits
+   * for the chosen keeping time to end, by their close and computer: read
+   * again once that time ends under the length chosen then, so a shorter
+   * choice frees them at once, or once that computer can keep them itself.
    */
-  private readonly heldThere = new Map<string, number>();
+  private readonly heldThere = new Map<string, { closedAt: number; deviceId: string }>();
 
   constructor(private readonly options: ClosedTaskFilesOptions) {}
 
@@ -165,7 +181,12 @@ export class ClosedTaskFiles {
     );
     const back = [...this.waiting].filter(([deviceId]) => this.options.placed?.inReach(deviceId));
     const freed = [...this.heldThere]
-      .filter(([, closedAt]) => !this.options.keep?.holdsElsewhere(closedAt))
+      .filter(
+        ([, held]) =>
+          !this.options.keep?.holdsElsewhere(held.closedAt) ||
+          (this.options.placed?.inReach(held.deviceId) &&
+            this.options.placed.keepsThere?.(held.deviceId)),
+      )
       .map(([id]) => id);
     for (const id of freed) this.heldThere.delete(id);
     const left = tasks.retentionFields([
@@ -184,27 +205,44 @@ export class ClosedTaskFiles {
       const key = `${record.id}@${record.closedAt}`;
       if (this.cleared.has(key)) continue;
       const placed = this.options.placed;
+      if (record.deviceId && placed && !placed.inReach(record.deviceId)) {
+        this.wait(record.deviceId, record.id);
+        continue;
+      }
+      // A computer that cannot keep the files there gets no order before the
+      // chosen time ends, so they wait in place (the captain's choice on
+      // INF-8666's review); one that can is sent the keep now.
+      const keepsThere = !!record.deviceId && !!placed?.keepsThere?.(record.deviceId);
       if (
         record.deviceId &&
         record.closedAt !== null &&
+        !keepsThere &&
         this.options.keep?.holdsElsewhere(record.closedAt)
       ) {
-        this.heldThere.set(record.id, record.closedAt);
-        continue;
-      }
-      if (record.deviceId && placed && !placed.inReach(record.deviceId)) {
-        this.wait(record.deviceId, record.id);
+        this.heldThere.set(record.id, { closedAt: record.closedAt, deviceId: record.deviceId });
         continue;
       }
       this.retry.add(record.id);
       try {
         if (record.deviceId) {
           if (!placed) continue;
-          const result = await placed.remove(record);
-          this.noteRemoved(record.id, result.removedFiles, result.bytes, {
-            deviceId: record.deviceId,
-            closedAt: record.closedAt,
-          });
+          const keep =
+            keepsThere && record.closedAt !== null
+              ? (this.options.keep?.keepThere(record.id, record.closedAt) ?? undefined)
+              : undefined;
+          const result = await placed.remove(record, keep);
+          const there = { deviceId: record.deviceId, closedAt: record.closedAt };
+          if (keep) {
+            this.options.keep?.keptThere(record.id, keep, result.keptFiles ?? []);
+            this.noteKeptThere(
+              record.id,
+              keep,
+              result.keptFiles ?? [],
+              result.keptBytes ?? 0,
+              there,
+            );
+          }
+          this.noteRemoved(record.id, result.removedFiles, result.bytes, there);
         }
         await this.remove(record);
         this.cleared.add(key);
@@ -261,6 +299,35 @@ export class ClosedTaskFiles {
       });
     }
     this.noteRemoved(record.id, kept.removedFiles, kept.removedBytes);
+  }
+
+  /** Leftovers a computer that runs work kept apart there, noted once per close. */
+  private noteKeptThere(
+    taskId: string,
+    keep: KeptFilesKeep,
+    names: string[],
+    bytes: number,
+    there: { deviceId: string; closedAt: number | null },
+  ): void {
+    if (names.length === 0) return;
+    // The computer replays its acknowledged answer after a home restart.
+    if (
+      this.options.tasks
+        .timeline(taskId)
+        .some(
+          (event) =>
+            event.data?.keptFiles !== undefined &&
+            event.data.deviceId === there.deviceId &&
+            event.data.closedAt === there.closedAt,
+        )
+    )
+      return;
+    const until = keep.until ?? Number.POSITIVE_INFINITY;
+    const line = keptLeftoversNote(until, names, bytes);
+    this.options.tasks.note(taskId, line.text, {
+      news: false,
+      data: { said: line.said, keptFiles: names, bytes, keptUntil: keep.until, ...there },
+    });
   }
 
   private noteRemoved(

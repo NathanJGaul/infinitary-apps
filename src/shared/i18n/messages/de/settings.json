@@ -736,6 +736,11 @@
     "one": "Jetzt behalten: {size} aus {count} Aufgabe.",
     "other": "Jetzt behalten: {size} aus {count} Aufgaben."
   },
+  "settingsGeneralKeptFilesHeldOn": {
+    "plural": "count",
+    "one": "Auf {computer}: {size} aus {count} Aufgabe.",
+    "other": "Auf {computer}: {size} aus {count} Aufgaben."
+  },
   "settingsGeneralKeptFilesKeep": "Behalten",
   "settingsGeneralKeptFilesLength": "Wie lange Arbeitsdateien behalten werden",
   "settingsGeneralKeptFilesOpen": "Ordner öffnen",

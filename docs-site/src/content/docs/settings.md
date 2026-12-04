@@ -44,7 +44,8 @@ See [Your other computers](/your-other-computers/).
 - **Keep a closed task's working files** sets how long a crewmate's evidence, temporary folder and scratch stay after its task closes: **A week**, **30 days**, **90 days**, **A year** or **Until I remove them**.
   A longer time moves them into a Kept working files folder, apart from the task's record, and deletes them when the time ends.
   **Open folder** shows them, and **Remove** deletes them all after one question; a shorter time says how many tasks' files it deletes and asks first.
-  On a computer that runs work, a task's temporary folder still goes at its close, and its other files wait on that computer instead of moving.
+  On a computer that runs work, they move into a Kept working files folder on that computer, and the row shows how much each computer keeps.
+  A computer that runs an older version still deletes a task's temporary folder at its close, and keeps its other files in place until the time ends.
   Some files go by their own rule whatever you choose: files from Google after 30 days, a task's working copy at its close, and files Infinitary builds for itself.
   Others are beyond Infinitary's reach: the AI programs' own files, scratch they leave in your computer's temporary folder, what AI providers keep, logs on your project's host, and your backups.
 - **Purge task data** removes every task, with its working copy, its notes, its cards and its kept working files, and the knowledge your crew recorded.

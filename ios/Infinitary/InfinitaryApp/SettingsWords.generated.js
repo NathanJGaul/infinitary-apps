@@ -17056,6 +17056,58 @@ ${events}` : prompt;
     sequence: number().int().positive(),
     disk: diskResourcesSchema
   });
+  const KEPT_FILES_LENGTHS = ["week", "30-days", "90-days", "year", "forever"];
+  const keptFilesLengthSchema = _enum(KEPT_FILES_LENGTHS);
+  strictObject({
+    length: keptFilesLengthSchema,
+    bytes: number().int().nonnegative(),
+    tasks: number().int().nonnegative(),
+    goes: strictObject({
+      week: number().int().nonnegative(),
+      "30-days": number().int().nonnegative(),
+      "90-days": number().int().nonnegative(),
+      year: number().int().nonnegative(),
+      forever: number().int().nonnegative()
+    })
+  });
+  object({
+    key: string().min(1).max(200),
+    title: string().max(1e3),
+    closedAt: number(),
+    until: number().nullable(),
+    at: number(),
+    keptBy: number().optional(),
+    outside: array(string().min(1).max(1024)).max(1e4).optional()
+  });
+  const keptFilesThereSchema = object({
+    task: string().min(1).max(128),
+    key: string().min(1).max(200),
+    closedAt: number(),
+    bytes: number().nonnegative()
+  });
+  const KEPT_FILES_ORDER = "inf:computer:kept-files";
+  ({
+    [KEPT_FILES_ORDER]: {
+      request: tuple([
+        object({
+          closedBy: number().nullable(),
+          keptBy: number().optional()
+        })
+      ]),
+      response: object({
+        tasks: array(keptFilesThereSchema),
+        removed: array(keptFilesThereSchema)
+      })
+    }
+  });
+  array(
+    strictObject({
+      computer: string().min(1).max(256),
+      here: boolean(),
+      bytes: number().int().nonnegative(),
+      tasks: number().int().nonnegative()
+    })
+  );
   const loadDemandSchema = object({
     cpu: number().finite().positive(),
     memoryBytes: number().int().positive().max(Number.MAX_SAFE_INTEGER)

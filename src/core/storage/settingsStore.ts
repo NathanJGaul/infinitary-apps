@@ -18,7 +18,9 @@ import { fontChoicesSchema } from "@shared/fonts";
 import {
   DEFAULT_KEPT_FILES_LENGTH,
   type KeptFilesLength,
+  type KeptFilesThere,
   keptFilesLengthSchema,
+  keptFilesThereSchema,
 } from "@shared/keptFiles";
 import { readSavedKeymap, type SavedKeymap, type SavedKeymapRead } from "@shared/keymap";
 import {
@@ -718,6 +720,36 @@ export class SettingsStore {
 
   setKeptFilesLength(length: KeptFilesLength): void {
     this.set("kept-files-length", keptFilesLengthSchema.parse(length));
+  }
+
+  /**
+   * When the person last removed every kept working file, by Remove or a
+   * purge, on this computer's clock: a computer that runs work deletes what
+   * it kept before then (`kept-files-there.md`); undefined before the first.
+   */
+  getKeptFilesRemovedAt(): number | undefined {
+    const parsed = z.number().safeParse(this.get("kept-files-removed-at"));
+    return parsed.success ? parsed.data : undefined;
+  }
+
+  setKeptFilesRemovedAt(at: number): void {
+    this.set("kept-files-removed-at", at);
+  }
+
+  /**
+   * Each computer's last answer about the working files it keeps, by device
+   * id, so the row and a shorter choice's count still name them after a
+   * restart before that computer answers again (`kept-files-there.md`).
+   */
+  getKeptFilesThere(): Record<string, KeptFilesThere[]> {
+    const parsed = z
+      .record(z.string(), z.array(keptFilesThereSchema))
+      .safeParse(this.get("kept-files-there"));
+    return parsed.success ? parsed.data : {};
+  }
+
+  setKeptFilesThere(held: Record<string, readonly KeptFilesThere[]>): void {
+    this.set("kept-files-there", held);
   }
 
   /**

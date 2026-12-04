@@ -98456,6 +98456,102 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `Kept now: ${size} from ${count} tasks.`;
     }
   }
+  function settingsGeneralKeptFilesHeldOn(input2) {
+    const computer = input2.computer;
+    const count = formatNumber(input2.count);
+    const size = input2.size;
+    switch (currentLanguage()) {
+      case "ar":
+        switch (pluralCategory(input2.count)) {
+          case "zero":
+            return `على ${computer}: ${size} من ${count} مهمة.`;
+          case "one":
+            return `على ${computer}: ${size} من مهمة واحدة.`;
+          case "two":
+            return `على ${computer}: ${size} من مهمتين.`;
+          case "few":
+            return `على ${computer}: ${size} من ${count} مهام.`;
+          case "many":
+            return `على ${computer}: ${size} من ${count} مهمةً.`;
+          default:
+            return `على ${computer}: ${size} من ${count} مهمة.`;
+        }
+      case "de":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Auf ${computer}: ${size} aus ${count} Aufgabe.`;
+          default:
+            return `Auf ${computer}: ${size} aus ${count} Aufgaben.`;
+        }
+      case "es":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `En ${computer}: ${size} de ${count} tarea.`;
+          case "many":
+            return `En ${computer}: ${size} de ${count} de tareas.`;
+          default:
+            return `En ${computer}: ${size} de ${count} tareas.`;
+        }
+      case "fr":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Sur ${computer} : ${size} de ${count} tâche.`;
+          case "many":
+            return `Sur ${computer} : ${size} de ${count} tâches.`;
+          default:
+            return `Sur ${computer} : ${size} de ${count} tâches.`;
+        }
+      case "ja":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${computer}：${count}件のタスクから${size}。`;
+        }
+      case "ko":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${computer}: 작업 ${count}개에서 ${size}.`;
+        }
+      case "pt-BR":
+        switch (pluralCategory(input2.count)) {
+          case "one":
+            return `Em ${computer}: ${size} de ${count} tarefa.`;
+          case "many":
+            return `Em ${computer}: ${size} de ${count} tarefas.`;
+          default:
+            return `Em ${computer}: ${size} de ${count} tarefas.`;
+        }
+      case "zh-Hans":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${computer}：${count} 个任务的 ${size}。`;
+        }
+      case "zh-Hant":
+        switch (pluralCategory(input2.count)) {
+          default:
+            return `${computer}：${count} 項任務的 ${size}。`;
+        }
+      case "en-XA":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `[Öñ ${computer}: ${size} ƒŕöɱ ${count} ţášķ. ~~~~~~]`;
+          default:
+            return `[Öñ ${computer}: ${size} ƒŕöɱ ${count} ţášķš. ~~~~~~]`;
+        }
+      case "ar-XB":
+        switch (pluralCategory(input2.count, "en")) {
+          case "one":
+            return `‮On ‬${computer}‮: ‬${size}‮ from ‬${count}‮ task.‬`;
+          default:
+            return `‮On ‬${computer}‮: ‬${size}‮ from ‬${count}‮ tasks.‬`;
+        }
+    }
+    switch (pluralCategory(input2.count)) {
+      case "one":
+        return `On ${computer}: ${size} from ${count} task.`;
+      default:
+        return `On ${computer}: ${size} from ${count} tasks.`;
+    }
+  }
   function settingsGeneralKeptFilesKeep() {
     switch (currentLanguage()) {
       case "ar":
@@ -146881,6 +146977,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsGeneralKeptFilesDescription,
     settingsGeneralKeptFilesForever,
     settingsGeneralKeptFilesHeld,
+    settingsGeneralKeptFilesHeldOn,
     settingsGeneralKeptFilesKeep,
     settingsGeneralKeptFilesLength,
     settingsGeneralKeptFilesOpen,
@@ -151541,6 +151638,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsGeneralKeptFilesDescription": [],
     "settingsGeneralKeptFilesForever": [],
     "settingsGeneralKeptFilesHeld": ["count", "size"],
+    "settingsGeneralKeptFilesHeldOn": ["computer", "count", "size"],
     "settingsGeneralKeptFilesKeep": [],
     "settingsGeneralKeptFilesLength": [],
     "settingsGeneralKeptFilesOpen": [],
@@ -162664,6 +162762,58 @@ ${FRAME_KEYBOARD_SCRIPT}
     sequence: number().int().positive(),
     disk: diskResourcesSchema
   });
+  const KEPT_FILES_LENGTHS = ["week", "30-days", "90-days", "year", "forever"];
+  const keptFilesLengthSchema = _enum(KEPT_FILES_LENGTHS);
+  strictObject({
+    length: keptFilesLengthSchema,
+    bytes: number().int().nonnegative(),
+    tasks: number().int().nonnegative(),
+    goes: strictObject({
+      week: number().int().nonnegative(),
+      "30-days": number().int().nonnegative(),
+      "90-days": number().int().nonnegative(),
+      year: number().int().nonnegative(),
+      forever: number().int().nonnegative()
+    })
+  });
+  object({
+    key: string().min(1).max(200),
+    title: string().max(1e3),
+    closedAt: number(),
+    until: number().nullable(),
+    at: number(),
+    keptBy: number().optional(),
+    outside: array(string().min(1).max(1024)).max(1e4).optional()
+  });
+  const keptFilesThereSchema = object({
+    task: string().min(1).max(128),
+    key: string().min(1).max(200),
+    closedAt: number(),
+    bytes: number().nonnegative()
+  });
+  const KEPT_FILES_ORDER = "inf:computer:kept-files";
+  ({
+    [KEPT_FILES_ORDER]: {
+      request: tuple([
+        object({
+          closedBy: number().nullable(),
+          keptBy: number().optional()
+        })
+      ]),
+      response: object({
+        tasks: array(keptFilesThereSchema),
+        removed: array(keptFilesThereSchema)
+      })
+    }
+  });
+  array(
+    strictObject({
+      computer: string().min(1).max(256),
+      here: boolean(),
+      bytes: number().int().nonnegative(),
+      tasks: number().int().nonnegative()
+    })
+  );
   const loadDemandSchema = object({
     cpu: number().finite().positive(),
     memoryBytes: number().int().positive().max(Number.MAX_SAFE_INTEGER)

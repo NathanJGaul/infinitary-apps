@@ -721,6 +721,10 @@
     "plural": "count",
     "other": "지금 보관 중: 작업 {count}개에서 {size}."
   },
+  "settingsGeneralKeptFilesHeldOn": {
+    "plural": "count",
+    "other": "{computer}: 작업 {count}개에서 {size}."
+  },
   "settingsGeneralKeptFilesKeep": "보관하기",
   "settingsGeneralKeptFilesLength": "작업 파일을 보관할 기간",
   "settingsGeneralKeptFilesOpen": "폴더 열기",

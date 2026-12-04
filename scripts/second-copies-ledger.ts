@@ -110,6 +110,7 @@ export const LEDGER: Ledger = {
     "src/core/tasks/closedTaskFiles.ts": [
       stands("link", OUT_OF_REACH, 2),
       stands("owns", "the task's files live on the computer that runs it, so the home keeps them longer there by holding that computer's cleanup order", 1),
+      stands("older", "a computer whose contract lists kept-files-there keeps the files apart itself; an older one has its cleanup order held instead", 1),
     ],
     "src/core/tasks/leftoverPrograms.ts": [merges("working-copies", 1)],
     "src/core/tasks/seedTask.ts": [stands("one record", RECORD_FIELD, 1)],

@@ -19,6 +19,7 @@ import {
   parseCardPictureFileName,
 } from "@shared/cardPictures";
 import { turnFailedSchema } from "@shared/events";
+import type { KeptFilesKeep } from "@shared/keptFiles";
 import {
   PLACED_COPY_CHUNK_BYTES,
   type PlacedEventRecord,
@@ -37,8 +38,9 @@ import type { JobRowStore } from "../session/conversationRules";
 import { AppendLog } from "../storage/appendLog";
 import { receiveEvidenceFile } from "../tasks/evidenceFile";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
-import { APP_KEPT_PARTS, removeTaskLeftovers } from "../tasks/taskLeftovers";
-import { provisionTaskTemp, removeOwnedTempFolder, type TempRemoval } from "../tasks/taskTemp";
+import { KeptFilesStore } from "../tasks/keptFilesStore";
+import { APP_KEPT_PARTS, leftoverNames, removeTaskLeftovers } from "../tasks/taskLeftovers";
+import { provisionTaskTemp, removeOwnedTempFolder } from "../tasks/taskTemp";
 import { sha256Of } from "../workspace/bundles";
 import { migrateConversations } from "./migrateConversations";
 
@@ -122,9 +124,23 @@ const placedJobSchema = z.object({
 });
 export type PlacedJob = z.infer<typeof placedJobSchema>;
 
+/**
+ * What a task's folder here keeps for the home whatever happens to its
+ * leftovers: the app's own parts and the conversation's protocol state.
+ */
+const PLACED_KEPT_PARTS: ReadonlySet<string> = new Set([
+  ...APP_KEPT_PARTS,
+  "state.json",
+  "orders.jsonl",
+  "outbox.jsonl",
+  "work",
+]);
+
 export class PlacedTasks {
   readonly tasksDir: string;
   private readonly trashDir: string;
+  /** Kept working files here, outside every task's folder (`KeptFilesStore`). */
+  readonly kept: KeptFilesStore;
   private readonly sourceTransfers = new KeyedTurns();
 
   /**
@@ -138,6 +154,9 @@ export class PlacedTasks {
   ) {
     this.tasksDir = join(dataDir, "tasks");
     this.trashDir = join(dataDir, "worktree-trash");
+    this.kept = new KeptFilesStore(join(dataDir, "kept-files"), this.trashDir, (dir) => {
+      void rm(dir, { recursive: true, force: true }).catch(() => undefined);
+    });
     migrateConversations(dataDir);
   }
 
@@ -231,30 +250,47 @@ export class PlacedTasks {
     rmSync(this.folders(task).root, { recursive: true, force: true });
   }
 
-  /** The home closed the task; only a provisioned temporary folder goes now. */
-  async removeOwnedTemp(task: string): Promise<TempRemoval> {
+  /**
+   * The home closed the task; only a provisioned temporary folder goes now,
+   * or with `keep` moves into this computer's kept-files folder instead.
+   */
+  async removeOwnedTemp(
+    task: string,
+    keep?: KeptFilesKeep,
+  ): Promise<WorkOrderResponse<"inf:session:clean-temp">> {
     const deletes: Promise<void>[] = [];
     const result = await removeOwnedTempFolder(
       this.folders(task).root,
       this.trashDir,
       task,
       (dir) => deletes.push(rm(dir, { recursive: true, force: true })),
+      keep ? (temp) => this.kept.keepTemp(task, temp, keep) : undefined,
     );
     await Promise.all(deletes);
+    if (result.status === "kept") return { status: "removed", bytes: result.bytes, kept: true };
     return result;
   }
 
-  /** The home checked the close age and live dependencies; protocol state stays here. */
-  async removeLeftovers(task: string): Promise<{ removedFiles: string[]; bytes: number }> {
+  /**
+   * The home checked the close age and live dependencies; protocol state
+   * stays here. With `keep` the leftovers move into this computer's
+   * kept-files folder instead of going.
+   */
+  async removeLeftovers(
+    task: string,
+    keep?: KeptFilesKeep,
+  ): Promise<WorkOrderResponse<"inf:session:clean-files">> {
     if (!this.state(task).closed)
       throw new Error("This task's conversation is not closed here yet.");
+    const root = this.folders(task).root;
+    if (keep) {
+      const names = await leftoverNames(root, PLACED_KEPT_PARTS);
+      if (names.length === 0) return { removedFiles: [], bytes: 0, keptFiles: [], keptBytes: 0 };
+      return this.kept.keepLeftovers(task, root, names, keep);
+    }
     const deletes: Promise<void>[] = [];
-    const result = await removeTaskLeftovers(
-      this.folders(task).root,
-      this.trashDir,
-      task,
-      new Set([...APP_KEPT_PARTS, "state.json", "orders.jsonl", "outbox.jsonl", "work"]),
-      (dir) => deletes.push(rm(dir, { recursive: true, force: true })),
+    const result = await removeTaskLeftovers(root, this.trashDir, task, PLACED_KEPT_PARTS, (dir) =>
+      deletes.push(rm(dir, { recursive: true, force: true })),
     );
     await Promise.all(deletes);
     return result;

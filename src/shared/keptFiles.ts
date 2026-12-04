@@ -48,3 +48,71 @@ export const keptFilesViewSchema = z.strictObject({
   }),
 });
 export type KeptFilesView = z.infer<typeof keptFilesViewSchema>;
+
+/**
+ * A closed task's files to keep apart instead of deleting them on the
+ * computer that runs it (docs/task-retention.md, "On a computer that runs
+ * work"; `kept-files-there.md`): sent with `inf:session:clean-temp` at the
+ * close and `inf:session:clean-files` a week on, only while the person keeps
+ * them longer than a week and only to a computer that lists the change.
+ * `until` is the end of the chosen time, null for until removed; `at` is
+ * the home's clock when it sent the order and `keptBy` the person's last
+ * Remove or purge, so files kept there before that Remove go first and the
+ * rest are kept after it. `outside` names the hand-over files the outside-data ledger
+ * keeps for the task, which go there first, never kept.
+ */
+export const keptFilesKeepSchema = z.object({
+  key: z.string().min(1).max(200),
+  title: z.string().max(1000),
+  closedAt: z.number(),
+  until: z.number().nullable(),
+  at: z.number(),
+  keptBy: z.number().optional(),
+  outside: z.array(z.string().min(1).max(1024)).max(10_000).optional(),
+});
+export type KeptFilesKeep = z.infer<typeof keptFilesKeepSchema>;
+
+/** One task's files kept apart on a computer that runs work, as it answers them. */
+export const keptFilesThereSchema = z.object({
+  task: z.string().min(1).max(128),
+  key: z.string().min(1).max(200),
+  closedAt: z.number(),
+  bytes: z.number().nonnegative(),
+});
+export type KeptFilesThere = z.infer<typeof keptFilesThereSchema>;
+
+/**
+ * The order the home sends a computer that runs work at each pass over kept
+ * working files (`kept-files-there.md`): delete each task's kept files there
+ * whose close is at or before `closedBy` (the home's clock less the chosen
+ * time; null deletes none), and every one kept at or before `keptBy` (the
+ * person's last Remove or purge), then answer what stays and what went. The
+ * computer deletes kept files only on this order, never on its own clock.
+ */
+export const KEPT_FILES_ORDER = "inf:computer:kept-files";
+export const keptFilesOrders = {
+  [KEPT_FILES_ORDER]: {
+    effect: "change",
+    request: z.tuple([
+      z.object({
+        closedBy: z.number().nullable(),
+        keptBy: z.number().optional(),
+      }),
+    ]),
+    response: z.object({
+      tasks: z.array(keptFilesThereSchema),
+      removed: z.array(keptFilesThereSchema),
+    }),
+  },
+} as const;
+
+/** What each computer keeps, this one first, for the row (`inf:retention:kept-files:computers`). */
+export const keptFilesComputersSchema = z.array(
+  z.strictObject({
+    computer: z.string().min(1).max(256),
+    here: z.boolean(),
+    bytes: z.number().int().nonnegative(),
+    tasks: z.number().int().nonnegative(),
+  }),
+);
+export type KeptFilesComputers = z.infer<typeof keptFilesComputersSchema>;

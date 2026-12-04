@@ -155,6 +155,7 @@ async function computer() {
     "forges",
     "pi-agent",
     "tasks",
+    "kept-files",
     "bundles",
     HOME_ARRIVING_DIR,
     "personal",

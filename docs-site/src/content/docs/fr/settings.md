@@ -1,5 +1,5 @@
 ---
-source: aa8baa5db4faf530
+source: dd6b8efde550769e
 title: Réglages
 description: Ce que contient chaque section des Réglages, avec Général et Apparence expliqués ici et un lien pour le reste.
 ---
@@ -45,7 +45,8 @@ Voir [Vos autres ordinateurs](/fr/your-other-computers/).
 - **Garder les fichiers de travail d’une tâche close** choisit combien de temps les preuves, le dossier temporaire et les brouillons d’un équipier restent après la clôture de sa tâche : **Une semaine**, **30 jours**, **90 jours**, **Un an** ou **Jusqu’à ce que je les retire**.
   Une durée plus longue les déplace dans un dossier de fichiers de travail gardés, à part de la fiche de la tâche, et les supprime quand la durée se termine.
   **Ouvrir le dossier** les montre, et **Retirer** les supprime tous après une question ; une durée plus courte dit de combien de tâches elle supprime les fichiers et demande d’abord.
-  Sur un ordinateur qui exécute le travail, le dossier temporaire d’une tâche part toujours à sa clôture, et ses autres fichiers attendent sur cet ordinateur au lieu d’être déplacés.
+  Sur un ordinateur qui exécute le travail, ils vont dans un dossier de fichiers de travail gardés sur cet ordinateur, et la ligne montre ce que garde chaque ordinateur.
+  Un ordinateur qui exécute une version plus ancienne supprime toujours le dossier temporaire d’une tâche à sa clôture, et laisse ses autres fichiers en place jusqu’à la fin de la durée.
   Certains fichiers partent selon leur propre règle, quoi que vous choisissiez : les fichiers venus de Google au bout de 30 jours, la copie de travail d’une tâche à sa clôture, et les fichiers qu’Infinitary construit pour lui-même.
   D’autres sont hors de portée d’Infinitary : les fichiers propres aux programmes d’IA, les brouillons qu’ils laissent dans le dossier temporaire de votre ordinateur, ce que gardent les fournisseurs d’IA, les journaux chez l’hébergeur de votre projet et vos sauvegardes.
 - **Effacer les données des tâches** supprime chaque tâche, avec sa copie de travail, ses notes, ses cartes et ses fichiers de travail gardés, ainsi que les connaissances enregistrées par votre équipage.

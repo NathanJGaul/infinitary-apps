@@ -1,4 +1,5 @@
 import { speaksTempCleanup } from "@shared/contractFeatures";
+import type { KeptFilesKeep } from "@shared/keptFiles";
 import { keepsAtClose, leftoversOf } from "@shared/leftoverPrograms";
 import { type WorkOrderResponse, workOrders } from "@shared/work";
 import type { TaskRetentionFields } from "../storage/taskRecords";
@@ -32,9 +33,15 @@ export class PlacedCloses {
 
   constructor(private readonly options: PlacedClosesOptions) {}
 
-  /** Called only for a closed task whose home-authoritative retention period is over. */
+  /**
+   * Called only for a closed task whose home-authoritative retention period
+   * is over. With `keep`, sent only to a computer that lists
+   * `kept-files-there`, the files move into that computer's kept-files
+   * folder instead of going.
+   */
   async removeClosedTaskFiles(
     record: TaskRetentionFields,
+    keep?: KeptFilesKeep,
   ): Promise<WorkOrderResponse<"inf:session:clean-files">> {
     if (!record.deviceId || !TaskService.isClosed(record))
       throw new Error("This task is not closed on another computer.");
@@ -43,7 +50,11 @@ export class PlacedCloses {
       throw new Error("This task's computer is out of reach.");
     await this.closeThere(deviceId, record.id);
     const result = await this.options.devices.ask(deviceId, "inf:session:clean-files", [
-      { orderId: `clean-files:${record.id}:${record.closedAt}`, task: record.id },
+      {
+        orderId: `clean-files:${record.id}:${record.closedAt}`,
+        task: record.id,
+        ...(keep ? { keep } : {}),
+      },
     ]);
     return workOrders["inf:session:clean-files"].response.parse(result);
   }
@@ -51,10 +62,11 @@ export class PlacedCloses {
   /**
    * Removes only the provisioned temporary folder on the computer that
    * holds the task. An older computer, or one out of reach, is not reported
-   * as cleaned; the caller retries.
+   * as cleaned; the caller retries. With `keep`, as above.
    */
   async removeClosedTaskTemp(
     record: TaskRetentionFields,
+    keep?: KeptFilesKeep,
   ): Promise<WorkOrderResponse<"inf:session:clean-temp">> {
     if (!record.deviceId || !TaskService.isClosed(record))
       throw new Error("This task is not closed on another computer.");
@@ -66,7 +78,11 @@ export class PlacedCloses {
       throw new Error("This computer needs an update before temporary files can be removed.");
     await this.closeThere(deviceId, record.id);
     const result = await this.options.devices.ask(deviceId, "inf:session:clean-temp", [
-      { orderId: `clean-temp:${record.id}:${record.closedAt}`, task: record.id },
+      {
+        orderId: `clean-temp:${record.id}:${record.closedAt}`,
+        task: record.id,
+        ...(keep ? { keep } : {}),
+      },
     ]);
     return workOrders["inf:session:clean-temp"].response.parse(result);
   }
