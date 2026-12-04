@@ -29,6 +29,7 @@ import type { CrewMachines } from "../placed/crewMachines";
 import { PlacedAccounts } from "../placed/placedAccounts";
 import type { QuotaService } from "../quota/quotaService";
 import { type AccountPool, AccountSelector } from "../routing/accountRouter";
+import type { ServedPool } from "../routing/computerPool";
 import { ModelSlots } from "../routing/modelSlots";
 import { Router } from "../routing/router";
 import { openInMemoryDatabase } from "../storage/db";
@@ -40,6 +41,20 @@ import { TaskService } from "../tasks/taskService";
 import { TaskTimeline } from "../tasks/taskTimeline";
 import type { CrewmateSpec } from "./crewSession";
 import type { AccountAttachment } from "./crewSupervisorOptions";
+
+/**
+ * A computer's served pool as the crew reads it (`ServedPool`), from a
+ * stand-in's fields: choosing again past a failed open keeps its accounts,
+ * and with no `servesNow` of its own no account there serves now.
+ */
+function servedThere(pool: Partial<ServedPool>): ServedPool {
+  const whole = {
+    ...pool,
+    passingOver: () => whole,
+    servesNow: pool.servesNow ?? (() => false),
+  } as ServedPool;
+  return whole;
+}
 
 fakeCrewTimersEachTest();
 
@@ -639,16 +654,19 @@ it("routes a task on a computer that runs work among that computer's own models 
   routing.takeSolOffEveryLevel();
   routing.placeHigh(luna);
   const machines = {
-    served: async () => ({
-      available: [luna],
-      catalog: [{ provider: "codex", id: luna.id, label: luna.id, effectivePercentRemaining: 80 }],
-      note: "the computer's own sign-ins",
-      accounts: new Map([["openai-codex", "there-codex"]]),
-      modelAccounts: new Map(),
-      // Only its Codex account serves Luna there now.
-      servesNow: (account: string, model: { id: string }) =>
-        account === "there-codex" && model.id === luna.id,
-    }),
+    served: async () =>
+      servedThere({
+        available: [luna],
+        catalog: [
+          { provider: "codex", id: luna.id, label: luna.id, effectivePercentRemaining: 80 },
+        ],
+        note: "the computer's own sign-ins",
+        accounts: new Map([["openai-codex", "there-codex"]]),
+        modelAccounts: new Map(),
+        // Only its Codex account serves Luna there now.
+        servesNow: (account: string | undefined, model: { id: string }) =>
+          account === "there-codex" && model.id === luna.id,
+      }),
   } as unknown as CrewMachines;
   // The one rule compares that computer's own accounts on its selector, and
   // its comparison is recorded once the move commits (INF-8661 part 3).
@@ -733,13 +751,14 @@ it("waits on a computer that runs work when none of its sign-ins serves a model"
   h.tasks.placement.setDevice(taskId, "mini");
   routing.takeSolOffEveryLevel();
   const machines = {
-    served: async () => ({
-      available: [],
-      catalog: [],
-      note: "the computer's own sign-ins",
-      accounts: new Map(),
-      modelAccounts: new Map(),
-    }),
+    served: async () =>
+      servedThere({
+        available: [],
+        catalog: [],
+        note: "the computer's own sign-ins",
+        accounts: new Map(),
+        modelAccounts: new Map(),
+      }),
   } as unknown as CrewMachines;
   const relaunched = reboot(h, vi.fn(), { router: h.router as unknown as Router, machines });
 
@@ -917,13 +936,14 @@ it("stops waiting on a computer that runs work once a model only it serves takes
   // Luna, which the person took off every level.
   routing.takeOffEveryLevel(luna);
   const machines = {
-    served: async () => ({
-      available: [sol, terra, luna],
-      catalog: [],
-      note: "the computer's own sign-ins",
-      accounts: new Map(),
-      modelAccounts: new Map([[offeringKey(luna), "acct-there"]]),
-    }),
+    served: async () =>
+      servedThere({
+        available: [sol, terra, luna],
+        catalog: [],
+        note: "the computer's own sign-ins",
+        accounts: new Map(),
+        modelAccounts: new Map([[offeringKey(luna), "acct-there"]]),
+      }),
     servedState: () => "luna",
   } as unknown as CrewMachines;
   const relaunched = reboot(h, vi.fn(), { router: h.router as unknown as Router, machines });
@@ -1089,16 +1109,19 @@ it("records the account a computer that runs work bound, and passes the model ov
   routing.takeSolOffEveryLevel();
   routing.placeHigh(luna);
   const machines = {
-    served: async () => ({
-      available: [luna],
-      catalog: [{ provider: "codex", id: luna.id, label: luna.id, effectivePercentRemaining: 80 }],
-      note: "the computer's own sign-ins",
-      accounts: new Map([["openai-codex", "there-codex"]]),
-      modelAccounts: new Map(),
-      // Only its Codex account serves Luna there now.
-      servesNow: (account: string, model: { id: string }) =>
-        account === "there-codex" && model.id === luna.id,
-    }),
+    served: async () =>
+      servedThere({
+        available: [luna],
+        catalog: [
+          { provider: "codex", id: luna.id, label: luna.id, effectivePercentRemaining: 80 },
+        ],
+        note: "the computer's own sign-ins",
+        accounts: new Map([["openai-codex", "there-codex"]]),
+        modelAccounts: new Map(),
+        // Only its Codex account serves Luna there now.
+        servesNow: (account: string | undefined, model: { id: string }) =>
+          account === "there-codex" && model.id === luna.id,
+      }),
   } as unknown as CrewMachines;
   const relaunched = reboot(h, vi.fn(), { router: h.router as unknown as Router, machines });
 
@@ -1297,16 +1320,19 @@ it("commits a move on a computer that runs work only for an account there that l
   routing.placeHigh(luna);
   // Its pinned Codex account lists no Luna; another lists it.
   const machines = {
-    served: async () => ({
-      available: [luna],
-      catalog: [{ provider: "codex", id: luna.id, label: luna.id, effectivePercentRemaining: 80 }],
-      note: "the computer's own sign-ins",
-      accounts: new Map([["openai-codex", "there-pinned"]]),
-      modelAccounts: new Map([[offeringKey(luna), "there-luna"]]),
-      servedBy: new Map([[offeringKey(luna), new Set(["there-luna"])]]),
-      servesNow: (account: string, model: { id: string }) =>
-        account === "there-luna" && model.id === luna.id,
-    }),
+    served: async () =>
+      servedThere({
+        available: [luna],
+        catalog: [
+          { provider: "codex", id: luna.id, label: luna.id, effectivePercentRemaining: 80 },
+        ],
+        note: "the computer's own sign-ins",
+        accounts: new Map([["openai-codex", "there-pinned"]]),
+        modelAccounts: new Map([[offeringKey(luna), "there-luna"]]),
+        servedBy: new Map([[offeringKey(luna), new Set(["there-luna"])]]),
+        servesNow: (account: string | undefined, model: { id: string }) =>
+          account === "there-luna" && model.id === luna.id,
+      }),
   } as unknown as CrewMachines;
   const relaunched = reboot(h, vi.fn(), { router: h.router as unknown as Router, machines });
   const commitOn = async (account?: string) => {
@@ -1341,14 +1367,17 @@ it("reads again what a computer that runs work serves before it commits a move t
   routing.placeHigh(luna);
   let listsLuna = true;
   const machines = {
-    served: async () => ({
-      available: [luna],
-      catalog: [{ provider: "codex", id: luna.id, label: luna.id, effectivePercentRemaining: 80 }],
-      note: "the computer's own sign-ins",
-      accounts: new Map([["openai-codex", "there-codex"]]),
-      modelAccounts: new Map(listsLuna ? [[offeringKey(luna), "there-codex"]] : []),
-      servedBy: new Map(listsLuna ? [[offeringKey(luna), new Set(["there-codex"])]] : []),
-    }),
+    served: async () =>
+      servedThere({
+        available: [luna],
+        catalog: [
+          { provider: "codex", id: luna.id, label: luna.id, effectivePercentRemaining: 80 },
+        ],
+        note: "the computer's own sign-ins",
+        accounts: new Map([["openai-codex", "there-codex"]]),
+        modelAccounts: new Map(listsLuna ? [[offeringKey(luna), "there-codex"]] : []),
+        servedBy: new Map(listsLuna ? [[offeringKey(luna), new Set(["there-codex"])]] : []),
+      }),
   } as unknown as CrewMachines;
   const relaunched = reboot(h, vi.fn(), { router: h.router as unknown as Router, machines });
   const routed = await relaunched.reopenModel(taskId, "mini", false);
@@ -1375,13 +1404,16 @@ it("tells why an older computer holding the conversation open waits, and stops w
   routing.placeHigh(luna);
   let held = true;
   const machines = {
-    served: async () => ({
-      available: [luna],
-      catalog: [{ provider: "codex", id: luna.id, label: luna.id, effectivePercentRemaining: 80 }],
-      note: "the computer's own sign-ins",
-      accounts: new Map([["openai-codex", "there-codex"]]),
-      modelAccounts: new Map([[offeringKey(luna), "there-codex"]]),
-    }),
+    served: async () =>
+      servedThere({
+        available: [luna],
+        catalog: [
+          { provider: "codex", id: luna.id, label: luna.id, effectivePercentRemaining: 80 },
+        ],
+        note: "the computer's own sign-ins",
+        accounts: new Map([["openai-codex", "there-codex"]]),
+        modelAccounts: new Map([[offeringKey(luna), "there-codex"]]),
+      }),
     servedState: () => "luna",
     nameOf: () => "Mac mini",
     conversationOpen: () => held,

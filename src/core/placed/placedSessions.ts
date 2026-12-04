@@ -29,7 +29,7 @@ import type { OutsideDue, PlacedOutsideVisit } from "../integrations";
 import { crewmateResumeToken } from "../orchestrator/crewSession";
 import { type AppPaths, crewmatePlacedDir, crewmateSessionsDir } from "../paths";
 import { errorText } from "../personal/errorText";
-import type { ComputerPool } from "../routing/computerPool";
+import type { ServedPool } from "../routing/computerPool";
 import { compactionNow } from "../session/compaction";
 import type { PersonalVersion } from "../session/personalSet";
 import type {
@@ -670,7 +670,7 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
     return this.accounts.signInsOf(machine);
   }
 
-  served(machine: string, fresh = false, taskId?: string): Promise<ComputerPool> {
+  served(machine: string, fresh = false, taskId?: string): Promise<ServedPool> {
     return this.accounts.served(machine, fresh, taskId);
   }
 

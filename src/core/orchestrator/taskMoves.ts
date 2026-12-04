@@ -20,7 +20,7 @@ import {
   crewmateTempDir,
 } from "../paths";
 import { errorText } from "../personal/errorText";
-import type { ComputerPool } from "../routing/computerPool";
+import type { ComputerPool, ServedPool } from "../routing/computerPool";
 import type { RoutePreview } from "../routing/router";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -718,11 +718,11 @@ export class TaskMoves {
       // Each model there is ranked on the account that would serve it now,
       // passing over one whose allowance there is spent or that failed to
       // open it, so a preview and its binding name the same account.
-      const ranked = (serving: ComputerPool) =>
-        serving.passingOver?.(
+      const ranked = (serving: ServedPool) =>
+        serving.passingOver(
           (key, account) => this.failedOpens.get(taskId)?.has(`${key}@${account}`) === true,
-        ) ?? serving;
-      const prepare = (serving: ComputerPool | undefined) =>
+        );
+      const prepare = (serving: ServedPool | undefined) =>
         router.prepare({
           ...(serving ? { pool: ranked(serving) } : {}),
           ...(avoidProvider ? { avoidProvider } : {}),
@@ -824,9 +824,7 @@ export class TaskMoves {
             const served = pool ? opened.account : accountId;
             const onModel =
               opened.model !== undefined && offeringKey(opened.model) === offeringKey(to);
-            const eligible = pool
-              ? serving?.servesNow?.(opened.account, to) === true
-              : servesHere();
+            const eligible = pool ? serving?.servesNow(opened.account, to) === true : servesHere();
             if (!onModel || !eligible) {
               // The pair is passed over - the whole model only when no
               // account was asked for it - and the rest routing would pick,

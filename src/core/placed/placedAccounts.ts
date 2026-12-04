@@ -10,6 +10,7 @@ import {
   type ComputerPool,
   catalogWhereUnlisted,
   computerPool,
+  type ServedPool,
 } from "../routing/computerPool";
 import type { ModelSession } from "../session/session";
 import type { CrewMachines } from "./crewMachines";
@@ -71,7 +72,7 @@ export class PlacedAccounts
     return (await this.options.signIns?.(machine)) ?? null;
   }
 
-  async served(machine: string, fresh = false, taskId?: string): Promise<ComputerPool> {
+  async served(machine: string, fresh = false, taskId?: string): Promise<ServedPool> {
     // A fresh read is what that computer answers now, never what it said
     // before: one that did not answer confirms nothing.
     if (

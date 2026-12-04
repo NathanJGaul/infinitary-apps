@@ -42,6 +42,13 @@ export type ComputerPool = RoutingPool & {
 };
 
 /**
+ * A computer's pool as the crew reads it (`CrewMachines.served`): it can
+ * always choose again past a failed open and say whether an account serves
+ * now, so a reroute there is never judged against a pool that cannot.
+ */
+export type ServedPool = ComputerPool & Required<Pick<ComputerPool, "passingOver" | "servesNow">>;
+
+/**
  * How a computer's pool binds its accounts, from the one account rule
  * (`choiceThere`): whether an account serves at all, so its provider's
  * models are offered, and the account a pick takes for a provider or for

@@ -5,7 +5,7 @@ import type { placedTaskFolders, WorkingCopyBase, WorkOrderResponse } from "@sha
 import type { CheckedOut, Unpushed } from "@shared/workCopies";
 import { type ContractChangeName, contractChange } from "../connection/contractChanges";
 import type { JobExit } from "../jobs/jobManager";
-import type { ComputerPool } from "../routing/computerPool";
+import type { ServedPool } from "../routing/computerPool";
 import type { PersonalVersion } from "../session/personalSet";
 import type { ModelSession, SessionFactories } from "../session/session";
 import type { DependencyInstall } from "../workspace/workspaceService";
@@ -472,7 +472,7 @@ export type CrewMachines = {
    * there, whose project keeps to one plan side: a Claude account there on
    * the other side is left out (`AccountSelector.offers`).
    */
-  served(machine: string, fresh?: boolean, taskId?: string): Promise<ComputerPool>;
+  served(machine: string, fresh?: boolean, taskId?: string): Promise<ServedPool>;
   /**
    * Marks, or clears, that the conversation the task's computer holds was
    * refused words here (`TaskMoves.refuseOpened`), kept across a restart of
