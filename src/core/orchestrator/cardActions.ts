@@ -30,7 +30,7 @@ import {
   FSEVENTSD_RESTART_OP,
 } from "@shared/hostOps";
 import * as m from "@shared/i18n/messages.generated";
-import { notAllowedAsks } from "@shared/integrations";
+import { notAllowedAsks, unreadableRowAnswers } from "@shared/integrations";
 import type { InvokeRequest } from "@shared/ipc";
 import { VALIDATION_GAPS_FIELD } from "@shared/liveValidation";
 import { heldMerges } from "@shared/mergeHeld";
@@ -505,6 +505,17 @@ export class CardActions {
     if (source === "frame" && (chosen.effect || chosen.care)) {
       throw new Error("This action is available only from the card controls.");
     }
+    // An approval card's rows are read off these answers once the card
+    // resolves, so a row that reads as no choice the card offers refuses the
+    // click here, before any row is taken or any write runs.
+    const unreadable =
+      card.author === "host" && chosen.effect?.kind === "request_write" && chosen.effect.integration
+        ? unreadableRowAnswers(answers)
+        : [];
+    if (unreadable.length > 0)
+      throw new Error(
+        `Nothing ran: the answer for ${unreadable.join(", ")} is not one this card offers. Read the card again and choose.`,
+      );
     // The request stays with the page (docs/task-browser.md, "Asking for
     // help"): the captain's open-browser click on a request card hands him
     // its browser and leaves the card up, docked beside the page with its

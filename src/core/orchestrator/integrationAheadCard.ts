@@ -2,6 +2,7 @@ import type { Card } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
 import {
   AHEAD_CARD_WORDS,
+  ALLOW_VALUE,
   ASK_ROW_WORDS,
   allowFieldOf,
   INTEGRATION_ASK_WORDS,
@@ -49,7 +50,7 @@ export function integrationAheadCard(
       options.joined?.has(ask.id)
         ? `<span class="inf-ask-joined">${ASK_ROW_WORDS.joined}</span>`
         : "",
-      `<label class="inf-ask-out"><input type="checkbox" name="${text(allowFieldOf(ask.id))}" value="allow" checked> ${text(AHEAD_CARD_WORDS.allow)}</label>`,
+      `<label class="inf-ask-out"><input type="checkbox" name="${text(allowFieldOf(ask.id))}" value="${ALLOW_VALUE}" checked> ${text(AHEAD_CARD_WORDS.allow)}</label>`,
       "</div>",
       !shared && ask.reason ? `<p class="inf-ask-why">${text(ask.reason)}</p>` : "",
       `<details class="inf-grants-more" data-inf-ask-whole><summary>${text(AHEAD_CARD_WORDS.example)}</summary>`,

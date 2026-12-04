@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { DEVICE_SETUP_ACTIONS, deviceSetupActions } from "./deviceSetup";
-import { forgeSignInHost, integrationHostArrival, openedSection } from "./integrations";
+import {
+  allowFieldOf,
+  forgeSignInHost,
+  integrationHostArrival,
+  notAllowedAsks,
+  openedSection,
+  unreadableRowAnswers,
+} from "./integrations";
 import { signInPlace } from "./signIns";
+import { buildRowAlwaysFieldOf, buildRowFieldOf } from "./writeAsk";
 
 // INF-1007 direction A: host cards from before the move reach the new home,
 // and a new server handoff retains its explicitly selected kind and address.
@@ -85,4 +93,45 @@ describe("the host whose sign-in an integration's row is", () => {
       expect(forgeSignInHost({ kind })).toBeUndefined();
     },
   );
+});
+
+// INF-7814: a click's answer for an approval card's row is read only as a
+// choice the row offers; any other reading names no row, so no write runs
+// on it.
+describe("the rows of an approval card a click's answers read", () => {
+  const answer = (name: string, values: string[], written?: string) => ({
+    name,
+    values,
+    changed: true,
+    ...(written ? { written } : {}),
+  });
+
+  it("reads an Allow box ticked with its value and unticked with none, and names any other answer", () => {
+    const read = [
+      answer(allowFieldOf("a"), ["allow"]),
+      answer(allowFieldOf("b"), []),
+      answer(allowFieldOf("c"), [""]),
+      answer(allowFieldOf("d"), ["no"]),
+      answer(allowFieldOf("e"), ["allow", "allow"]),
+      answer(allowFieldOf("f"), [], "skip this one"),
+    ];
+    expect(notAllowedAsks(read.slice(0, 2))).toEqual(["b"]);
+    expect(unreadableRowAnswers(read)).toEqual(["c", "d", "e", "f"].map(allowFieldOf));
+  });
+
+  it("reads a Build row's pick and its From now on box only as the row offers them, and no other question", () => {
+    expect(
+      unreadableRowAnswers([
+        answer(buildRowFieldOf("a"), ["skip"]),
+        answer(buildRowFieldOf("b"), []),
+        answer(buildRowFieldOf("c"), ["skipp"]),
+        answer(buildRowFieldOf("d"), ["start", "later"]),
+        answer(buildRowAlwaysFieldOf("a"), ["always"]),
+        answer(buildRowAlwaysFieldOf("b"), []),
+        answer(buildRowAlwaysFieldOf("c"), ["allow"]),
+        answer("anything_else", [], "words of the captain's own"),
+        answer("scope", ["whatever"]),
+      ]),
+    ).toEqual([buildRowFieldOf("c"), buildRowFieldOf("d"), buildRowAlwaysFieldOf("c")]);
+  });
 });

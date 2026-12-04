@@ -156,6 +156,7 @@ export function buildRowChoiceOf(
  * (docs/automation.md, "Standing answers to offers to start work").
  */
 export const BUILD_ROW_ALWAYS_FIELD = "inf-build-always-";
+export const BUILD_ROW_ALWAYS_VALUE = "always";
 export function buildRowAlwaysFieldOf(askId: string): string {
   return `${BUILD_ROW_ALWAYS_FIELD}${askId}`;
 }
@@ -164,7 +165,8 @@ export function buildRowAlwaysOf(
   askId: string,
 ): boolean {
   return (
-    answers?.find((answer) => answer.name === buildRowAlwaysFieldOf(askId))?.values[0] === "always"
+    answers?.find((answer) => answer.name === buildRowAlwaysFieldOf(askId))?.values[0] ===
+    BUILD_ROW_ALWAYS_VALUE
   );
 }
 

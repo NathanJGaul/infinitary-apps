@@ -1,6 +1,7 @@
 import type { Card } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
 import {
+  ALLOW_VALUE,
   ASK_ROW_WORDS,
   allowFieldOf,
   INTEGRATION_ASK_WORDS,
@@ -298,7 +299,7 @@ function integrationApprovalsCard(
       options.joined?.has(ask.id)
         ? `<span class="inf-ask-joined">${ASK_ROW_WORDS.joined}</span>`
         : "",
-      `<label class="inf-ask-out"><input type="checkbox" name="${text(allowFieldOf(ask.id))}" value="allow" checked> ${ASK_ROW_WORDS.allow}</label>`,
+      `<label class="inf-ask-out"><input type="checkbox" name="${text(allowFieldOf(ask.id))}" value="${ALLOW_VALUE}" checked> ${ASK_ROW_WORDS.allow}</label>`,
       "</div>",
       inputLines(ask.input),
       ask.reason ? `<p class="inf-ask-why">${text(ask.reason)}</p>` : "",

@@ -10,6 +10,12 @@ import { inLanguage } from "./i18n/current.ts";
 import { SOURCE_LANGUAGE } from "./i18n/languages.ts";
 import * as m from "./i18n/messages.generated.ts";
 import type { KeptOutsideData } from "./savedOutsideData";
+import {
+  BUILD_ROW_ALWAYS_FIELD,
+  BUILD_ROW_ALWAYS_VALUE,
+  BUILD_ROW_CHOICES,
+  BUILD_ROW_FIELD,
+} from "./writeAsk";
 
 /**
  * Integrations (docs/integrations.md): a connection to something outside
@@ -1040,6 +1046,8 @@ export function integrationApprovalsTitle(count: number, place: string): string 
  * than taking the earlier reading of the boxes.
  */
 export const ALLOW_FIELD = "inf-allow-";
+/** What a ticked Allow box sends; an unticked one sends no value. */
+export const ALLOW_VALUE = "allow";
 export function allowFieldOf(askId: string): string {
   return `${ALLOW_FIELD}${askId}`;
 }
@@ -1052,6 +1060,41 @@ export function notAllowedAsks(
     .map((answer) => answer.name.slice(ALLOW_FIELD.length));
 }
 export const NOT_ALLOWED_WHY = "The captain did not allow this one.";
+
+/** The values a row's question on an approval card offers, or undefined for any other question. */
+function rowValuesOf(name: string): readonly string[] | undefined {
+  if (name.startsWith(ALLOW_FIELD)) return [ALLOW_VALUE];
+  // The From now on box's prefix starts with the Build row's own, so it is read first.
+  if (name.startsWith(BUILD_ROW_ALWAYS_FIELD)) return [BUILD_ROW_ALWAYS_VALUE];
+  if (name.startsWith(BUILD_ROW_FIELD)) return BUILD_ROW_CHOICES;
+  return undefined;
+}
+
+/**
+ * The rows of an approval card whose answer a click carries reads as no
+ * choice the card offers: an Allow box sends its one value or none, a Build
+ * row at most one of its choices, its From now on box its one value or none.
+ * The click is refused before any row is taken (`CardActions.act`), since
+ * `notAllowedAsks` reads only an empty box as unticked and `buildRowChoiceOf`
+ * an unknown pick as Start now, so such an answer would run a write the
+ * captain never ticked.
+ */
+export function unreadableRowAnswers(
+  answers: readonly { name: string; values: readonly string[]; written?: string }[] | undefined,
+): string[] {
+  return (answers ?? [])
+    .filter((answer) => {
+      const offered = rowValuesOf(answer.name);
+      return (
+        offered !== undefined &&
+        (answer.written !== undefined ||
+          answer.values.length > 1 ||
+          answer.values.some((value) => !offered.includes(value)))
+      );
+    })
+    .map((answer) => answer.name);
+}
+
 /** The words on a row of that card: its box, and its state either way. */
 export const ASK_ROW_WORDS = {
   allow: "Allow",

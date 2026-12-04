@@ -18,6 +18,7 @@ import {
   NOT_ALLOWED_WHY,
 } from "@shared/integrations";
 import type { IntegrationAllowance, IntegrationAsk, WriteAsk } from "@shared/writeAsk";
+import type { AxiError } from "axi-sdk-js";
 import { describe, expect, it, vi } from "vitest";
 import {
   endTurn,
@@ -30,12 +31,14 @@ import {
   tick,
 } from "../../../tests/helpers/crewHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { type CaptainConnection, captainAxi } from "../axi/captainCommands";
+import { parseAxiArguments } from "../axi/cli";
 import type { IntegrationAskTaken } from "../integrations";
 import { KnowledgeService } from "../knowledge/knowledgeService";
 import { CARRIED_OUT_ASKER_WORDS } from "../prompts/choiceCarried";
 import { seedProject } from "../workspace/seedProject";
 import { THREAD_APP_CARD_PREAMBLE } from "./captainWakes";
-import { CardChoiceUnavailableError } from "./cardActions";
+import { type CardActions, CardChoiceUnavailableError } from "./cardActions";
 import { STANDING_YES_ACTION_ID } from "./cardYeses";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { integrationApprovalCard } from "./integrationApprovalCard";
@@ -409,6 +412,119 @@ describe("a crewmate's integration approval card (INF-2993)", () => {
     ).toBe(true);
     expect(heard[0]).toContain(NOT_ALLOWED_WHY);
     expect(h.supervisor.cards.get("integration-ask-notes")).toBeDefined();
+  });
+
+  /**
+   * `infinitary-axi` as the captain runs it, reaching this harness's card
+   * actions the way the app's door does: a typed refusal is the press's
+   * `refusal`, any other throw the request's refused words.
+   */
+  function theCommand(h: Harness) {
+    const connection: CaptainConnection = {
+      call: async (_command, _op, input) => {
+        const { channel, args } = input as { channel: string; args: unknown[] };
+        try {
+          const value =
+            channel === "inf:cards:list"
+              ? h.supervisor.cards.ended.stack()
+              : channel === "inf:tasks:board"
+                ? { tasks: [], projects: [] }
+                : channel === "inf:cards:act"
+                  ? (() => {
+                      try {
+                        return h.supervisor.cardActions.act(
+                          ...(args as Parameters<CardActions["act"]>),
+                        );
+                      } catch (error) {
+                        if (error instanceof CardChoiceUnavailableError)
+                          return { refusal: error.message };
+                        throw error;
+                      }
+                    })()
+                  : undefined;
+          return { kind: "answer", answer: { data: { value } } };
+        } catch (error) {
+          return {
+            kind: "answer",
+            answer: { refused: "refused", text: (error as Error).message },
+          };
+        }
+      },
+    };
+    const card = captainAxi("0.0.0", async () => connection).commands.card;
+    if (!card) throw new Error("the command has no card noun");
+    return (argv: string[]) =>
+      card.run(parseAxiArguments(argv, card.flags), connection).then(
+        (printed) => ({ printed, refused: undefined }),
+        (error: AxiError) => ({ printed: undefined, refused: error }),
+      );
+  }
+
+  // INF-7814: an empty answer for an Allow box was sent as one empty value,
+  // which the click read as ticked, so the write the captain meant to leave
+  // out ran.
+  it("leaves a row unticked when the command answers its Allow box with nothing, and refuses any other value before a row is taken", async () => {
+    const send = sendTaken();
+    const { h, crewmate, taskId } = await started(send);
+    for (const [id, at] of [
+      ["pr-a", 1],
+      ["pr-b", 2],
+      ["pr-c", 3],
+    ] as const) {
+      const ask = integrationAsk(id, "/repos/octo/queue-proof-4ca5/pulls", SCOPE, at);
+      h.tasks.delivery.keepWriteAsk(taskId, ask);
+      h.supervisor.integrationAsks.askIntegration(taskId, ask);
+    }
+    await endTurn(crewmate, taskId, "The proof pull requests wait on the captain's click.");
+    const card = h.supervisor.cards.get("integration-ask-pr-a");
+    const version = `${card?.offerId ?? ""}/${card?.lifecycleId ?? ""}`;
+    const command = theCommand(h);
+    const act = (...answers: string[]) =>
+      command([
+        "act",
+        "integration-ask-pr-a",
+        "once",
+        "--version",
+        version,
+        ...answers.flatMap((answer) => ["--answer", answer]),
+      ]);
+
+    // A value that is not the box's own, or an empty one beside a tick, is
+    // refused by the command, which sends nothing.
+    for (const answers of [
+      [`${allowFieldOf("pr-b")}=no`],
+      [`${allowFieldOf("pr-b")}=`, `${allowFieldOf("pr-b")}=allow`],
+    ]) {
+      const refused = (await act(...answers)).refused;
+      expect(refused?.code).toBe("VALIDATION_ERROR");
+      expect(refused?.message).toContain(allowFieldOf("pr-b"));
+    }
+    // The app refuses a click whose box reads neither ticked nor unticked,
+    // whatever sent it, before any row is taken; the card stays up.
+    expect(() =>
+      h.supervisor.cardActions.act(
+        "integration-ask-pr-a",
+        "once",
+        "chrome",
+        { answers: [{ name: allowFieldOf("pr-b"), values: [""], changed: true }] },
+        { id: "gesture-0001", offerId: card?.offerId, lifecycleId: card?.lifecycleId },
+      ),
+    ).toThrow(allowFieldOf("pr-b"));
+    await tick();
+    expect(ran(send)).toEqual([]);
+    expect(h.supervisor.cards.get("integration-ask-pr-a")?.status).toBe("ready");
+    expect(
+      h.tasks.get(taskId)?.delivery?.writeAsks?.filter((ask) => ask.sentAt !== undefined),
+    ).toEqual([]);
+
+    const pressed = await act(`${allowFieldOf("pr-b")}=`);
+    expect(pressed.refused).toBeUndefined();
+    await tick();
+    await tick();
+    expect(ran(send)).toEqual(["pr-a once", "pr-c once"]);
+    expect(
+      h.tasks.get(taskId)?.delivery?.writeAsks?.find((ask) => ask.id === "pr-b")?.outcome,
+    ).toEqual({ kind: "refused", why: NOT_ALLOWED_WHY, declined: true });
   });
 
   it("INF-3307 audit: a later Allow for the rest of this task never runs an ask whose card its crewmate withdrew", async () => {

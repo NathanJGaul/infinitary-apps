@@ -118,8 +118,11 @@ export function plainWords(html: string): string {
     .trim();
 }
 
-export function questionsOf(html: string): { name: string; kind: string; options: string }[] {
-  const found = new Map<string, { kind: string; options: string[] }>();
+/** One question a card body asks: its control's kind, its options, and whether it has a Something else row. */
+type Question = { name: string; kind: string; options: string[]; writeIn: boolean };
+
+function questionFormsOf(html: string): Question[] {
+  const found = new Map<string, Question>();
   for (const match of html.matchAll(/<(input|select|textarea)\b([^>]*)>/gi)) {
     const [, tag = "", attributes = ""] = match;
     const name = /\bname="([^"]*)"/i.exec(attributes)?.[1];
@@ -127,9 +130,10 @@ export function questionsOf(html: string): { name: string; kind: string; options
     const type = /\btype="([^"]*)"/i.exec(attributes)?.[1]?.toLowerCase();
     if (type === "hidden" || type === "submit" || type === "button") continue;
     const kind = tag.toLowerCase() === "input" ? (type ?? "text") : tag.toLowerCase();
-    const entry = found.get(name) ?? { kind, options: [] };
+    const entry = found.get(name) ?? { name, kind, options: [], writeIn: false };
     const value = /\bvalue="([^"]*)"/i.exec(attributes)?.[1];
     if ((kind === "radio" || kind === "checkbox") && value !== undefined) entry.options.push(value);
+    if (/\bdata-inf-write-in\b/i.test(attributes)) entry.writeIn = true;
     found.set(name, entry);
   }
   for (const match of html.matchAll(/<select\b[^>]*\bname="([^"]*)"[^>]*>([\s\S]*?)<\/select>/gi)) {
@@ -138,7 +142,11 @@ export function questionsOf(html: string): { name: string; kind: string; options
     for (const option of (match[2] ?? "").matchAll(/<option\b[^>]*\bvalue="([^"]+)"/gi))
       entry.options.push(option[1] ?? "");
   }
-  return [...found].map(([name, { kind, options }]) => ({
+  return [...found.values()];
+}
+
+export function questionsOf(html: string): { name: string; kind: string; options: string }[] {
+  return questionFormsOf(html).map(({ name, kind, options }) => ({
     name,
     kind,
     options: options.join("|"),
@@ -320,7 +328,7 @@ const CARD_USAGE =
 function answersOf(args: AxiArguments, open: CardRow): CardAnswer[] {
   const raw = args.flags["--answer"];
   const given = Array.isArray(raw) ? raw : [];
-  const questions = questionsOf(open.body);
+  const questions = questionFormsOf(open.body);
   const names = new Set([...questions.map((question) => question.name), ANYTHING_ELSE_ANSWER]);
   const answers = new Map<string, string[]>();
   for (const pair of given) {
@@ -335,11 +343,37 @@ function answersOf(args: AxiArguments, open: CardRow): CardAnswer[] {
       ]);
     answers.set(name, [...(answers.get(name) ?? []), pair.slice(at + 1)]);
   }
-  return [...answers].map(([name, values]) =>
-    name === ANYTHING_ELSE_ANSWER
-      ? { name, values: [], changed: true, written: values.join("\n") }
-      : { name, values, changed: true },
-  );
+  return [...answers].map(([name, values]) => {
+    if (name === ANYTHING_ELSE_ANSWER)
+      return { name, values: [], changed: true, written: values.join("\n") };
+    const question = questions.find((one) => one.name === name);
+    return question?.kind === "checkbox"
+      ? checkboxAnswer(open.id, question, values)
+      : { name, values, changed: true };
+  });
+}
+
+/**
+ * A checkbox question's answer from its `--answer` values: each value ticks
+ * the box it names, and an empty one leaves every box unticked, as the
+ * window sends a question emptied by hand. An approval card reads a row as
+ * unticked only when its box sends nothing (`notAllowedAsks`), so a value
+ * the question does not offer, or an empty one beside a tick, is refused
+ * before anything is sent; a question with a Something else row still takes
+ * words of the captain's own.
+ */
+function checkboxAnswer(card: string, question: Question, values: string[]): CardAnswer {
+  const { name, options } = question;
+  const ticks = [...new Set(values.filter((value) => value !== ""))];
+  const help = [`Boxes: ${options.join(", ")}; ${name}= leaves them unticked`];
+  if (ticks.length > 0 && values.includes(""))
+    // i18n-exempt: the command answers in English, as its usage line does
+    invalid(`${name}= leaves every box of ${name} unticked, so it cannot go with a tick`, help);
+  const unknown = question.writeIn ? undefined : ticks.find((value) => !options.includes(value));
+  if (unknown !== undefined)
+    // i18n-exempt: the command answers in English, as its usage line does
+    invalid(`Card ${card} has no box ${unknown} for ${name}`, help);
+  return { name, values: ticks, changed: true };
 }
 
 /** What a card's button did that only Infinitary's window shows, in words. */
@@ -1331,7 +1365,7 @@ function commands(cwd: string): Record<string, AxiCommand<CaptainConnection>> {
     card: {
       usage: CARD_USAGE,
       description:
-        "Your open cards: list them, show one as plain words with its buttons and questions, or read its thread; press a button with act, naming the version card show printed with --version and answering its questions with --answer name=value, reply in its thread, or close it. A change is recorded as yours from this command.",
+        "Your open cards: list them, show one as plain words with its buttons and questions, or read its thread; press a button with act, naming the version card show printed with --version and answering its questions with --answer name=value (repeat it to tick several boxes, and give name= to leave a checkbox question unticked), reply in its thread, or close it. A change is recorded as yours from this command.",
       flags: { ...LIST_FLAGS, ...SHOW_FLAGS, "--answer": "values", "--version": "value" },
       run: card,
     },

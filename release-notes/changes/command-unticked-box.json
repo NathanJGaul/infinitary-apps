@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "command-unticked-box",
+      "kind": "fix",
+      "title": "Leave a row unticked from infinitary-axi",
+      "body": "An empty answer for a card's checkbox from infinitary-axi, such as --answer inf-allow-<row>= on a card asking to run a crewmate's calls, now leaves that row unticked, so its call never runs. Before, the app read it as ticked and ran the call. An answer the card does not offer is now refused before anything runs.",
+      "area": "cards",
+      "noPicture": "Nothing in the window changes: the fix is in what the terminal command sends and in what the app refuses from it.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

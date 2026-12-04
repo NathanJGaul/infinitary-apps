@@ -1,12 +1,14 @@
 import type { Card } from "@shared/cards";
 import * as m from "@shared/i18n/messages.generated";
 import {
+  ALLOW_VALUE,
   ASK_ROW_WORDS,
   allowFieldOf,
   INTEGRATION_APPROVAL_WORDS,
   integrationApprovalsButtonLines,
 } from "@shared/integrations";
 import {
+  BUILD_ROW_ALWAYS_VALUE,
   BUILD_ROW_CHOICES,
   type BuildRowAsk,
   type BuildRowChoice,
@@ -94,7 +96,7 @@ export function readerApprovalCard(
       options.joined?.has(ask.id)
         ? `<span class="inf-ask-joined">${ASK_ROW_WORDS.joined}</span>`
         : "",
-      `<label class="inf-ask-out"><input type="checkbox" name="${text(allowFieldOf(ask.id))}" value="allow" checked> ${ASK_ROW_WORDS.allow}</label>`,
+      `<label class="inf-ask-out"><input type="checkbox" name="${text(allowFieldOf(ask.id))}" value="${ALLOW_VALUE}" checked> ${ASK_ROW_WORDS.allow}</label>`,
       "</div>",
       ask.kind === "integration" ? `<p class="inf-ask-why">${text(callEffect(ask))}</p>` : "",
       ask.kind === "integration"
@@ -266,7 +268,7 @@ function buildRowLines(
       : "",
     rule === undefined
       ? ""
-      : `<label class="inf-build-always"><input type="checkbox" name="${text(buildRowAlwaysFieldOf(ask.id))}" value="always"> ${text(
+      : `<label class="inf-build-always"><input type="checkbox" name="${text(buildRowAlwaysFieldOf(ask.id))}" value="${BUILD_ROW_ALWAYS_VALUE}"> ${text(
           ask.start === "reproduce"
             ? m.cardBuildRowAlwaysReproduce({ rule })
             : m.cardBuildRowAlwaysPlan({ rule }),
