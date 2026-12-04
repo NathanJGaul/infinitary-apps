@@ -17,7 +17,7 @@ import {
   ForgeSignInStore,
   ForgeSignIns,
   ForgeStartError,
-  forgeFiledHosts,
+  forgeGitHosts,
   forgeKnownHosts,
   forgeSignInProviders,
   forgeSignInServers,
@@ -131,21 +131,11 @@ export function configureComputerGit(options: {
   const dir = computerForgesDir(options.dataDir);
   const providers = forgeSignInProviders({ packaged: options.packaged });
   const servers = forgeSignInServers({ packaged: options.packaged });
-  configureGitSignIn({
-    askpass: options.askpass,
-    signInDir: dir,
-    // github.com, and every other host only once it is signed in to here,
-    // read at each spawn: a host signed in to after the start is answered by
-    // this computer's own sign-in alone from its next child on, and one with
-    // no sign-in here keeps the computer's own git login, so a GitLab project
-    // still clones there under a home too old to offer GitLab's sign-in.
-    hosts: () => [
-      ...new Set([
-        ...providers.map((provider) => provider.host),
-        ...forgeFiledHosts({ store: new ForgeSignInStore(dir), providers, servers }),
-      ]),
-    ],
-  });
+  // Read at each spawn: a host signed in to after the start is answered by
+  // this computer's own sign-in alone from its next child on.
+  const gitHostsHere = () =>
+    forgeGitHosts({ store: new ForgeSignInStore(dir), providers, servers }, { servers: false });
+  configureGitSignIn({ askpass: options.askpass, signInDir: dir, hosts: gitHostsHere });
 }
 
 /** What an ended flow says at home, in the words this Mac's own row uses (design skill `components/projects/ForgeRow`). */

@@ -9,6 +9,7 @@ import type { ProtectedSecrets } from "./protected";
 import type { RecipientFacts } from "./recipient";
 import { taskIntent, type UseRequesters } from "./requesters";
 import {
+  oneOperation,
   SECRET_REQUEST_LIFETIME_MS,
   type SecretRequests,
   type UseComputer,
@@ -117,8 +118,7 @@ export class SecretUsesElsewhere {
             computer: context.computer.id,
             task: context.task,
           });
-        if (!mine(handed.request))
-          throw new Error("This intent already names a different operation.");
+        oneOperation(mine(handed.request));
         this.host.track(owner, handed, context.task);
         if (handed.state === "waiting")
           await this.host.offerUse(

@@ -14,6 +14,7 @@ import {
   tick,
 } from "../../../tests/helpers/firstmateHarness";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { ownAllowance } from "../accounts/ownAccounts";
 import { ClaudeAuthBackend } from "../claude/claudeAuth";
 import { claudeAvailableModels, claudeModelName } from "../claude/claudeModels";
 import { absentKeychain } from "../host";
@@ -164,12 +165,24 @@ async function boot(
       providerId === "anthropic-claude" ? claudeAvailableModels() : [],
   });
   let onQuota = () => {};
+  const served = { read: () => undefined, retryDeferred: async () => {} } as never;
+  const own = {
+    vault,
+    served,
+    allowance: ownAllowance(
+      { vault, served, readAccount: async () => {} },
+      {
+        access: async () => undefined,
+        configDir: () => join(process.env.HOME as string, ".claude"),
+        keychain: absentKeychain,
+        mayAsk: true,
+      },
+    ),
+  };
   const homeQuota = startHomeQuota({
-    host: { keychain: absentKeychain },
     standIns: {},
     db,
-    vault,
-    served: { read: () => undefined, retryDeferred: async () => {} } as never,
+    own,
     auth: { catalogModels: () => [] } as never,
     broadcast: () => onQuota(),
   });
@@ -234,7 +247,7 @@ async function boot(
   await vault.health(ACCOUNT, { refresh: true });
   await quota.refresh("startup");
   settings.setFirstmateModel(models[0] ?? CLAUDE_MODEL);
-  return { settings, vault, homeQuota, quota, supervisor, agent, sessions };
+  return { settings, vault, own, homeQuota, quota, supervisor, agent, sessions };
 }
 
 type Run = Awaited<ReturnType<typeof boot>>;
@@ -384,7 +397,8 @@ describe("a spent allowance on a login Infinitary does not read", () => {
 
     // Credits answer past the spent week: the hold ends, but the refusal
     // still stands and keeps the account in the credits band.
-    run.homeQuota.setKeepGoingOnCredits(ACCOUNT, true);
+    run.own.allowance.setKeepGoingOnCredits(ACCOUNT, true, run.quota.latest());
+    run.quota.restamp();
     expect(run.vault.noteCreditsAvailable(ACCOUNT)).toBe(true);
     await tick();
     expect(run.vault.cutOff(ACCOUNT)).toBeUndefined();

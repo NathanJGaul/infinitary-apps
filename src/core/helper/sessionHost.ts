@@ -44,6 +44,7 @@ import {
 } from "../integrations";
 import type { JobExit } from "../jobs/jobManager";
 import {
+  CREWMATE_RETRIES,
   crewmateContractStamp,
   crewmateResume,
   crewmateResumeToken,
@@ -269,9 +270,6 @@ const FORWARDED_TOOLS = new Set<string>(Object.keys(APP_TOOL_REQUESTS));
 const JOINED_CREW_PROMPT = contractChange("joined-crew-prompt");
 /** A home that draws an ask's how-to (`secret-ask-how.md`). */
 const SECRET_ASK_HOW = contractChange("secret-ask-how");
-
-/** The provider's retries a crewmate's turn gets when the home names none. */
-const RETRIES = 2;
 
 type Flush = { seq: number; resolve: () => void; reject: (error: Error) => void };
 
@@ -993,7 +991,7 @@ export class SessionHost {
             stamp: crewmateContractStamp(instructions, tools),
           },
         },
-        bounds: { request: { retries: spec.retries ?? RETRIES } },
+        bounds: { request: { retries: spec.retries ?? CREWMATE_RETRIES } },
         compaction: () => held.compaction ?? SESSION_COMPACTION,
       };
       let session: ModelSession;

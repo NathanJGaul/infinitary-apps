@@ -88,7 +88,9 @@ describe("verified workflow evidence files", () => {
     await expect(receiver.sourceFile({ ...piece, sha256: "0".repeat(64) })).rejects.toThrow(
       "unchanged",
     );
-    await expect(receiver.sourceFile({ ...piece, offset: 1 })).rejects.toThrow("incomplete");
+    await expect(
+      receiver.sourceFile({ ...piece, offset: 1, data: RECORDING.subarray(1).toString("base64") }),
+    ).rejects.toThrow("incomplete");
     expect(readdirSync(folders.evidence)).toEqual([]);
     expect(readdirSync(folders.temp).filter((name) => name.endsWith(".part"))).toEqual([]);
     const outside = join(scratchDir("evidence-outside-"), "kept.mp4");

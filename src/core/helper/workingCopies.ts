@@ -7,9 +7,8 @@ import {
   openSync,
   readdirSync,
   readSync,
-  writeSync,
 } from "node:fs";
-import { mkdir, readFile, realpath, rename, rm, stat } from "node:fs/promises";
+import { mkdir, readFile, realpath, rename, rm } from "node:fs/promises";
 import { isAbsolute, join, relative } from "node:path";
 import { forgeOf, type KnownForgeHost } from "@shared/forge";
 import {
@@ -22,6 +21,8 @@ import {
 } from "@shared/work";
 import type { BundledRef, ReadableRef } from "@shared/workCopies";
 import { refuseUnkeptWork } from "../computers/copies";
+import { writePiece } from "../files/pieces";
+import { KeyedTurns } from "../keyedTurns";
 import { writeArtifact } from "../workspace/artifacts";
 import { bundleRef, commitOf, sha256Of, takeBundle } from "../workspace/bundles";
 import { cloneProject } from "../workspace/clone";
@@ -124,7 +125,7 @@ export class WorkingCopies {
   /** One clone of a project at a time. */
   private readonly cloning = new Map<string, Promise<{ dir: string; cloned: boolean }>>();
   /** One change to a task's working copy at a time, in order. */
-  private readonly chains = new Map<string, Promise<unknown>>();
+  private readonly chains = new KeyedTurns();
   private readonly arriving = new Map<string, Arriving>();
   private readonly signedInTo: (host: string) => boolean;
   private readonly knownHosts: () => readonly KnownForgeHost[];
@@ -311,26 +312,8 @@ export class WorkingCopies {
         await mkdir(this.bundlesDir, { recursive: true, mode: 0o700 });
         await rm(file, { force: true });
       }
-      const bytes = Buffer.from(piece.data, "base64");
-      if (piece.offset + bytes.length > piece.size)
-        throw new Error("The workspace's pieces run past its size.");
-      const fd = openSync(file, "a+", 0o600);
-      closeSync(fd);
-      const handle = openSync(file, "r+");
-      try {
-        let written = 0;
-        while (written < bytes.length)
-          written += writeSync(
-            handle,
-            bytes,
-            written,
-            bytes.length - written,
-            piece.offset + written,
-          );
-      } finally {
-        closeSync(handle);
-      }
-      if ((await stat(file)).size < piece.size) return { outcome: "partial" as const };
+      if (!(await writePiece(file, piece, "workspace")).complete)
+        return { outcome: "partial" as const };
       try {
         await takeBundle(
           repo,
@@ -768,7 +751,7 @@ export class WorkingCopies {
   artifact(
     request: WorkOrderRequest<"inf:working-copy:artifact">[0],
   ): Promise<WorkOrderResponse<"inf:working-copy:artifact">> {
-    const { task, runId, artifactId, part, size, sha256, offset } = request;
+    const { task, runId, artifactId, part, size, sha256 } = request;
     return this.serial(`${task}:artifact`, async () => {
       if (!this.has(task)) throw new Error("No working copy is here for this task.");
       const key = `${checked(task)}-run-${runId}-artifact-${artifactId}${part ? `-${part}` : ""}`;
@@ -779,19 +762,8 @@ export class WorkingCopies {
         await rm(arriving.file, { force: true });
         this.arriving.set(key, arriving);
       }
-      const bytes = Buffer.from(request.data, "base64");
-      if (offset + bytes.length > size) throw new Error("The artifact's pieces run past its size.");
-      const fd = openSync(arriving.file, "a+", 0o600);
-      closeSync(fd);
-      const handle = openSync(arriving.file, "r+");
-      try {
-        let written = 0;
-        while (written < bytes.length)
-          written += writeSync(handle, bytes, written, bytes.length - written, offset + written);
-      } finally {
-        closeSync(handle);
-      }
-      if ((await stat(arriving.file)).size < size) return { outcome: "partial" as const };
+      if (!(await writePiece(arriving.file, request, "artifact")).complete)
+        return { outcome: "partial" as const };
       this.arriving.delete(key);
       try {
         if ((await sha256Of(arriving.file)) !== sha256)
@@ -833,13 +805,7 @@ export class WorkingCopies {
   }
 
   private serial<T>(key: string, run: () => Promise<T>): Promise<T> {
-    const next = (this.chains.get(key) ?? Promise.resolve()).then(run, run);
-    const settled = next.catch(() => undefined);
-    this.chains.set(key, settled);
-    void settled.then(() => {
-      if (this.chains.get(key) === settled) this.chains.delete(key);
-    });
-    return next;
+    return this.chains.run(key, run);
   }
 }
 

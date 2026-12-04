@@ -1,16 +1,8 @@
-import {
-  closeSync,
-  mkdirSync,
-  openSync,
-  renameSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-  writeSync,
-} from "node:fs";
+import { mkdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { HERE } from "@shared/deviceNames";
 import type { InvokeRequest, WorkInvokeChannel } from "@shared/ipc";
+import { type FilePiece, writePiece } from "../files/pieces";
 import { isIntegrationAnswer } from "../integrations";
 import { cardMutationText } from "../orchestrator/cardMutationText";
 import { type AppPaths, crewmateCardPicturesDir, crewmateHandoverDir } from "../paths";
@@ -270,13 +262,13 @@ function typeface(
  * file; the last piece makes it the recording its poster names, so a card
  * never names one this Mac holds only part of.
  */
-function recordingPiece(
+async function recordingPiece(
   paths: AppPaths,
   task: string,
   request: InvokeRequest<"inf:work:media">[0],
-): { ok: true } {
+): Promise<{ ok: true }> {
   const { dir, file } = cardFile(paths, task, request, "recording");
-  const piece = writePiece(dir, file, request, "recording");
+  const piece = await receivePiece(dir, file, request, "recording");
   if (piece.last) renameSync(piece.partial, file);
   return { ok: true };
 }
@@ -294,7 +286,7 @@ async function handoverPiece(
 ): Promise<{ ok: true }> {
   const dir = crewmateHandoverDir(paths, task);
   const file = join(dir, request.file);
-  const piece = writePiece(dir, file, request, "handed file", { dir: 0o700, file: 0o600 });
+  const piece = await receivePiece(dir, file, request, "handed file", { dir: 0o700, file: 0o600 });
   if (!piece.last) return { ok: true };
   if (
     statSync(piece.partial).size !== request.size ||
@@ -309,29 +301,20 @@ async function handoverPiece(
 
 /**
  * One piece of a file sent in pieces, written at its offset in the file's
- * `.partial` beside it in `dir` (made new by the first piece, with `modes`
- * when given); answers whether it was the last, which the caller turns into
- * the file. A piece that runs past the file's size is refused before
- * anything is written.
+ * `.partial` beside it in `dir` (`writePiece`); the first piece starts the
+ * partial over, made with `modes` when given. Answers whether the file is
+ * whole, which the caller turns into the file.
  */
-function writePiece(
+async function receivePiece(
   dir: string,
   file: string,
-  request: { data: string; offset: number; size: number },
+  request: FilePiece,
   what: string,
   modes?: { dir: number; file: number },
-): { partial: string; last: boolean } {
-  const piece = Buffer.from(request.data, "base64");
-  if (request.offset + piece.length > request.size)
-    throw new Error(`That piece runs past the ${what}'s end.`);
+): Promise<{ partial: string; last: boolean }> {
   mkdirSync(dir, { recursive: true, ...(modes ? { mode: modes.dir } : {}) });
   const partial = `${file}.partial`;
-  const flags = request.offset === 0 ? "w" : "r+";
-  const handle = modes ? openSync(partial, flags, modes.file) : openSync(partial, flags);
-  try {
-    writeSync(handle, piece, 0, piece.length, request.offset);
-  } finally {
-    closeSync(handle);
-  }
-  return { partial, last: request.offset + piece.length === request.size };
+  if (request.offset === 0) rmSync(partial, { force: true });
+  const { complete } = await writePiece(partial, request, what, modes?.file);
+  return { partial, last: complete };
 }

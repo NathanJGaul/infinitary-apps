@@ -86,14 +86,35 @@ export function fseventsdRestartCommand(
   return `/bin/sh -c ${quote(script)}`;
 }
 
+/**
+ * Where a restart order runs, as every computer answers it. A run isolated
+ * from this Mac's resources (a test or probe) never reaches the real
+ * fseventsd: it fails unless a fixture stands in for it.
+ */
+export type FseventsdRun = {
+  isolated: boolean;
+  fixture?: string;
+  /** A directed validation run shows the native prompt even over a fixture. */
+  fixturePrompt?: boolean;
+};
+
+/** An isolated run with no fixture: no order and no prompt reaches this Mac's fseventsd. */
+export function reachesNoFseventsd(run: FseventsdRun): boolean {
+  return run.isolated && !run.fixture;
+}
+
+function refusedRun(run: FseventsdRun): boolean {
+  return hostPlatform() !== "darwin" || reachesNoFseventsd(run);
+}
+
 export async function requestFseventsdRestart(
   expected: Pick<FseventsdReading, "pid" | "started">,
-  fixture?: string,
-  fixturePrompt = false,
+  run: FseventsdRun,
   /** The app's own automatic-restart helper, when the order also turns the job on. */
   automaticHelper?: string,
 ): Promise<FseventsdRestartResult> {
-  if (hostPlatform() !== "darwin") return "failed";
+  if (refusedRun(run)) return "failed";
+  const { fixture, fixturePrompt = false } = run;
   const current = await (fixture ? fseventsdFixture(fixture)() : readFseventsd());
   if (
     !current ||
@@ -146,10 +167,10 @@ function cancelledPrompt(error: unknown): boolean {
 export async function requestAutoRestartOff(
   /** The app's own helper, which the read-back compares root's copy with. */
   helperSource: string,
-  fixture?: string,
-  fixturePrompt = false,
+  run: FseventsdRun,
 ): Promise<FseventsdAutoOffResult> {
-  if (hostPlatform() !== "darwin") return "failed";
+  if (refusedRun(run)) return "failed";
+  const { fixture, fixturePrompt = false } = run;
   try {
     // i18n-exempt: the AppleScript authorization clause is syntax, not displayed text.
     const script =

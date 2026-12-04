@@ -389,8 +389,7 @@ export class SecretRequests {
       this.intents.set(intent, work);
     }
     const kept = await work;
-    if (kept.inputDigest !== digest)
-      throw new Error("This intent already names a different operation.");
+    oneOperation(kept.inputDigest === digest);
     return this.view(kept);
   }
 
@@ -650,6 +649,14 @@ export class SecretRequests {
       /* Observers cannot alter the effect's outcome. */
     }
   }
+}
+
+/**
+ * One intent names one operation, on every computer and across restarts:
+ * asking it again for anything else is refused, never run as the first.
+ */
+export function oneOperation(same: boolean): void {
+  if (!same) throw new Error("This intent already names a different operation.");
 }
 
 /** The digest of what a requester submitted: one intent names one operation, across restarts too. */
