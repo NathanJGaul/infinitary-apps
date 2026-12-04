@@ -70,7 +70,8 @@ It is derived from the task's state, never a thread message, so it changes or le
 The status line never gives back height it reached while the same card version shows at the same width: a two-line waiting line followed by `working` keeps both lines; a new version, a new width or a window resize starts it again.
 A past card's thread keeps no status line.
 
-A message is a two-column grid: a mono `--fg-3` who at `34px`, then the text at `--text-sm` / `--leading-body` in `--fg-1`, its line breaks kept (`pre-wrap`), with the time trailing in mono `--fg-3` on one line.
+A message is a two-column grid: a mono `--fg-3` who in a column as wide as the longest of the language's four whos and never under `34px`, then the text at `--text-sm` / `--leading-body` in `--fg-1`, its line breaks kept (`pre-wrap`), with the time trailing in mono `--fg-3` on one line.
+The who column is the same width on every row, so the words start at one edge, and a long who such as Spanish `tripulante` never runs into them; the width comes from the words themselves, never a count of characters, so it holds in any font and script.
 The captain's who takes `--captain`, the author's `--accent`.
 A host line - "revised: …", what the author changed instead of answering - is the whole row in `--fg-3` at one step down, with no accent: it is the app speaking, not a party to the conversation.
 The settings a card sent with a captain's reply are never shown as the captain's words (the captain: "captain's message should not visibly show the appended settings value").
@@ -95,7 +96,7 @@ The footer's buttons stay pinned and enabled while a thread is open and while a 
 The body is the same one, never rebuilt, and the cut is the move: no tween, as the thread opens.
 Between the hairline and the field sits the **latest line**, one button row that opens the thread again:
 
-- who wrote last in the thread's 34px mono column, in the who's own color (`you` in `--captain`, `crew` or `mate` in `--accent`, `app` in `--fg-3`);
+- who wrote last in a mono column at least 34px wide that grows to fit its who, in the who's own color (`you` in `--captain`, `crew` or `mate` in `--accent`, `app` in `--fg-3`);
 - the newest message on one line at `--text-sm` in `--fg-2`, cut with an ellipsis; a host line, or in its place the waiting line's sentence when it applies or the crewmate's Now line while it works on the reply (with no who), is `--fg-3` at `--text-xs`;
 - on the right in mono `--text-xs` `--fg-3`, "N messages", or `working` while the author's turn runs;
 - a 14px icon ending the row whose chevron points RIGHT, toward where the thread opens (`panel-right-close`).

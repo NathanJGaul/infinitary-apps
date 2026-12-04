@@ -123,6 +123,33 @@ const WHO: Record<CardMessageWho, { label: string; color: string }> = {
   },
 };
 
+/**
+ * A thread row's two columns. The who column is as wide as the longest who
+ * in the window's language, at least 34px, and the same on every row so the
+ * words line up: "tripulante" in Spanish is ten mono characters, twice the
+ * 34px English fits.
+ */
+const ROW_COLUMNS = "minmax(34px, max-content) minmax(0,1fr)";
+
+/**
+ * A row's who, carrying every who of the language in a hidden `::after`
+ * (`cardThread.css`) that sizes its column. Generated content stays out of
+ * the row's text, so a find, a copy or a read of the row sees one who.
+ */
+function WhoCell({ who, color }: { who: CardMessageWho; color: string }) {
+  return (
+    <span
+      data-thread-who=""
+      data-thread-who-sizes={Object.values(WHO)
+        .map((each) => each.label)
+        .join("\n")}
+      style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-xs)", color, paddingTop: 1 }}
+    >
+      {WHO[who].label}
+    </span>
+  );
+}
+
 function timeOf(at: number): string {
   return formatTime(at, { hour: "2-digit", minute: "2-digit" });
 }
@@ -802,16 +829,14 @@ function EndedLine({ card }: { card: Pick<Card, "id" | "ended" | "lifecycleId" |
       data-thread-ended=""
       style={{
         display: "grid",
-        gridTemplateColumns: "34px minmax(0,1fr)",
+        gridTemplateColumns: ROW_COLUMNS,
         gap: 8,
         fontSize: "var(--text-xs)",
         lineHeight: "var(--leading-body)",
         color: "var(--fg-3)",
       }}
     >
-      <span style={{ fontFamily: "var(--font-mono)", fontSize: "var(--text-xs)", paddingTop: 1 }}>
-        {WHO.host.label}
-      </span>
+      <WhoCell who="host" color="var(--fg-3)" />
       <div
         style={{
           minWidth: 0,
@@ -1223,23 +1248,14 @@ function Message({ message }: { message: CardMessage }) {
       data-stage-reveal={reveal ? "entrance" : "static"}
       style={{
         display: "grid",
-        gridTemplateColumns: "34px minmax(0,1fr)",
+        gridTemplateColumns: ROW_COLUMNS,
         gap: 8,
         fontSize: host ? "var(--text-xs)" : "var(--text-sm)",
         lineHeight: "var(--leading-body)",
         color: host ? "var(--fg-3)" : "var(--fg-1)",
       }}
     >
-      <span
-        style={{
-          fontFamily: "var(--font-mono)",
-          fontSize: "var(--text-xs)",
-          color: host ? "var(--fg-3)" : who.color,
-          paddingTop: 1,
-        }}
-      >
-        {who.label}
-      </span>
+      <WhoCell who={message.who} color={host ? "var(--fg-3)" : who.color} />
       <div
         style={{
           minWidth: 0,

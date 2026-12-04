@@ -227,3 +227,18 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* A thread row's who column (CardThread.tsx, WhoCell): every who of the
+   language, one per line, in a box with no height, so the column takes the
+   longest one's width and every row the same. visibility keeps it out of the
+   accessibility tree; generated content is never in the row's text. */
+[data-thread-who] {
+  display: grid;
+}
+[data-thread-who]::after {
+  content: attr(data-thread-who-sizes);
+  white-space: pre;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}

@@ -1,0 +1,18 @@
+{
+  "entries": [
+    {
+      "id": "thread-who-column-fits",
+      "kind": "fix",
+      "area": "cards",
+      "title": "A card thread's author names no longer run into the messages",
+      "body": "In Spanish, Portuguese, French and German, a long author name in a card's thread, such as tripulante, ran over the first words of its message. The column of names now fits the longest one in your language, and every message still starts at the same edge.",
+      "picture": {
+        "dark": "thread-who-column-fits-dark.png",
+        "light": "thread-who-column-fits-light.png",
+        "alt": "A card thread in Spanish with the names tú, oficial and tripulante each clear of their messages, which start at one edge"
+      },
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}
