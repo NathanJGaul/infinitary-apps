@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "build-heap-headroom",
+      "reason": "The build now runs with a 4 GB JavaScript heap, so it no longer runs out of memory on GitHub's hosted Apple silicon Mac; only how the project is built changes, and the app is the same."
+    }
+  ]
+}

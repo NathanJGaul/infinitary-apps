@@ -13,7 +13,7 @@
   "main": "./out/main/index.js",
   "scripts": {
     "dev": "node scripts/dev.ts",
-    "build": "electron-vite build",
+    "build": "node --max-old-space-size=4096 node_modules/electron-vite/bin/electron-vite.js build",
     "start": "electron-vite preview",
     "typecheck": "node scripts/checks-mode.ts typecheck && node scripts/typecheck.ts --pretty",
     "test": "vitest run",
