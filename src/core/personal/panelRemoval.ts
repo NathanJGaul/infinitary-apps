@@ -106,6 +106,10 @@ export type PanelRemovalParts = {
   tasks: { get: (id: string) => { key: string; title: string } | undefined | null };
 };
 
+export function bindPanelRemoval(parts: PanelRemovalParts) {
+  return (id: string, confirmed?: OffPanel) => removePanel(panelRemovalDeps(parts), id, confirmed);
+}
+
 export function panelRemovalDeps(parts: PanelRemovalParts): PanelRemovalDeps {
   return {
     personal: () => parts.personal.snapshot(),
