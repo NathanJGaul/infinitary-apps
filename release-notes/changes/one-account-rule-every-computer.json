@@ -5,9 +5,11 @@
       "kind": "fix",
       "area": "devices",
       "title": "Work on your other computers picks a Claude account the way this Mac does",
-      "body": "A task that runs on another computer now picks among that computer's own subscriptions by the same rule this Mac uses for its own: your preferred account while it has room, then the one with the most allowance left, taking turns among equal ones and skipping any that is used up. Tasks there also wait the way tasks here do: one on a model whose usage credits ran out there waits until that model has room there, and one waiting for an allowance to reset goes on once that computer's own allowance has room again. Before, a task there could be given an account whose allowance was already spent and fail to start even though another account there had room.",
+      "body": "A task that runs on another computer now picks among that computer's own subscriptions by the same rule this Mac uses: your preferred account while it has room, then the one with the most allowance left, taking turns among equal ones and skipping any that is used up. It also waits there as tasks here do, until its model or that computer's allowance has room again. Before, a task there could get an account whose allowance was already spent and fail to start while another account there had room.",
       "noPicture": "This changes which account a task on another computer uses, not how any view looks.",
-      "provenance": { "origin": "change" }
+      "provenance": {
+        "origin": "change"
+      }
     }
   ],
   "exclusions": []

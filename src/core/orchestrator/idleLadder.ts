@@ -148,8 +148,7 @@ export type AccountServeability = {
   cutOff(accountId: string): { class: CutOffClass; since: number; resetsAt?: number } | undefined;
   /**
    * A hold on one model of the account, for usage credits the plan does not
-   * cover (`AccountVault.modelHolds`, or the row a computer that runs work
-   * said of its own account); absent, none.
+   * cover (`AccountVault.modelHolds`, or a computer's row of its own account); absent, none.
    */
   modelHeld?(accountId: string, model: string): { since: number; resetsAt: number } | undefined;
   /** The account's provider as the captain names it. */
@@ -253,7 +252,6 @@ export type IdleLadderHost = {
    * no card is raised for one.
    */
   accountBack?: (taskId: string) => void;
-  /** Whether a quota-reset gate's scope has room again on the task's computer (null, this Mac). */
   quotaGateCleared?: (ref: string, deviceId: string | null) => boolean | Promise<boolean>;
   /**
    * An Automatic task held on its own level's reset, which a computer other
