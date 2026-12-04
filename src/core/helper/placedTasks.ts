@@ -12,7 +12,6 @@ import {
   rmSync,
   statSync,
   writeFileSync,
-  writeSync,
 } from "node:fs";
 import { join, relative, sep } from "node:path";
 import {
@@ -32,6 +31,7 @@ import {
   workOrders,
 } from "@shared/work";
 import { z } from "zod";
+import { writePiece } from "../files/pieces";
 import type { JobRows } from "../jobs/jobManager";
 import { rm } from "../plainFs";
 import { receiveEvidenceFile } from "../tasks/evidenceFile";
@@ -204,27 +204,8 @@ export class PlacedTasks {
       // A retried dispatch may carry a revised card; replace it only after verification.
     }
     const part = `${file}.${piece.sha256}.part`;
-    const bytes = Buffer.from(piece.data, "base64");
-    const held = existsSync(part) ? statSync(part).size : 0;
-    if (piece.offset > held || piece.offset + bytes.length > piece.size)
-      throw new Error("The source file's pieces are incomplete or exceed its size.");
-    const fd = openSync(part, "a+", 0o600);
-    closeSync(fd);
-    const handle = openSync(part, "r+");
-    try {
-      let written = 0;
-      while (written < bytes.length)
-        written += writeSync(
-          handle,
-          bytes,
-          written,
-          bytes.length - written,
-          piece.offset + written,
-        );
-    } finally {
-      closeSync(handle);
-    }
-    if (statSync(part).size !== piece.size) return { file, complete: false };
+    // i18n-exempt: the file's name in writePiece's error, which no person is shown as catalog words
+    if (!(await writePiece(part, piece, "source file")).complete) return { file, complete: false };
     if ((await sha256Of(part)) !== piece.sha256) {
       rmSync(part, { force: true });
       throw new Error("The source file did not arrive unchanged.");

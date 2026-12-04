@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { constants } from "node:fs";
 import { link, lstat, mkdir, open, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { writePiece } from "../files/pieces";
 import { sha256OfFile } from "./handoverFiles";
 
 /** Task-owned evidence only: no archive path or caller-chosen destination enters this writer. */
@@ -80,30 +81,10 @@ export async function receiveEvidenceFile(
       throw Object.assign(new Error("Evidence already exists."), { code: "EEXIST" });
     return { file, complete: true };
   }
-  const handle = await open(
-    part,
-    constants.O_CREAT | constants.O_RDWR | constants.O_NOFOLLOW,
-    0o600,
-  );
   try {
-    const bytes = Buffer.from(piece.data, "base64");
-    const held = (await handle.stat()).size;
-    if (piece.offset > held || piece.offset + bytes.length > piece.size)
-      throw new Error("The evidence file's pieces are incomplete or exceed its size.");
-    let written = 0;
-    while (written < bytes.length) {
-      const result = await handle.write(
-        bytes,
-        written,
-        bytes.length - written,
-        piece.offset + written,
-      );
-      if (!result.bytesWritten) throw new Error("The evidence file could not be written.");
-      written += result.bytesWritten;
-    }
-    if ((await handle.stat()).size !== piece.size) return { file, complete: false };
-    await handle.sync();
-    await handle.close();
+    // i18n-exempt: the file's name in writePiece's error, which no person is shown as catalog words
+    const { complete } = await writePiece(part, piece, "evidence file");
+    if (!complete) return { file, complete: false };
     if ((await sha256OfFile(part)) !== piece.sha256)
       throw new Error("The evidence file did not arrive unchanged.");
     await link(part, file);
@@ -112,7 +93,5 @@ export async function receiveEvidenceFile(
   } catch (error) {
     await rm(part, { force: true });
     throw error;
-  } finally {
-    await handle.close();
   }
 }
