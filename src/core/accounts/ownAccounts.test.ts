@@ -73,6 +73,7 @@ describe.each([
   it("say sign in again for a Pi account whose refresh token the provider refused, never asking its meter", async () => {
     const signIn = await refusingSignInServer();
     vi.stubEnv("KIMI_CODE_OAUTH_HOST", signIn.url);
+    vi.stubEnv("PI_OFFLINE", "1");
     const dataDir = scratchDir("own-accounts-");
     seedLapsedKimi(dataDir);
     const meter: string[] = [];
@@ -80,10 +81,20 @@ describe.each([
       meter.push(url);
       return { status: 500, json: {} };
     };
+    // Building the account's runtime starts Pi's catalog refresh, which reads
+    // auth.json under its lock after the reading returns; the test ends once
+    // it settles so nothing writes into the folder as it is removed.
+    let catalogRefreshed!: () => void;
+    const settled = new Promise<void>((resolve) => {
+      catalogRefreshed = resolve;
+    });
     const own = createOwnAccounts({
       paths: { accountsDir: join(dataDir, "accounts") },
       store: {
-        pi: new PiAccountBackend({ modelsPath: join(dataDir, "pi-base", "models.json") }),
+        pi: new PiAccountBackend({
+          modelsPath: join(dataDir, "pi-base", "models.json"),
+          onCatalogRefreshed: catalogRefreshed,
+        }),
         backends: [],
         packaged: false,
         claudeConfigDir: () => join(dataDir, "claude"),
@@ -106,5 +117,6 @@ describe.each([
     });
     expect(signIn.refreshes()).toBeGreaterThan(0);
     expect(meter).toEqual([]);
+    await settled;
   });
 });
