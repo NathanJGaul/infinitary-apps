@@ -22,6 +22,7 @@ import type {
 } from "@shared/usageConnection";
 import type { AxiChannel } from "./axi/channel";
 import type { Batches } from "./batches/batches";
+import type { ComputerPort } from "./computers/computers";
 import type { HomeSource } from "./connection/connection";
 import type { DecisionModels } from "./decisions/decisionModel";
 import type { EventScreenOffer } from "./decisions/eventScreenOffer";
@@ -362,6 +363,11 @@ export type CoreServices = {
    * Settings -> Intelligence draws it (docs/helper.md, "Its own sign-ins").
    */
   deviceSignIns: DeviceSignIns;
+  /**
+   * The computer port (src/core/computers/): the home at null and each
+   * computer that runs work by its id, read and changed the same way.
+   */
+  computerPort: ComputerPort;
   /** The person's open proposed changes where their projects live: the `forge.changes` read. */
   forgeChanges: () => Promise<ForgeChangesView>;
   forgeProjects: (host: string) => Promise<import("@shared/forges").ForgeProject[]>;

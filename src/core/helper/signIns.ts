@@ -1,17 +1,13 @@
 import type { AccountView } from "@shared/accounts";
 import type { AuthPromptView } from "@shared/providers";
 import {
-  ACCOUNT_LIST_ID_MAX,
   type ComputerSignIns,
   isSignInOrderChannel,
-  SERVED_MODELS_MAX,
   type SignInOrderChannel,
   type SignInOrderRequest,
   type SignInStep,
-  servedForHome,
   signInOrders,
 } from "@shared/signIns";
-import { claudeReasoningCapabilities } from "../claude/reasoning";
 import type { SavedResetReach } from "../codex/savedReset";
 import {
   redeemOwnSavedReset,
@@ -19,6 +15,7 @@ import {
   setOwnUseSavedResets,
   signOutCodexHome,
 } from "../codex/savedResets";
+import { signInsReport } from "../computers/signInsReport";
 import { contractChange, listsChange } from "../connection/contractChanges";
 import type { HostKeychain } from "../host";
 import type { AuthInteractionBridge } from "../pi/piAuth";
@@ -114,41 +111,16 @@ export class SignInHost {
   }
 
   /** What this computer can sign in to and is signed in to, with its allowance. */
-  async list(): Promise<ComputerSignIns> {
+  list(): Promise<ComputerSignIns> {
     const { accounts, forges } = this.options;
-    return {
-      providers: accounts.providers(),
+    return signInsReport({
+      ...accounts,
+      forges: forges.view,
       // Which login a Claude account uses (`AccountView.claudeLogin`) goes
       // only to a home that reads it; that it is there at all tells the
       // home this computer keeps each Claude account in a folder of its own.
-      accounts: rowsForHome(await accounts.vault.views(), this.options.homeChanges?.()),
-      quota: accounts.allowance(),
-      forges: forges.view(),
-      // Always present, so a home can tell this computer from one too old to say.
-      custom: accounts.vault.customViews(),
-      served: accounts.vault.availableModelsByAccount().map((row) => ({
-        accountId: row.accountId,
-        ...accountListOf(accounts, row.accountId),
-        models: servedForHome(
-          row.providerId,
-          row.models.map((model) => {
-            if (model.provider === "anthropic-claude")
-              return { ...model, reasoningCapabilities: claudeReasoningCapabilities(model.id) };
-            const speeds =
-              model.provider === "openai-codex"
-                ? accounts.speedCapabilities?.(row.accountId, model.id)
-                : undefined;
-            const speedsUntil = speeds
-              ? accounts.speedExpiresAt?.(row.accountId, model.id)
-              : undefined;
-            return {
-              ...model,
-              ...(speeds && speedsUntil ? { speeds: [...speeds], speedsUntil } : {}),
-            };
-          }),
-        ),
-      })),
-    };
+      rows: (views) => rowsForHome(views, this.options.homeChanges?.()),
+    });
   }
 
   /** Tells the home its sign-ins again once the model checks a home edit started end. */
@@ -532,19 +504,6 @@ export class SignInHost {
       this.options.log(`a sign-in step did not reach the home: ${messageOf(error)}`);
     }
   }
-}
-
-/**
- * A Codex or Grok account's own list, for the home's rail; nothing for any
- * other account. An id the home's reading would refuse (`accountList`'s
- * bounds in src/shared/signIns.ts) is left out here, so one odd id never
- * makes the whole answer unreadable at the home.
- */
-function accountListOf(accounts: ComputerAccounts, accountId: string): { accountList?: string[] } {
-  const list = accounts.accountList?.(accountId);
-  if (!list) return {};
-  const ids = list.filter((id) => id.length >= 1 && id.length <= ACCOUNT_LIST_ID_MAX);
-  return { accountList: ids.slice(0, SERVED_MODELS_MAX) };
 }
 
 function messageOf(error: unknown): string {

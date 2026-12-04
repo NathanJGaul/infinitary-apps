@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "computer-port-sign-ins",
+      "reason": "Internal: the home reads and changes its own accounts and each work computer's through one computer port, and one function builds the sign-ins report on both; renaming, pausing, preferring, Keep going on credits and disconnecting work as before."
+    }
+  ]
+}

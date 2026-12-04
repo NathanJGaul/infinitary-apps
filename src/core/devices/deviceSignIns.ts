@@ -210,6 +210,12 @@ export class DeviceSignIns {
     return this.narrowed(this.said.get(deviceId)?.signIns ?? null);
   }
 
+  /** When the home heard what `lastSaid` answers; undefined when that is nothing. */
+  saidAt(deviceId: string): number | undefined {
+    const said = this.said.get(deviceId);
+    return said?.signIns ? said.asOf : undefined;
+  }
+
   didNotAnswer(deviceId: string): boolean {
     return this.said.get(deviceId)?.unanswered === true;
   }

@@ -1,5 +1,6 @@
 import type { ProviderView } from "@shared/providers";
 import { PROVIDER_CATALOG } from "@shared/providers";
+import type { AccountVault } from "../pi/accountVault";
 import type { AccountBackend } from "./accountBackend";
 
 /**
@@ -56,4 +57,21 @@ export function buildProviderViews(sources: ProviderViewSources): ProviderView[]
     });
   }
   return views;
+}
+
+/** A computer's provider rows over its own store: Pi's providers and the other backends it runs. */
+export function providerViewsOf(
+  vault: Pick<AccountVault, "list" | "connectedSync">,
+  pi: { providers: () => ProviderView[] },
+  backends: AccountBackend[],
+): ProviderView[] {
+  return buildProviderViews({
+    piProviders: () => pi.providers(),
+    backends: new Map(backends.map((backend) => [backend.id, backend] as const)),
+    accounts: () =>
+      vault.list().map((account) => ({
+        providerId: account.providerId,
+        connected: vault.connectedSync(account.id),
+      })),
+  });
 }

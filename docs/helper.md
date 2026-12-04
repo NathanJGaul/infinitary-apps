@@ -1604,10 +1604,11 @@ A feature that touches what a computer holds, its sign-ins, allowance, models, c
 1. **The owner.**
    The part that holds the data is one class, built on every computer by one function that the home's `createServices` (`src/core/services.ts`) and this mode's `startHelper` (`src/core/helper/run.ts`) both call, with every option that carries a rule required, so neither side can leave one out.
 2. **The report.**
-   The computer says what it holds in one typed shape per area, built by one function on every computer; the home builds the same shape of itself in process, as `SignInHost.list` (`src/core/helper/signIns.ts`) builds `ComputerSignIns` from the same vault calls the home uses.
+   The computer says what it holds in one typed shape per area, built by one function on every computer; the home builds the same shape of itself in process, as `signInsReport` (`src/core/computers/signInsReport.ts`) builds `ComputerSignIns` for `SignInHost.list` there and for the home's own adapter here.
 3. **The rule.**
-   The rule lives at the home and reads those facts and sends its orders through one computer port, where null names the home: one adapter answers the home by direct calls, the other another computer by its last report and orders over the connection.
-   `ComputerResources` (`src/core/placed/computerResources.ts`) and `SessionFactories` with `PlacedSessions.factories` already work this way, and one suite (`tests/helpers/sessionContract.ts`) runs on both adapters.
+   The rule lives at the home and reads those facts and sends its orders through the computer port, `ComputerPort.at(deviceId or null)` (`src/core/computers/computers.ts`), where null names the home: one adapter answers the home by direct calls (`homeComputer.ts`), the other a computer that runs work by its last report and orders over the connection (`deviceComputer.ts`).
+   A `Computer` there carries its place words, its reach, the contract changes it supports, and its sign-ins: what it last said with its age, asking now, and each change to one of its own accounts.
+   One suite (`tests/helpers/computerContract.ts`) runs on both adapters, as `tests/helpers/sessionContract.ts` does for `SessionFactories` with `PlacedSessions.factories`; `ComputerResources` (`src/core/placed/computerResources.ts`) works the same way.
 4. **The differences.**
    What differs between computers is a fact on the port, which the rule reads for every computer: the computer is out of reach, its report has an age, its contract is older and lacks a change, or nobody sits at it to answer a prompt or a browser, so the home draws the step.
    The rule handles each fact the same way wherever the work runs and never asks whether it runs at the home.

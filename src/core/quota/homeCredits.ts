@@ -1,6 +1,7 @@
 import { saidLine } from "@shared/i18n/said";
 import { AutoSavedResets, type SavedResetModels } from "../codex/autoSavedResets";
 import { SavedResets, savedResetReach, takesSavedReset } from "../codex/savedResets";
+import type { ComputerPort } from "../computers/computers";
 import type { CoreServices } from "../coreServices";
 import type { DeviceSignIns } from "../devices/deviceSignIns";
 import type { EventSeam } from "../eventSeam";
@@ -17,19 +18,20 @@ import type { QuotaService } from "./quotaService";
  * where the quota, routing and devices that call them are built.
  */
 export function startHomeCredits(options: {
-  homeQuota: Pick<HomeQuota, "setKeepGoingOnCredits" | "noteCredits">;
+  homeQuota: Pick<HomeQuota, "noteCredits">;
   vault: AccountVault;
   quota: Pick<QuotaService, "latest" | "refresh">;
   deviceSignIns: DeviceSignIns;
+  computerPort: Pick<ComputerPort, "at">;
   cards: CreditsCardsOptions["cards"];
   models: SavedResetModels;
   version: string;
   broadcastEvent: EventSeam["broadcastEvent"];
 }) {
-  const { homeQuota, vault, quota, deviceSignIns, cards, models, version, broadcastEvent } =
-    options;
+  const { homeQuota, vault, quota, deviceSignIns, computerPort, cards, models, version } = options;
+  const { broadcastEvent } = options;
   const creditsCards = new CreditsCards({
-    setHere: (accountId, on) => homeQuota.setKeepGoingOnCredits(accountId, on),
+    at: (deviceId) => computerPort.at(deviceId),
     onHere: (accountId) => vault.keepsGoingOnCredits(accountId),
     latest: () => quota.latest(),
     noteHere: (snapshot) => homeQuota.noteCredits(snapshot),

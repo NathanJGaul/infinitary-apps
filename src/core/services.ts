@@ -19,7 +19,7 @@ import type { WorkPosture } from "@shared/workPosture";
 import { startClaudeAccountCards } from "./accounts/claudeAccountCardsHost";
 import { startClaudeAccountCardsThere } from "./accounts/claudeAccountCardsThere";
 import { CredentialHealthService } from "./accounts/credentialHealthService";
-import { buildProviderViews } from "./accounts/providerViews";
+import { providerViewsOf } from "./accounts/providerViews";
 import { AntigravityHome } from "./antigravity/antigravityHome";
 import { initAttachmentsDir } from "./attachments";
 import { recoverAtBoot } from "./bootRecovery";
@@ -31,6 +31,7 @@ import { claudeReportingDeps } from "./claude/claudeCostPolicy";
 import { defaultClaudeConfigDir } from "./claude/claudeQuota";
 import { createClaudeSessionFactory } from "./claude/session";
 import { type SavedResets, signOutCodexHome } from "./codex/savedResets";
+import { computerPortOf } from "./computers/computers";
 import type { CoreServices } from "./coreServices";
 import { CORRECTION_CASES, CORRECTION_QUESTIONS } from "./decisions/correctionConsumer";
 import { startHomeDecisions } from "./decisions/homeDecisions";
@@ -1511,11 +1512,25 @@ export async function createServices(
       providerName: (providerId) => flagship.providerNameOf(providerId),
       note: (text) => broadcastEvent({ type: "firstmate_note", text }),
     });
+  const providerViews = () => providerViewsOf(vault, auth, [claudeBackend, antigravity.backend]);
+  const computerPort = computerPortOf(
+    {
+      providers: providerViews,
+      forges: forgeSignIns,
+      vault,
+      homeQuota,
+      upkeep: { served, settings, slots, firstmate, sessions: supervisor.sessions, emit },
+      firstRun: () => firstLaunch.firstRun,
+      now: ticker.now,
+    },
+    { signIns: deviceSignIns, reachOf, changesOf: (id) => workDevices.version(id)?.changes },
+  );
   const credits = startHomeCredits({
     homeQuota,
     vault,
     quota,
     deviceSignIns,
+    computerPort,
     cards: supervisor.cards.hostCards,
     models: decisions,
     version: host.app.version,
@@ -1677,16 +1692,8 @@ export async function createServices(
     step,
     jobs,
     shellGroups,
-    providerViews: () =>
-      buildProviderViews({
-        piProviders: () => auth.providers(),
-        backends: new Map([claudeBackend, antigravity.backend].map((b) => [b.id, b] as const)),
-        accounts: () =>
-          vault.list().map((account) => ({
-            providerId: account.providerId,
-            connected: vault.connectedSync(account.id),
-          })),
-      }),
+    providerViews,
+    computerPort,
     availableModels,
     slots,
     servedModels: served,

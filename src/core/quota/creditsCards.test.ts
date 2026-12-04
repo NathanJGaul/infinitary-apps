@@ -104,17 +104,22 @@ function home(
   const sent: [string, string, boolean][] = [];
   const notes: string[] = [];
   const cards = new CreditsCards({
-    setHere: () => {
-      throw new Error("this Mac's own switch is not this account's");
-    },
+    at: (deviceId) => ({
+      signIns: {
+        said: async () => null,
+        fresh: async () => null,
+        set: async (change) => {
+          if (deviceId === null) throw new Error("this Mac's own switch is not this account's");
+          if (change.kind !== "keep-going") throw new Error(`no ${change.kind} here`);
+          sent.push([deviceId, change.accountId, change.on]);
+          signIns.now = said(100, change.on);
+        },
+      },
+    }),
     onHere: () => false,
     latest: () => undefined,
     noteHere: () => [],
     computers: {
-      keepGoing: async (deviceId, accountId, on) => {
-        sent.push([deviceId, accountId, on]);
-        signIns.now = said(100, on);
-      },
       lastSaid: (deviceId) => (deviceId === "mini" ? signIns.now : null),
       placeOf: (deviceId) =>
         deviceId === "mini" ? signInPlace({ name: "Mac mini", onThisMac: false }) : undefined,

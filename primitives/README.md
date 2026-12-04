@@ -51,7 +51,7 @@ They have no page here; the manuals linked beside each own them.
 - Accounts and allowance: model access and honest availability without exposing credentials ([`docs/quota.md`](../docs/quota.md), [`docs/architecture.md`](../docs/architecture.md) §16).
 - Durable messages: steers and wakes reach agents across turns and restarts ([`docs/inbox.md`](../docs/inbox.md), [`docs/report-sort.md`](../docs/report-sort.md)).
 - Work devices: work runs on another computer without a second fleet ([`docs/devices.md`](../docs/devices.md), [`docs/helper.md`](../docs/helper.md), [`docs/view.md`](../docs/view.md), [`docs/connection.md`](../docs/connection.md)).
-  A rule about what every computer keeps is written once: the home reads each computer, itself included as null, through one computer port, as `ComputerResources`, `SessionFactories` with `PlacedSessions.factories` and the work mode's ask-the-home `AxiChannel` grants already do, and a second path stands only for a listed reason ([`docs/helper.md`](../docs/helper.md), "A new feature").
+  A rule about what every computer keeps is written once: the home reads each computer, itself included as null, through the computer port (`ComputerPort.at` in `src/core/computers/`), as `ComputerResources`, `SessionFactories` with `PlacedSessions.factories` and the work mode's ask-the-home `AxiChannel` grants already do, and a second path stands only for a listed reason ([`docs/helper.md`](../docs/helper.md), "A new feature").
 
 ## How these pages relate to the manuals
 

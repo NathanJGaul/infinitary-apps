@@ -9,6 +9,7 @@ import {
   forgeStartProblemText,
 } from "@shared/forges";
 import type { ComputerForges, SignInStep } from "@shared/signIns";
+import { computerForgesOf } from "../computers/signInsReport";
 import {
   type ForgeServer,
   type ForgeSignInEnding,
@@ -172,16 +173,14 @@ export function startComputerForges(options: ComputerForgesOptions): HeldForges 
   const servers = options.servers ?? forgeSignInServers({ packaged: options.packaged });
   let told = "";
   const view = (): ComputerForges => {
-    const whole = signIns.view();
+    const whole = computerForgesOf(signIns.view());
     const signedIn = new Set(whole.signIns.map((row) => row.host));
     return {
-      signIns: whole.signIns.map(({ projects: _here, ...row }) => row),
+      ...whole,
       // A host of a kind of server gets a row once it is signed in to here;
       // until then its kind's chip offers it, so an older home, which knows
       // only the code, is never offered a host it would start a code for.
       hosts: whole.hosts.filter((host) => !host.server || signedIn.has(host.host)),
-      ...(whole.servers?.length ? { servers: whole.servers } : {}),
-      ...(whole.githubCli ? { githubCli: true } : {}),
     };
   };
   const signIns: ForgeSignIns = new ForgeSignIns({

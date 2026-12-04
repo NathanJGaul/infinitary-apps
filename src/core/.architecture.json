@@ -223,6 +223,12 @@
       "group": "Other computers"
     },
     {
+      "name": "computers",
+      "path": "src/core/computers",
+      "about": "The computer port: the home and each computer that runs work, read and changed alike",
+      "group": "Other computers"
+    },
+    {
       "name": "homeMove",
       "path": "src/core/homeMove",
       "about": "Moving the live first mate to another computer",
@@ -417,6 +423,51 @@
     }
   ],
   "links": [
+    {
+      "from": "dispatcher",
+      "to": "computers",
+      "why": "changes an account on the computer that holds it"
+    },
+    {
+      "from": "quota",
+      "to": "computers",
+      "why": "turns Keep going on credits where the account lives"
+    },
+    {
+      "from": "computers",
+      "to": "devices",
+      "why": "reads and changes a computer's own sign-ins"
+    },
+    {
+      "from": "computers",
+      "to": "pi",
+      "why": "reads and changes the home's own accounts"
+    },
+    {
+      "from": "computers",
+      "to": "models",
+      "why": "reports what each account's served models list"
+    },
+    {
+      "from": "computers",
+      "to": "claude",
+      "why": "reads Claude models' reasoning levels"
+    },
+    {
+      "from": "computers",
+      "to": "connection",
+      "why": "reads which contract changes a computer lists"
+    },
+    {
+      "from": "helper",
+      "to": "computers",
+      "why": "builds its sign-ins report"
+    },
+    {
+      "from": "computers",
+      "to": "shared",
+      "why": "reads sign-in and device shapes"
+    },
     {
       "from": "axi",
       "to": "browser",

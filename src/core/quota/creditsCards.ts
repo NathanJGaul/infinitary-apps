@@ -1,6 +1,7 @@
 import type { Card } from "@shared/cards";
 import type { QuotaSnapshotView } from "@shared/quota";
 import type { ComputerSignIns, SignInPlace } from "@shared/signIns";
+import type { Computer } from "../computers/computers";
 import { creditsOfferCard, creditsOfferCardId } from "../orchestrator/hostCards";
 import {
   type CreditsOffer,
@@ -17,8 +18,8 @@ import {
  * that computer, so the home only sends it there and reads its rows back.
  */
 export type CreditsCardsOptions = {
-  /** This Mac's own switch, saved in its vault (`HomeQuota.setKeepGoingOnCredits`). */
-  setHere: (accountId: string, on: boolean) => void;
+  /** Each computer's own accounts, where the switch is saved (`ComputerPort`). */
+  at: (deviceId: string | null) => Pick<Computer, "signIns">;
   /** Whether this Mac's own account's switch is on, held by a refusal or not. */
   onHere: (accountId: string) => boolean;
   /** This Mac's newest allowance reading. */
@@ -27,7 +28,6 @@ export type CreditsCardsOptions = {
   noteHere: (snapshot: QuotaSnapshotView) => string[];
   /** Each computer that runs work's own sign-ins and its switch there (`DeviceSignIns`). */
   computers: {
-    keepGoing: (deviceId: string, accountId: string, on: boolean) => Promise<unknown>;
     lastSaid: (deviceId: string) => ComputerSignIns | null;
     placeOf: (deviceId: string) => Pick<SignInPlace, "where" | "said"> | undefined;
     /** Whether that computer can use a saved reset now: it takes the order and is in reach. */
@@ -57,8 +57,7 @@ export class CreditsCards {
 
   /** Turns an account's switch; with `deviceId`, that computer's own, saved there. */
   async setKeepGoing(accountId: string, on: boolean, deviceId?: string): Promise<void> {
-    if (deviceId) await this.options.computers.keepGoing(deviceId, accountId, on);
-    else this.options.setHere(accountId, on);
+    await this.options.at(deviceId ?? null).signIns.set({ kind: "keep-going", accountId, on });
     if (on)
       this.options.cards.withdrawHostCard(creditsOfferCardId(accountId, deviceId), "kept going");
   }

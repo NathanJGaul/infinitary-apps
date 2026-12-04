@@ -1296,7 +1296,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
       return { ok: true as const };
     },
 
-    ...accountHandlers(services, emit),
+    ...accountHandlers(services),
     ...resetHandlers(services, host),
 
     // The sign-ins where projects live (git integration PR 1.2): the

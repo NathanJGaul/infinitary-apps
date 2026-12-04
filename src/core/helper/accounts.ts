@@ -1,10 +1,9 @@
 import { join } from "node:path";
 import type { CrewSpeed } from "@shared/crewSpeed";
-import { backendForProvider, CLAUDE_PROVIDER_ID, type ProviderView } from "@shared/providers";
+import { CLAUDE_PROVIDER_ID, type ProviderView } from "@shared/providers";
 import { KEYCHAIN_VALUE_FAILURE_THERE, type QuotaSnapshotView } from "@shared/quota";
-import type { AccountBackend } from "../accounts/accountBackend";
 import { CredentialHealthService } from "../accounts/credentialHealthService";
-import { buildProviderViews } from "../accounts/providerViews";
+import { providerViewsOf } from "../accounts/providerViews";
 import { readClaudeBedrockSetup } from "../claude/claudeAccess";
 import { ClaudeAuthBackend } from "../claude/claudeAuth";
 import {
@@ -13,6 +12,7 @@ import {
   defaultClaudeConfigDir,
   readClaudeStore,
 } from "../claude/claudeQuota";
+import { servedLists } from "../computers/signInsReport";
 import { absentKeychain, type HostKeychain } from "../host";
 import {
   type AccountStoreOptions,
@@ -82,9 +82,10 @@ export type ComputerAccounts = {
    */
   readModels?: (accountId: string) => Promise<void>;
   /**
-   * The ids a Codex or Grok account's own list named at its last successful
-   * read here, which the home narrows this computer's list by behind its own
-   * rail (`narrowServedThere`); undefined for any other account, or with none.
+   * The ids an account's own list named at its last successful read here,
+   * which the home narrows this computer's list by behind its own rail
+   * (`narrowServedThere`); the report keeps it only for a Codex or Grok
+   * account (`signInsReport`).
    */
   accountList?: (accountId: string) => readonly string[] | undefined;
   /** Stops the clock that reads the allowance and renews what is expiring. */
@@ -166,16 +167,7 @@ export async function startComputerAccounts(
       ...(options.log ? { log: options.log } : {}),
     },
   );
-  const providers = () =>
-    buildProviderViews({
-      piProviders: () => base.providers(),
-      backends: new Map<string, AccountBackend>([[claude.id, claude]]),
-      accounts: () =>
-        vault.list().map((account) => ({
-          providerId: account.providerId,
-          connected: vault.connectedSync(account.id),
-        })),
-    });
+  const providers = () => providerViewsOf(vault, base, [claude]);
 
   // Claude's allowance is read with the account's own login - its folder's,
   // or the terminal's for an account connected before accounts had folders
@@ -337,13 +329,7 @@ export async function startComputerAccounts(
   return {
     vault,
     readModels,
-    accountList: (accountId) => {
-      const account = vault.get(accountId);
-      if (!account || backendForProvider(account.providerId) !== "pi") return undefined;
-      return served.read(accountId)?.models.map((model) => model.id);
-    },
-    speedCapabilities: (accountId, id) => served.speeds(accountId, id),
-    speedExpiresAt: (accountId, id) => served.speedExpiresAt(accountId, id),
+    ...servedLists(served),
     providers,
     allowance: stamped,
     readAllowance,
