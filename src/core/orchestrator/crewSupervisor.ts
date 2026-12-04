@@ -706,7 +706,7 @@ export class CrewSupervisor {
       placement: this.placement,
       reviews: this.reviews,
       runtime: (taskId) => this.tasks.get(taskId),
-      releaseSession: (runtime) => this.sessions.releaseSession(runtime),
+      releaseSession: (runtime, ended) => this.sessions.releaseSession(runtime, ended),
       forgetRuntime: (taskId) => {
         this.tasks.delete(taskId);
       },
@@ -1466,7 +1466,7 @@ export class CrewSupervisor {
       if (runtime) {
         runtime.turn.request("cancel");
         await runtime.session?.abort().catch(() => {});
-        this.sessions.releaseSession(runtime);
+        this.sessions.releaseSession(runtime, true);
         this.tasks.delete(record.id);
       }
       await rm(join(this.options.paths.crewmatesDir, record.id), {

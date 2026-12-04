@@ -1459,7 +1459,7 @@ export class CrewSessions {
         undeliveredRows,
       );
     }
-    this.releaseSession(task);
+    this.releaseSession(task, true);
     this.core.tasks.delete(task.id);
     this.core.settling.locks.turnEnded(task.id);
     this.core.options.personal?.endLiveTask(task.id);
@@ -1510,7 +1510,7 @@ export class CrewSessions {
     runtime.turn.request("settle");
     return (async () => {
       await runtime.session?.abort().catch(() => {});
-      this.releaseSession(runtime);
+      this.releaseSession(runtime, true);
       this.core.tasks.delete(taskId);
     })();
   }
@@ -1524,15 +1524,15 @@ export class CrewSessions {
    * Only usage: the task is closing, and its state, feed and cards are not
    * the settling turn's to change. A turn that already settled was recorded
    * by the task's own subscriber and emits nothing more, so nothing is
-   * counted twice.
+   * counted twice. `ended` says the task itself stops or closes here.
    */
-  releaseSession(runtime: TaskRuntime): void {
+  releaseSession(runtime: TaskRuntime, ended = false): void {
     this.core.turns.turnOver(runtime.id);
-    this.disposeSession(runtime);
+    this.disposeSession(runtime, ended);
   }
 
   /** The session goes; a turn it is still settling is owed to the usage ledger (`releaseSession`). */
-  private disposeSession(runtime: TaskRuntime): void {
+  private disposeSession(runtime: TaskRuntime, ended = false): void {
     const session = runtime.session;
     // A copy replaced by an update waits for every client to be gone, so
     // each conversation is written down before the new copy reads it.
@@ -1554,12 +1554,13 @@ export class CrewSessions {
     }
     const following = runtime.unsubscribe?.();
     runtime.unsubscribe = undefined;
-    // Its follower is gone, so the client's own end is never heard: the
-    // home lets go of a client only once its background tasks ended
-    // (`keepsClient`, the move's eligibility) or when its task stops or
-    // closes, when nobody waits on them, so their rows go (`JobEnds`). A
-    // quit marked them first (`CrewSupervisor.disposeAll`).
-    this.core.jobEnds.clientClosed(runtime.id);
+    // Its follower is gone, so the client's own end is never heard here: as
+    // that end does (`CrewToolHooks.clientEnded`), a task that goes on is
+    // told its client's background tasks ended, and one that stops or
+    // closes has nobody waiting, so their rows go (`JobEnds`). A quit marked
+    // them first (`CrewSupervisor.disposeAll`).
+    if (ended || runtime.turn.closing) this.core.jobEnds.clientClosed(runtime.id);
+    else this.core.jobEnds.clientEnded(runtime.id);
     if (following) {
       const released = following.finally(() => this.releasing.delete(released));
       this.releasing.add(released);

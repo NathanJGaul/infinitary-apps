@@ -163,6 +163,39 @@ describe("the durable inbox (design A)", () => {
     });
     // The next start tells only the rows it finds (`JobEnds.recover`).
     expect(new JobStore(db).rows()).toEqual([]);
+    // Nobody waits on a closed task's work: nothing tells its end.
+    expect(JSON.stringify(db.prepare("SELECT payload FROM inbox").all())).not.toContain(
+      "bybac1mss",
+    );
+    expect(crewmate.promptCalls.join("\n")).not.toContain("bybac1mss");
+    await supervisor.disposeAll();
+  });
+
+  // The plan's exactly-once rule (INF-8661 part 9): a task that goes on
+  // when the home lets go of its conversation is told its client's
+  // background task ended with it, as the client's own end tells it.
+  it("tells a task that goes on that its client's background task ended when the home lets its conversation go", async () => {
+    const crewmate = fakeCrewmate();
+    const { supervisor, db } = clockedSetup(crewmate);
+    const { taskId } = await supervisor.intake.commission({
+      title: "Suite",
+      intent: intentOf("Start"),
+    });
+    await settle();
+    crewmate.finishPrompt();
+    await settle();
+    crewmate.emit({
+      type: "background_work_changed",
+      count: 1,
+      tasks: [{ id: "bybac1mss", description: "Run the long suite" }],
+    });
+
+    supervisor.placedLetGo(taskId, undefined, true);
+    await settle();
+    expect(new JobStore(db).rows()).toEqual([]);
+    expect(crewmate.promptCalls.at(-1)).toContain(
+      '[job] background job bybac1mss did not finish: "Run the long suite" was stopped',
+    );
     await supervisor.disposeAll();
   });
 
