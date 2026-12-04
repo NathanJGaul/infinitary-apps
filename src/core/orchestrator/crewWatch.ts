@@ -314,10 +314,13 @@ export class CrewWatch {
     ended?: Extract<FmEvent, { type: "firstmate_note" }>,
   ): Told {
     const inbox = this.core.options.inbox;
-    const enqueue = (): boolean =>
-      typeof result !== "string" && result.once !== undefined
-        ? inbox.enqueueOnce(taskId, { ...result, once: result.once }) !== null
-        : (inbox.enqueue(taskId, result), true);
+    // False when the lane already kept this wake's once-key.
+    const enqueue = (): boolean => {
+      if (typeof result !== "string" && result.once !== undefined)
+        return inbox.enqueueOnce(taskId, { ...result, once: result.once }) !== null;
+      inbox.enqueue(taskId, result);
+      return true;
+    };
     const task = this.core.tasks.get(taskId);
     if (task?.session && !task.turn.closing) {
       this.noteTaskActivity(task);

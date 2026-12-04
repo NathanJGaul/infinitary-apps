@@ -393,7 +393,10 @@ describe("JobManager (R2: the exit is the wake)", () => {
     const told: JobExit[] = [];
     const ends = new JobEnds({
       store: new JobStore(db),
-      tell: (end) => (told.push(end), "kept"),
+      tell: (end) => {
+        told.push(end);
+        return "kept";
+      },
       now: () => 5_000,
     });
     ends.recover();

@@ -297,6 +297,7 @@ export class JobEnds {
         },
         (error: unknown) => {
           // Its row stays, so a retry or the next start tells it again.
+          // i18n-exempt: a line in the app's own log, for a developer.
           this.options.log?.(
             `the end of job ${row.id} was not told: ${error instanceof Error ? error.message : String(error)}`,
           );

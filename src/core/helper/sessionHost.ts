@@ -67,7 +67,6 @@ import { followCompletions } from "../session/followCompletions";
 import { OpenReads } from "../session/openReads";
 import type { PersonalVersion } from "../session/personalSet";
 import {
-  type ClientBackgroundTask,
   LOCAL_MACHINE_ID,
   type ModelSession,
   type SessionBackend,
@@ -86,7 +85,7 @@ import { changeRecoveryCheck, sameNames } from "../session/workRecovery";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
 import { type CommitName, withCommitName } from "../workspace/commitName";
 import { keepOrdered, type PersonalCopy } from "./personalCopy";
-import type { PlacedJob, PlacedTaskState, PlacedTasks } from "./placedTasks";
+import type { PlacedTaskState, PlacedTasks } from "./placedTasks";
 import { SecretUsesThere } from "./secretUses";
 import {
   filesCommand,

@@ -232,6 +232,14 @@ export const LEDGER: Ledger = {
         { path: "src/core/placed/placedSession.ts", name: "ended" },
       ],
     },
+    "busy-and-idle-let-go": {
+      merges: "restart-rules",
+      sides: [
+        { path: "src/core/orchestrator/crewSessions.ts", name: "conversationBusy" },
+        { path: "src/core/placed/placedSession.ts", name: "isStreaming" },
+        { path: "src/core/helper/sessionHost.ts", name: "busy" },
+      ],
+    },
     "outside-data-pass": {
       merges: "restart-rules",
       sides: [
