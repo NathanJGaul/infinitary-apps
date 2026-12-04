@@ -5,7 +5,7 @@ import type { ScriptedCall } from "../../helpers/scriptedCalls";
 import { pictureFile, writeFilesCalls } from "../crewCards";
 import { DEMO_POSTER } from "../demoFixtures";
 import type { Scenario } from "../mockProvider";
-import { calledTool } from "../providerRequest";
+import { calledTool, toolCallCount } from "../providerRequest";
 
 /**
  * Marker prompt (sound clips, `tests/e2e/card-sound.spec.ts`): the mock
@@ -63,9 +63,7 @@ export const soundCard: Scenario =
       };
     }
     if (!calledTool(latestUserTail, "emit_card")) return { calls: [soundNote(PICTURES_AS_SOUND)] };
-    const emits = ['"name":"emit_card","arguments"', '"name": "emit_card", "arguments"']
-      .map((call) => latestUserTail.split(call).length - 1)
-      .reduce((sum, count) => sum + count, 0);
+    const emits = toolCallCount(latestUserTail, "emit_card");
     if (emits === 1 && latestUserTail.includes(SOUND_HOLDS_PICTURES)) {
       return { calls: [soundNote(SOUND_CLIP.path)] };
     }

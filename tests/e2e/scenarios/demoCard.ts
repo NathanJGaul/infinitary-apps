@@ -4,7 +4,7 @@ import type { ScriptedCall } from "../../helpers/scriptedCalls";
 import { demoCardCall, pictureFile, writeChangePicturesCalls, writeFilesCalls } from "../crewCards";
 import { DEMO_POSTER, DEMO_RECORDING } from "../demoFixtures";
 import type { Scenario } from "../mockProvider";
-import { calledTool, providerMessages } from "../providerRequest";
+import { calledTool, providerMessages, toolCallCount } from "../providerRequest";
 
 /**
  * Marker prompt (demo recordings, `tests/e2e/card-demo.spec.ts`): the mock
@@ -67,9 +67,7 @@ export const demoCard: Scenario =
       if (!calledTool(latestUserTail, "emit_card")) {
         return { calls: [demoCardCall(BROKEN_DEMO)] };
       }
-      const emits = ['"name":"emit_card","arguments"', '"name": "emit_card", "arguments"']
-        .map((call) => latestUserTail.split(call).length - 1)
-        .reduce((sum, count) => sum + count, 0);
+      const emits = toolCallCount(latestUserTail, "emit_card");
       if (emits === 1 && latestUserTail.includes(DEMO_REFUSAL)) {
         return { calls: [demoCardCall(DEMO_RECORDING.path)] };
       }

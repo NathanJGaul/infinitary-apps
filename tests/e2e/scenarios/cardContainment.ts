@@ -4,7 +4,7 @@ import type { ScriptedCall } from "../../helpers/scriptedCalls";
 import { shellJobsRunning } from "../browserScript";
 import { INLINE_PNG, writeFilesCalls } from "../crewCards";
 import { CARD_FETCH_PROBE_PATH, type Scenario } from "../mockProvider";
-import { calledTool, providerMessages } from "../providerRequest";
+import { calledTool, providerMessages, toolCallCount } from "../providerRequest";
 
 /**
  * Marker prompt: the mock crewmate emits the containment corpus - every
@@ -197,9 +197,7 @@ export const cardContainment: Scenario =
       if (!calledTool(body, "emit_card")) {
         return { calls: [projectFontCardCall(DAMAGED_FONT, port)] };
       }
-      const emits = ['"name":"emit_card","arguments"', '"name": "emit_card", "arguments"']
-        .map((call) => body.split(call).length - 1)
-        .reduce((sum, count) => sum + count, 0);
+      const emits = toolCallCount(body, "emit_card");
       // A refusal of the damaged copy names it - unreadable, or missing -
       // where a shown card answers with its title only.
       const answers = providerMessages(body).filter((message) => message.role === "tool");

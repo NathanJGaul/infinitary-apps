@@ -3,7 +3,7 @@ import type { ScriptedCall } from "../../helpers/scriptedCalls";
 import { demoCardCall, pictureFile, writeChangePicturesCalls, writeFilesCalls } from "../crewCards";
 import { DEMO_POSTER, GIF_DEMO_RECORDING, LOOPING_GIF_DEMO } from "../demoFixtures";
 import type { Scenario } from "../mockProvider";
-import { calledTool } from "../providerRequest";
+import { calledTool, toolCallCount } from "../providerRequest";
 
 /**
  * Marker prompt (GIF demos, `tests/e2e/card-demo-gif.spec.ts`): the mock
@@ -35,9 +35,7 @@ export const gifDemoCard: Scenario =
       if (!calledTool(latestUserTail, "emit_card")) {
         return { calls: [demoCardCall(LOOPING_GIF_DEMO.path, GIF_DEMO_CARD_TITLE)] };
       }
-      const emits = ['"name":"emit_card","arguments"', '"name": "emit_card", "arguments"']
-        .map((call) => latestUserTail.split(call).length - 1)
-        .reduce((sum, count) => sum + count, 0);
+      const emits = toolCallCount(latestUserTail, "emit_card");
       if (emits === 1 && latestUserTail.includes(GIF_DEMO_REFUSAL)) {
         return { calls: [demoCardCall(GIF_DEMO_RECORDING.path, GIF_DEMO_CARD_TITLE)] };
       }

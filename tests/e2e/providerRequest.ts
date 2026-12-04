@@ -524,20 +524,21 @@ export function calledTool(body: string, name: string): boolean {
 /**
  * How many CALLs of the named tool the conversation so far carries (not its
  * definition), under the app's own name or the prefixed one Claude's client
- * serves an in-process tool under (`CLAUDE_SEAT_TOOL_PREFIX`).
+ * serves an in-process tool under (`CLAUDE_SEAT_TOOL_PREFIX`). It reads text,
+ * not parsed JSON, because some callers pass only a request's tail. Short
+ * string fields may sit between the name and the call's arguments: Pi 1.8.0's
+ * Responses items carry `"status":"completed"` there. A definition carries
+ * `parameters` or `input_schema`, never `arguments` or `input`.
  */
 export function toolCallCount(body: string, name: string): number {
   let count = 0;
   for (const served of [name, `${CLAUDE_SEAT_TOOL_PREFIX}${name}`]) {
-    for (const call of [
-      `"name":"${served}","arguments"`,
-      `"name": "${served}", "arguments"`,
-      // Anthropic messages calls carry `input`; definitions carry `input_schema`.
-      `"name":"${served}","input":`,
-      `"name": "${served}", "input":`,
-    ]) {
-      count += body.split(call).length - 1;
-    }
+    const escaped = served.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const call = new RegExp(
+      `"name": ?"${escaped}"(?:, ?"[a-z_]+": ?"[^"\\\\]*")*, ?"(?:arguments|input)":`,
+      "g",
+    );
+    count += body.match(call)?.length ?? 0;
   }
   return count;
 }
