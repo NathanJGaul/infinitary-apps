@@ -320,6 +320,7 @@ function placeholders(ids: readonly unknown[]): string {
 }
 
 /** A cut turn's rows: pending again, the attempt given back, the cut counted (`resetInFlight`). */
+// i18n-exempt: SQL, never shown
 const CUT = "delivered_at = NULL, attempts = MAX(attempts - 1, 0), cuts = cuts + 1";
 
 export class InboxStore {
@@ -966,6 +967,7 @@ export class InboxStore {
     if (ids.length === 0) return;
     this.db
       .prepare(
+        // i18n-exempt: SQL, never shown
         `UPDATE inbox SET ${CUT} WHERE delivered_at IS NOT NULL AND id IN (${placeholders(ids)})`,
       )
       .run(...ids);

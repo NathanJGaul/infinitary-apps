@@ -5,7 +5,7 @@
       "kind": "fix",
       "area": "crewmates",
       "title": "A crewmate hears once when a restart ends its background work",
-      "body": "When Infinitary quits, crashes or restarts on any of your computers while a crewmate's long build or test is still running, the crewmate now hears exactly once that it ended, on the computer that runs it and on the first mate's computer alike. Before, a crewmate on another computer could wait on work that a restart had already ended, a background task of its own Claude conversation was forgotten after a crash, and an end could reach the crewmate twice when the link between your computers dropped. A crewmate whose turn a restart of the computer running it cut now carries on there as it does after this Mac quits, told to check what already took effect, instead of counting as a failed turn.",
+      "body": "When Infinitary quits, crashes or restarts on any of your computers while a crewmate's long build or test runs, the crewmate now hears exactly once that it ended. Before, a crewmate on another computer could wait on work a restart had already ended, a background task of its Claude conversation was forgotten after a crash, and an end could arrive twice. A turn cut by such a restart now carries on as it does after this Mac quits, instead of counting as a failed turn.",
       "noPicture": "Nothing on screen changes; the crewmate's next turn says the work ended.",
       "noDocsSite": "No docs site page describes what happens to background work across a restart.",
       "provenance": {
