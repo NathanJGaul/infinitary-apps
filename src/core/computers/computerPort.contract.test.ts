@@ -116,6 +116,8 @@ computerContract("a computer that runs work's", async () => {
       providers: () => [],
       allowance: () => null,
       readAllowance: async () => null,
+      setKeepGoingOnCredits: (accountId, on) => vault.setKeepGoingOnCredits(accountId, on),
+      noteCutOff: () => {},
       accountList: LISTED,
       close: () => {},
     },
