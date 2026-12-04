@@ -228,6 +228,12 @@ test.describe
           await safe.page.keyboard.press("Escape");
           await expect(remove).toBeFocused();
           await pressKey(remove, "Enter");
+          const stale = await safe.page.evaluate(async () =>
+            (await window.infinitary.plugins.personal.offPanels()).find(
+              (panel) => panel.id === "shaky",
+            ),
+          );
+          if (!stale) throw new Error("Missing Shaky panel");
           const manifest = join(workspace, "shaky", "manifest.json");
           writeFileSync(
             manifest,
@@ -236,6 +242,12 @@ test.describe
               title: "Revised status",
             }),
           );
+          expect(
+            await safe.page.evaluate(
+              (confirmed) => window.infinitary.plugins.personal.remove(confirmed.id, confirmed),
+              stale,
+            ),
+          ).toEqual({ removed: false, why: "unknown" });
           // Another removal publishes the inventory change while this question is open.
           expect(
             await safe.page.evaluate(async () => {
