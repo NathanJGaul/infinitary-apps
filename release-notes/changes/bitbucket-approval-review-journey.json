@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "bitbucket-approval-review-journey",
+      "reason": "A Bitbucket journey now expects a pull request that lacks a required approval to stop the merge for its review, as the review hold already does; only the test changes."
+    }
+  ]
+}

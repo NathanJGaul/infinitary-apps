@@ -416,14 +416,17 @@ const REFUSALS: {
     stoppedBy: (stop, readiness) => stop.notes.includes(` as ${readiness}`),
   },
   {
+    // An approval the rule wants stops the merge for a review, named by the
+    // review's state rather than a readiness (docs/forge.md, "A review the
+    // host requires"); the stand-in lists no reviewer, so no name follows it.
     change: "a rule on main that wants an approval it lacks",
     arrange: (bitbucket) => {
       bitbucket.requireApproval(true);
-      return "blocked";
+      return "required";
     },
     asksBitbucket: false,
     crewVerdict: "ready",
-    stoppedBy: (stop, readiness) => stop.notes.includes(` as ${readiness}`),
+    stoppedBy: (stop, review) => stop.notes.includes(` for a review (${review})`),
   },
   {
     change: "a pull request turned back into a draft",
