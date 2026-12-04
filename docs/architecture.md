@@ -734,7 +734,7 @@ Spec: `fm3000-claude-meter-stale-refresh-s1` §11.2.
   `AccountBackend` gained `health()` and `renew()` (`src/core/accounts/accountBackend.ts`).
   `status()` is a projection of health so the vault's connected badge keeps working.
   `CredentialHealth` never carries a secret; a caller that needs the fresh credential re-resolves.
-  Claude's sessions renew themselves; `ClaudeAuthBackend.renew` only asks the idle client once after vendor rejection, while Pi declares that resolve-is-renewal (`getAuth`); a backend with no unattended mechanism answers `unsupported` (spec §11.3).
+  Claude's sessions renew themselves; `ClaudeAuthBackend.renew` asks the idle client only after vendor rejection, once and then on the held rejection's 30-minute timer (`docs/quota.md`, "A rejected sign-in is held"), while Pi declares that resolve-is-renewal (`getAuth`); a backend with no unattended mechanism answers `unsupported` (spec §11.3).
   `fetchQuota`'s `auth.renew` is one caller of the same method (the reactive 401 path), not its owner.
 - **Five-rule contract** (`src/core/accounts/credentialHealth.ts`): (1) sign in once - extra grants at connect; (2) self-heal invisibly; (3) unknown is never absent, and a no-UI / no-interaction failure is never a sign-out; (4) `needs_reauth` only from proof (provider-refused refresh token, or a 401 that survived a real renewal); (5) the terminal state is first-class, visible, one-step recoverable (CD-3=A card + Subscriptions CTA).
 - **Loop.**
@@ -998,7 +998,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   Backend admission: `ControlProfile` and `admits` in `src/core/session/session.ts` - the seat preset needs native steer; followup-queue backends serve crewmates only, and each session repeats its factory's profile so the supervisor can decide per task.
 - Credential health (provider-agnostic, `docs/architecture.md` §16.4): `AccountBackend.health()` / `renew()` is the one owner of "keep every account healthy".
   `status()` is a projection of health.
-  Pi's `getAuth` is resolve-is-renewal; Claude sessions renew themselves, and `ClaudeAuthBackend.renew` asks the client once only after an idle vendor rejection.
+  Pi's `getAuth` is resolve-is-renewal; Claude sessions renew themselves, and `ClaudeAuthBackend.renew` asks the client only after an idle vendor rejection: once, then every 30 minutes while the rejection is held.
   `CredentialHealthService` rides the supervisor's 60s tick and renews expiring non-Claude credentials at `expiresAt - lead` *before* the vendor 401; `fetchQuota`'s `auth.renew` is the reactive 401 caller of the same method.
   Five-rule contract in `src/core/accounts/credentialHealth.ts`: sign in once; self-heal invisibly; unknown is never absent and a no-UI failure is never a sign-out; `needs_reauth` only from proof (provider-refused refresh or a 401 that survived a real renewal); the terminal state is first-class and one-step recoverable.
   A renew failure degrades honestly, never fabricates health.

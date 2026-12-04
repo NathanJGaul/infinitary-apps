@@ -85,6 +85,7 @@ Rest the pointer on a meter to see when it resets.
 - **as of 3h ago** means the last reading is old, so its numbers are dimmed.
   A Claude reading stays old while Claude refuses the saved sign-in or asks Infinitary to wait, since Infinitary then stops reading it.
   It is read again once the sign-in changes or work runs on that account, after Claude's wait, or when you press **Refresh**.
+  While Claude refuses the sign-in, Infinitary also asks Claude Code to renew it every 30 minutes, and reads it again once it does.
 - A dash means that allowance was not read.
 - A Codex account that holds [saved resets](#saved-codex-resets) says how many under its meters.
 

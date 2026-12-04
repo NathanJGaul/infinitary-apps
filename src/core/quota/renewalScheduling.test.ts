@@ -11,15 +11,18 @@ import {
   runExclusiveStoreTask,
 } from "../claude/claudeStoreLease";
 import { managedFromClaudeStore } from "../quota/claudeAuthResolve";
-import { createQuotaFetcher } from "../quota/fetchQuota";
+import { CLAUDE_HOLD_RENEW_INTERVAL_MS, createQuotaFetcher } from "../quota/fetchQuota";
 import { openInMemoryDatabase } from "../storage/db";
 import { QuotaService } from "./quotaService";
 
 // INF-2320, accepted INF-2308 step 4: sessions renew, the reader follows the
-// store, and only an idle vendor rejection asks the client once.
+// store, and only an idle vendor rejection asks the client: once, then again
+// on the held rejection's timer (INF-8807 part 1).
 const databases: ReturnType<typeof openInMemoryDatabase>[] = [];
 
-function fixture(renew = true) {
+function fixture(renewing = true) {
+  let renew = renewing;
+  const clock = { now: Date.parse("2026-12-03T16:47:00-08:00") };
   const dir = scratchDir("infinitary-session-renewal-");
   const file = join(dir, ".credentials.json");
   let written = 100;
@@ -86,6 +89,7 @@ function fixture(renew = true) {
       };
     },
     models: () => [],
+    now: () => clock.now,
   });
   const db = openInMemoryDatabase();
   databases.push(db);
@@ -96,11 +100,15 @@ function fixture(renew = true) {
     ref,
     backend,
     events,
+    clock,
+    renewFromNowOn: () => {
+      renew = true;
+    },
     accept: (token: string) => {
       accepted = token;
     },
-    read: async () => {
-      const row = (await service.refresh("demand"))?.providers[0];
+    read: async (reason = "demand") => {
+      const row = (await service.refresh(reason))?.providers[0];
       if (!row) throw new Error("The sensor did not publish its account reading");
       // A new owner reads exactly the snapshot the sensor persisted.
       const restored = new QuotaService({ refresh: fetcher, db, broadcast: () => {} }).latest()
@@ -175,6 +183,34 @@ describe("session-owned Claude renewal", () => {
     evidence("unchanged rejected credential", f.events, row);
     expect(row).toMatchObject({ status: "unavailable", reason: "renewal_unchanged" });
     expect(f.events).toEqual(["allowance: 401", "client usage read in the account's folder"]);
+  });
+
+  // INF-8807 part 1, approved by the captain at a 30-minute interval: a held
+  // account's renewal is tried again every 30 minutes from the last try,
+  // never the request with the rejected sign-in.
+  it("asks the idle client again every 30 minutes while held, and asks once when it renews", async () => {
+    const f = fixture(false);
+    f.accept("fresh");
+    const MINUTE = 60_000;
+    const rows = [];
+    for (let minutes = 0; minutes <= 60; minutes += 5) {
+      if (minutes === 60) f.renewFromNowOn();
+      rows.push(await f.read("interval"));
+      f.clock.now += 5 * MINUTE;
+    }
+    evidence("held renewal retried on a timer", f.events, rows);
+    expect(CLAUDE_HOLD_RENEW_INTERVAL_MS).toBe(30 * MINUTE);
+    expect(rows[5]).toMatchObject({ status: "unavailable", reason: "renewal_unchanged" });
+    expect(rows[12]).toMatchObject({ status: "ok", reason: "renewal_succeeded", stale: false });
+    expect(f.events).toEqual([
+      "allowance: 401",
+      "client usage read in the account's folder",
+      // 30 minutes on: the client again, and nothing sent with the rejected sign-in.
+      "client usage read in the account's folder",
+      // 60 minutes on: the client rewrites the saved sign-in, which asks once.
+      "client usage read in the account's folder",
+      "allowance: 200",
+    ]);
   });
 
   it("rereads a live session's rewritten store without starting a second refresher", async () => {

@@ -15,6 +15,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
     A Claude rejection the renewal did not fix is then held until a release fact ("A rejected sign-in is held" below).
     Claude sessions renew their own sign-in; health reads the modification-date-cached store without a client status poll or an advance renewal.
     Only after a rejection, with no live session and the store slot free, `ClaudeAuthBackend.renew` starts the installed client idle in the account's folder, asks its own usage read once (the client refreshes its saved sign-in before sending it; no model turn), closes it and rereads the store; only a changed saved sign-in counts as renewal (`docs/claude-renew-probe.md`).
+    While the rejection is held, that renewal runs again on the hold's timer ("A rejected sign-in is held" below).
     It runs no fallback command and never speaks Anthropic OAuth.
     Pi accounts keep their existing proactive health policy and resolve-is-renewal: `getAuth` already refreshed.
   - **One session count and one store slot.**
@@ -106,11 +107,18 @@ The hold lives in the fetcher's memory with a SHA-256 of the rejected access tok
 - the account's login changes;
 - a person rechecks: the renewal runs at once, then one request is sent.
 
-A renewal stopped by a live session or a busy store (`renewal_deferred_session`, `renewal_deferred_busy`) is tried again on the next tick; the request with the rejected sign-in is not.
+While the hold stands, the renewal is tried again on a timer, never the request with the rejected sign-in:
+
+- after a renewal that ran and did not renew it (`renewal_unchanged`, `renewal_failed`) or found the saved sign-in unreadable (`renewal_unreadable`, such as a locked keychain), every 30 minutes counted from the last try (`CLAUDE_HOLD_RENEW_INTERVAL_MS`), the interval the captain chose: two client starts an hour per held account;
+- after one stopped by a live session or a busy store (`renewal_deferred_session`, `renewal_deferred_busy`), on the next tick;
+- after any other outcome (`renewal_no_credential`, `renewal_withheld`, a renewer that cannot renew) and after `rejected_after_renewal`, never.
+
+A try that renews the saved sign-in asks once with it and records `renewal_succeeded`; any other outcome keeps the hold with that try's `renewal_*` reason and its next try follows the list above.
+The timer lives in the hold, so it is memory only and ends with every release fact above and at an app start.
 A held row keeps its last windows with their age and never shows zero; only `rejected_after_renewal` asks for a sign-in, as before.
 The hold is not saved, since saving it would mean saving a fingerprint of the access token: after an app start the first tick sends the sign-in once more.
 Each account keeps its own hold and wait, the home and every computer that runs work alike, and a 403 stays an ordinary failure asked again after five minutes.
-`src/core/quota/claudeHold.test.ts` replays a recorded morning of rejected and limited asks, and `claudeHold.property.test.ts` checks these rules over seeded sequences.
+`src/core/quota/claudeHold.test.ts` replays a recorded morning of rejected and limited asks, and a recorded evening of a held account its timer renews, and `claudeHold.property.test.ts` checks these rules, the timer's included, over seeded sequences.
 
 ## Allowances read while work runs and on a press
 

@@ -1,6 +1,7 @@
 import type { QuotaRenewal } from "@core/quota/auth";
 import { describe, expect, it } from "vitest";
 import { type ClaudeQuotaWorld, claudeQuotaWorld } from "../../../tests/helpers/claudeQuotaWorld";
+import { CLAUDE_HOLD_RENEW_INTERVAL_MS } from "./fetchQuota";
 import type { QuotaResponse } from "./http";
 
 // INF-8652 part 1, the four rules its approved plan asks a machine to check:
@@ -12,6 +13,15 @@ import type { QuotaResponse } from "./http";
 //    person's Recheck, which the captain chose to let ask once per press.
 // 4. Only a 401 starts a renewal or a hold: after any other answer the account is asked again
 //    once its interval or Claude's wait is over; and a missing reading never shows as zero.
+// INF-8807 part 1, approved by the captain at a 30-minute interval, adds the renewal timer:
+// 5. While held, an account's renewal starts at most once per interval after one that ran and
+//    did not renew it (unchanged, failed) or found the saved sign-in unreadable (the captain's
+//    answer to the review's question), and again only on the next tick after one that could
+//    not run (deferred); every other outcome, and rejected_after_renewal, gets no timer. Rule 2
+//    covers the timer's tries: they never send the rejected sign-in.
+// 6. A hold whose renewal ran and did not renew it, or found it unreadable, tries again on the
+//    first tick an interval on.
+// 7. One account's timer never moves another's: rule 1 compares renewals as well as requests.
 // Each case is a seeded sequence of ticks, Rechecks, restarts, Claude's answers and release
 // facts for two or three accounts, applied to the real fetcher; the rules are checked after
 // every step.
@@ -97,6 +107,9 @@ function stepOf(next: () => number, accounts: string[]): Step {
       "deferred_session",
       "deferred_busy",
       "failed",
+      "unreadable",
+      "no_credential",
+      "withheld",
     ] as const),
   };
 }
@@ -123,16 +136,20 @@ function waitOf(mode: Mode): number {
 }
 
 type Sent = { at: number; token: string; status: number };
+type Renewal = { at: number; outcome: QuotaRenewal["outcome"] };
+
+/** The timer allows a tick this early, so timer drift never skips a try. */
+const TICK_DRIFT_MS = 2_000;
 
 /**
- * Run one sequence on a fresh world, checking rules 2 to 4 after every step,
- * and answer each account's requests for rule 1.
+ * Run one sequence on a fresh world, checking rules 2 to 6 after every step,
+ * and answer each account's requests and renewals for rules 1 and 7.
  */
 async function run(
   accounts: string[],
   steps: Step[],
   check: boolean,
-): Promise<Map<string, Sent[]>> {
+): Promise<Map<string, { sent: Sent[]; renewed: Renewal[] }>> {
   const world: ClaudeQuotaWorld = claudeQuotaWorld(accounts, START);
   const modes = new Map<string, Mode>(accounts.map((id) => [id, { kind: "ok", usedPercent: 20 }]));
   const renewals = new Map<string, QuotaRenewal["outcome"]>(
@@ -144,10 +161,12 @@ async function run(
     issued.set(id, (issued.get(id) ?? 1) + 1);
     return `${id}-token-${issued.get(id)}`;
   };
+  const renewed = new Map<string, Renewal[]>(accounts.map((id) => [id, []]));
   for (const id of accounts) {
     world.account(id).renew = () => {
       const outcome = renewals.get(id) ?? "unchanged";
       if (outcome === "renewed") world.account(id).token = fresh(id);
+      renewed.get(id)?.push({ at: world.clock.now, outcome });
       return outcome;
     };
   }
@@ -160,9 +179,12 @@ async function run(
   // Rule 4: each account's last answer, and when it must be asked again after one other than 401.
   const lastStatus = new Map<string, number>();
   const dueAt = new Map<string, number>();
+  // Rules 5 and 6: each account's last renewal while it is still held.
+  const holding = new Map<string, Renewal>();
   const release = (id: string) => {
     const standing = rejected.get(id);
     if (standing) standing.released = true;
+    holding.delete(id);
   };
 
   let fetcher = world.open();
@@ -176,6 +198,7 @@ async function run(
         continue;
       case "rewrite":
         world.account(step.account).token = fresh(step.account);
+        holding.delete(step.account);
         continue;
       case "login":
         world.account(step.account).login = `${fresh(step.account)}-login`;
@@ -198,7 +221,7 @@ async function run(
     if (step.kind === "tick") world.clock.now += step.advance;
     const forced = step.kind === "recheck";
     const before = world.requests.length;
-    const renewalsBefore = world.renewals.length;
+    const renewalsBefore = new Map(accounts.map((id) => [id, renewed.get(id)?.length ?? 0]));
     if (forced) for (const id of accounts) release(id);
     const snapshot = (await fetcher(forced ? "demand" : "interval")).snapshot;
     const now = world.clock.now;
@@ -226,15 +249,34 @@ async function run(
         } else if (request.status === 200) deadline.delete(id);
       }
       // Rule 4: only a 401 renews.
-      const renewed = world.renewals
-        .slice(renewalsBefore)
-        .filter((renewal) => renewal.account === id);
-      if (renewed.length > 0)
+      const tried = (renewed.get(id) ?? []).slice(renewalsBefore.get(id) ?? 0);
+      if (tried.length > 0)
         expect(
           lastStatus.get(id) === 401 || mine[0]?.status === 401,
           `${id} renewed with no 401 standing`,
         ).toBe(true);
       const last = mine.at(-1);
+      // Rules 5 and 6: a tick that sent nothing for a held account may only be its timer's try.
+      const standing = holding.get(id);
+      const timed =
+        standing?.outcome === "unchanged" ||
+        standing?.outcome === "failed" ||
+        standing?.outcome === "unreadable";
+      const deferred =
+        standing?.outcome === "deferred_session" || standing?.outcome === "deferred_busy";
+      if (!forced && mine.length === 0) {
+        if (tried.length > 0)
+          expect(
+            deferred ||
+              (timed && now >= (standing?.at ?? 0) + CLAUDE_HOLD_RENEW_INTERVAL_MS - TICK_DRIFT_MS),
+            `${id} renewed off its timer at ${now - START}`,
+          ).toBe(true);
+        if (timed && now >= (standing?.at ?? 0) + CLAUDE_HOLD_RENEW_INTERVAL_MS)
+          expect(tried.length, `${id} skipped its timer's try at ${now - START}`).toBe(1);
+      }
+      const lastTry = tried.at(-1);
+      if (mine.length > 0 && last?.status !== 401) holding.delete(id);
+      else if (lastTry) holding.set(id, lastTry);
       if (last) lastStatus.set(id, last.status);
       // Rule 4: only a 401 holds. After any other answer the account is asked
       // again on the first unforced tick once its interval or wait is over.
@@ -257,22 +299,26 @@ async function run(
   return new Map(
     accounts.map((id) => [
       id,
-      world
-        .sent(id)
-        .map((request) => ({ at: request.at, token: request.token, status: request.status })),
+      {
+        sent: world
+          .sent(id)
+          .map((request) => ({ at: request.at, token: request.token, status: request.status })),
+        renewed: renewed.get(id) ?? [],
+      },
     ]),
   );
 }
 
 describe("Claude's quota hold and wait, over generated sequences", () => {
-  it(`keeps the plan's four rules in ${CASES} seeded cases`, async () => {
+  it(`keeps the plans' seven rules in ${CASES} seeded cases`, async () => {
     const next = random(SEED);
     for (let index = 0; index < CASES; index += 1) {
       const accounts = next() < 0.5 ? ["a", "b"] : ["a", "b", "c"];
       const steps = Array.from({ length: STEPS }, () => stepOf(next, accounts));
       const all = await run(accounts, steps, true);
-      // Rule 1: account "a" alone, with every other account's facts left out
-      // and its answers always good, sends exactly the same requests.
+      // Rules 1 and 7: account "a" alone, with every other account's facts
+      // left out and its answers always good, sends exactly the same requests
+      // and tries its renewal at exactly the same times.
       const alone = await run(
         accounts,
         steps.filter((step) => !("account" in step) || step.account === "a"),

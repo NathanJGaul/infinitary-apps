@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {
+      "id": "held-claude-renewal-timer",
+      "kind": "fix",
+      "area": "subscriptions",
+      "title": "A Claude account whose sign-in Claude refused recovers on its own",
+      "body": "When Claude refused a Claude account's saved sign-in and renewing it once did not help, the account stayed on its old reading until work ran on it or you pressed Refresh. Infinitary now tries to renew that sign-in again every 30 minutes, without sending the refused one, and reads the account's allowance again as soon as a try works.",
+      "noPicture": "The account's row looks as it did; it now returns to fresh readings without a press.",
+      "docsSite": ["subscriptions-and-quota"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

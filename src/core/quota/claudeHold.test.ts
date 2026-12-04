@@ -89,9 +89,142 @@ describe("a replay of INF-8632's recorded morning", () => {
       pacific("08:43:58"),
     ]);
     expect(world.sent("acct", 429)).toEqual([]);
-    expect(world.renewals).toHaveLength(2);
+    // The renewal after each rejection, and while held, again every 30 minutes
+    // (INF-8807 part 1), none of which sends the rejected sign-in.
+    expect(world.renewals.map((renewal) => renewal.at)).toEqual([
+      pacific("05:28:38"),
+      pacific("05:58:38"),
+      pacific("06:28:38"),
+      pacific("06:58:38"),
+      pacific("07:28:38"),
+      pacific("07:58:38"),
+      pacific("08:28:38"),
+      pacific("08:43:58"),
+    ]);
     expect(recovered).toMatchObject({ status: "ok", stale: false });
     expect(recovered.windows[0]?.percentRemaining).toBe(60);
+  });
+});
+
+describe("a replay of INF-8795's recorded evening", () => {
+  // INF-8807 part 1, approved by the captain at a 30-minute interval: while a
+  // Claude account is held after renewal_unchanged or renewal_failed, the
+  // renewal is tried again every 30 minutes from the last try, never the
+  // request with the rejected sign-in, and a try that renews asks once.
+  it("tries the renewal every 30 minutes and asks once when a try renews", async () => {
+    // INF-8795's record: the account read 20% of its weekly allowance left at
+    // 4:42 PM; at 4:47 PM Claude rejected its sign-in and the renewal left the
+    // saved sign-in unchanged; no turn was served on it that evening. Here the
+    // client's third timed try rewrites the saved sign-in.
+    const world = claudeQuotaWorld(["acct"], pacific("16:42:00"));
+    world.answer((_account, token, at) =>
+      token === "acct-token-1" && at >= pacific("16:47:00")
+        ? { status: 401 }
+        : {
+            status: 200,
+            json: {
+              five_hour: { utilization: 30, resets_at: "2099-01-01T00:00:00Z" },
+              seven_day: { utilization: 80, resets_at: "2099-01-01T00:00:00Z" },
+            },
+          },
+    );
+    world.account("acct").renew = () => {
+      if (world.renewals.length < 4) return "unchanged";
+      world.account("acct").token = "acct-token-2";
+      return "renewed";
+    };
+    const fetcher = world.open();
+    let latest: QuotaSnapshotView | undefined;
+    const rows = new Map<number, QuotaProviderView>();
+    for (let at = pacific("16:42:00"); at <= pacific("18:37:00"); at += 5 * MINUTE) {
+      world.clock.now = at;
+      latest = mergeStaleProviders((await fetcher("interval")).snapshot, latest, at);
+      rows.set(at, rowOf(latest, "acct"));
+    }
+
+    expect(world.renewals.map((renewal) => renewal.at)).toEqual([
+      pacific("16:47:00"),
+      pacific("17:17:00"),
+      pacific("17:47:00"),
+      pacific("18:17:00"),
+    ]);
+    // Every five minutes until the rejection, nothing while held, one request
+    // with the renewed sign-in at 6:17 PM, then every five minutes again.
+    expect(world.requests.map((request) => [request.at, request.token, request.status])).toEqual([
+      [pacific("16:42:00"), "acct-token-1", 200],
+      [pacific("16:47:00"), "acct-token-1", 401],
+      [pacific("18:17:00"), "acct-token-2", 200],
+      [pacific("18:22:00"), "acct-token-2", 200],
+      [pacific("18:27:00"), "acct-token-2", 200],
+      [pacific("18:32:00"), "acct-token-2", 200],
+      [pacific("18:37:00"), "acct-token-2", 200],
+    ]);
+    // Held: the 4:42 PM reading with its age, never "sign in again".
+    expect(rows.get(pacific("17:47:00"))).toMatchObject({
+      reason: "renewal_unchanged",
+      stale: true,
+    });
+    expect(rows.get(pacific("17:47:00"))?.windows.map((window) => window.percentRemaining)).toEqual(
+      [70, 20],
+    );
+    expect(rows.get(pacific("18:17:00"))).toMatchObject({
+      status: "ok",
+      reason: "renewal_succeeded",
+      stale: false,
+    });
+  });
+
+  it("keeps the hold after a failed or unreadable try with its new reason and waits one more interval", async () => {
+    const world = claudeQuotaWorld(["acct", "sibling"], pacific("16:47:00"));
+    world.answer((account) =>
+      account === "acct"
+        ? { status: 401 }
+        : {
+            status: 200,
+            json: { five_hour: { utilization: 10, resets_at: "2099-01-01T00:00:00Z" } },
+          },
+    );
+    // An unreadable saved sign-in, such as a locked keychain, gets the same
+    // timer: the captain's answer to the review's question.
+    const outcomes = ["unchanged", "failed", "unreadable", "unchanged"] as const;
+    world.account("acct").renew = () => outcomes[world.renewals.length - 1] ?? "unchanged";
+    world.account("sibling").renew = () => "unchanged";
+    const fetcher = world.open();
+    const reasons: (string | undefined)[] = [];
+    for (let at = pacific("16:47:00"); at <= pacific("18:17:00"); at += 5 * MINUTE) {
+      world.clock.now = at;
+      reasons.push(rowOf((await fetcher("interval")).snapshot, "acct").reason);
+    }
+    expect(world.renewals.map((renewal) => [renewal.account, renewal.at])).toEqual([
+      ["acct", pacific("16:47:00")],
+      ["acct", pacific("17:17:00")],
+      ["acct", pacific("17:47:00")],
+      ["acct", pacific("18:17:00")],
+    ]);
+    expect(reasons.slice(5, 7)).toEqual(["renewal_unchanged", "renewal_failed"]);
+    expect(reasons.slice(11, 13)).toEqual(["renewal_failed", "renewal_unreadable"]);
+    expect(reasons.at(-1)).toBe("renewal_unchanged");
+    expect(world.sent("acct")).toHaveLength(1);
+    expect(world.sent("sibling")).toHaveLength(19);
+  });
+
+  it("gives no timer to a renewal that cannot renew this sign-in or one rejected after renewal", async () => {
+    for (const outcome of ["no_credential", "unsupported", "withheld", "rewritten"] as const) {
+      const world = claudeQuotaWorld(["acct"], pacific("16:47:00"));
+      world.answer(() => ({ status: 401 }));
+      world.account("acct").renew = () => {
+        if (outcome !== "rewritten") return outcome;
+        world.account("acct").token = `acct-token-${world.renewals.length + 1}`;
+        return "renewed";
+      };
+      const fetcher = world.open();
+      for (let at = pacific("16:47:00"); at <= pacific("18:47:00"); at += 5 * MINUTE) {
+        world.clock.now = at;
+        await fetcher("interval");
+      }
+      expect(world.renewals, outcome).toHaveLength(1);
+      expect(world.sent("acct"), outcome).toHaveLength(outcome === "rewritten" ? 2 : 1);
+    }
   });
 });
 
