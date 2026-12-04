@@ -31,7 +31,7 @@ import type { StandIns } from "../standIns";
 import type { AppDatabase } from "../storage/db";
 import { UsageStore } from "../storage/usageStore";
 import { type QuotaCatalogModel, quotaEntryForPiProvider } from "./auth";
-import { buildModelsCatalog, effectiveFromProvider } from "./catalog";
+import { buildModelsCatalog, effectiveFromProvider, heldReadingNote } from "./catalog";
 import { managedFromClaudeStore } from "./claudeAuthResolve";
 import { CreditsWatch, stampSnapshot, stampSwitch } from "./creditsSwitch";
 import { createQuotaFetcher } from "./fetchQuota";
@@ -534,8 +534,12 @@ export function quotaContextLine(snapshot: QuotaSnapshotView | undefined): strin
           ? ` (spend priority ${effective.spendPriority.toFixed(2)})`
           : "";
       const credits = effective.onCredits ? " (keeps going on credits)" : "";
+      const held =
+        effective.heldReadingAt !== undefined
+          ? ` (${heldReadingNote(effective.heldReadingAt, now)})`
+          : "";
       return [
-        `${subject} ${Math.round(effective.effectivePercentRemaining)}%${priority}${credits}`,
+        `${subject} ${Math.round(effective.effectivePercentRemaining)}%${priority}${credits}${held}`,
       ];
     });
   return parts.length > 0 ? parts.join("; ") : "unknown";

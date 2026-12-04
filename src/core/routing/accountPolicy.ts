@@ -65,6 +65,8 @@ export type AccountCandidate = {
   lastsThroughReset?: boolean;
   /** The band of the unadjusted reading, beside a placed-work-adjusted score. */
   band?: SpendBand;
+  /** Ranked on a held Claude row's last reading (`routingRow`), measured then. */
+  heldReadingAt?: number;
   /**
    * Its allowance is spent and it keeps going on credits (INF-4104 piece
    * 2): eligible, but only after every account with included allowance.

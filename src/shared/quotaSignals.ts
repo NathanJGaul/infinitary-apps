@@ -342,6 +342,10 @@ export type ProviderScopeView = {
  * All scope signals for one account row. A stale row deliberately reports
  * nothing derived: a stale raw percentage must never read as current
  * headroom (the raw windows stay visible for diagnostics, marked stale).
+ * The one exception is routing's read of a held Claude row, which
+ * `routingRow` in src/core/quota/catalog.ts hands over through only the
+ * windows whose reset is still ahead (docs/quota.md, "A rejected sign-in is
+ * held"); the Subscriptions row still reads it here, stale.
  */
 export function providerScopes(row: QuotaProviderView, nowMs: number): ProviderScopeView {
   if (row.status !== "ok" || row.stale) return { combined: false, scopes: [] };

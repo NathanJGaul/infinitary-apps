@@ -118,6 +118,8 @@ export type RoutingCandidateFact = {
   accountId?: string;
   measuredAt?: number;
   resetsAtMs?: number;
+  /** That reading is a held Claude row's last one, measured then; the decision's time gives its age. */
+  heldReadingAt?: number;
   /** What became of it: picked, eligible (ranked, not picked), or why it was skipped. */
   status: string;
   charge?: ChargeFact;
@@ -131,6 +133,8 @@ export type AccountCandidateFact = {
   spendPriority?: number;
   lastsThroughReset?: boolean;
   band?: SpendBand;
+  /** Ranked on a held Claude row's last reading, measured then. */
+  heldReadingAt?: number;
   status: string;
   charge?: ChargeFact;
 };

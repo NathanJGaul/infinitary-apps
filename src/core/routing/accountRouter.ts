@@ -1,7 +1,7 @@
 import type { QuotaSnapshotView } from "@shared/quota";
 import { compareRunOutRoom } from "@shared/quotaSignals";
 import { quotaEntryForPiProvider } from "../quota/auth";
-import { effectiveFromProvider, spentScopes } from "../quota/catalog";
+import { effectiveFromProvider, heldReadingNote, spentScopes } from "../quota/catalog";
 import type { DecisionStore } from "../storage/decisionStore";
 import { type AccountCandidate, isExhausted, type PlanSide, selectAccount } from "./accountPolicy";
 import type { PlacedWorkData, PlacedWorkScores } from "./placedWork";
@@ -148,10 +148,17 @@ export class AccountSelector {
         taskId,
         provider: piProviderId,
         accountId: decision.accountId ?? null,
-        reasons: [...decision.reasons, ...this.withheldElsewhere(piProviderId)],
+        reasons: [
+          ...decision.reasons,
+          ...heldReadings(decision.pool, Date.now()),
+          ...this.withheldElsewhere(piProviderId),
+        ],
         facts: {
           kind: "account-candidates",
-          candidates: decision.candidates,
+          candidates: decision.candidates.map((fact) => {
+            const at = decision.pool.find((row) => row.accountId === fact.accountId)?.heldReadingAt;
+            return at !== undefined ? { ...fact, heldReadingAt: at } : fact;
+          }),
           ...(decision.pinned ? { pinned: true as const } : {}),
         },
       });
@@ -468,10 +475,26 @@ export class AccountSelector {
         ...(effective.lastsThroughReset !== undefined
           ? { lastsThroughReset: effective.lastsThroughReset }
           : {}),
+        ...(effective.heldReadingAt !== undefined
+          ? { heldReadingAt: effective.heldReadingAt }
+          : {}),
         ...score,
         ...(effective.onCredits ? { onCredits: true, band: "credits" as const } : {}),
         ...(account.lastSelectedAt !== undefined ? { lastSelectedAt: account.lastSelectedAt } : {}),
       };
     });
   }
+}
+
+/**
+ * One record line per account read from a held Claude row's last reading
+ * (`routingRow`), naming its age, so the record never passes it off as a
+ * fresh reading.
+ */
+function heldReadings(candidates: readonly AccountCandidate[], now: number): string[] {
+  return candidates.flatMap((candidate) =>
+    candidate.heldReadingAt === undefined
+      ? []
+      : [`${candidate.label}: ${heldReadingNote(candidate.heldReadingAt, now)}`],
+  );
 }

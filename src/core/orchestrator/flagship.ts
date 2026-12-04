@@ -20,7 +20,7 @@ import { allowanceSpent } from "@shared/quotaSignals";
 import { CUT_OFF_REFUSED, CUT_OFF_SIGNED_OUT } from "../accounts/credentialHealth";
 import { claudeModelName } from "../claude/claudeModels";
 import type { ModelRuntime } from "../pi/types";
-import { effectiveFromProvider } from "../quota/catalog";
+import { effectiveFromProvider, heldReadingNote } from "../quota/catalog";
 import { SessionBinder } from "../session/binding";
 import type { AccountDecisionInput } from "../storage/decisionStore";
 import {
@@ -450,11 +450,22 @@ export class Flagship {
    */
   record(decision: SeatDecision, accountId: string | null, reasons: readonly string[]): void {
     const providerId = accountId ? this.providerOf(accountId) : undefined;
+    // The seat's pick reads rows as routing does, so a held reading is named as one.
+    const now = Date.now();
+    const held = accountId
+      ? effectiveFromProvider(this.snapshotRow(accountId), now).heldReadingAt
+      : undefined;
     this.options.decisions?.recordAccount({
       taskId: "firstmate",
       provider: providerId ?? "none",
       accountId,
-      reasons: [`seat ${decision}`, ...reasons],
+      reasons: [
+        `seat ${decision}`,
+        ...reasons,
+        ...(accountId && held !== undefined
+          ? [`${this.labelOf(accountId) ?? accountId}: ${heldReadingNote(held, now)}`]
+          : []),
+      ],
     });
   }
 

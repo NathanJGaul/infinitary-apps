@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "held-claude-account-routing",
+      "kind": "fix",
+      "area": "subscriptions",
+      "title": "Work goes to a Claude account that still has allowance while its sign-in waits to renew",
+      "body": "When a Claude account's sign-in could not be renewed in the background, new work no longer passes it over while it has the most allowance left. Its last reading still counts until that allowance resets, so its next turn can renew the sign-in. Settings > Subscriptions still shows that reading with its age.",
+      "noPicture": "This changes which account new work starts on, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

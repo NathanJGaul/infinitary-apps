@@ -15,7 +15,64 @@ type EffectiveView = {
   lastsThroughReset?: boolean;
   /** Spent, and the account answers on credits (`answersOnCredits`). */
   onCredits?: true;
+  /**
+   * Read from a held Claude row's last reading (`routingRow`): when that
+   * reading was measured, so a routing record can name its age.
+   */
+  heldReadingAt?: number;
 };
+
+/**
+ * A Claude row held after a rejected sign-in the renewal did not fix
+ * (docs/quota.md, "A rejected sign-in is held"): carried forward stale with
+ * a `renewal_*` reason. `renewal_succeeded` is excluded: it marks a fresh
+ * reading, and a later failure that carries that row forward with no reason
+ * of its own keeps the old marker.
+ */
+function heldClaudeRow(provider: QuotaProviderView): boolean {
+  return (
+    provider.provider === "claude" &&
+    provider.status === "ok" &&
+    provider.stale &&
+    provider.measuredAt !== undefined &&
+    provider.reason !== undefined &&
+    provider.reason.startsWith("renewal_") &&
+    provider.reason !== "renewal_succeeded"
+  );
+}
+
+/**
+ * The row routing reads, or nothing when routing reads it as unknown. A
+ * fresh row as it is; a held Claude row as if measured, through only the
+ * windows of its last reading whose known reset is still ahead, so the
+ * account can get the turn that renews it while its allowance is real;
+ * every other stale row (a 429 wait, a network failure) nothing. The
+ * Subscriptions row still draws the stale row through `providerScopes`,
+ * which derives nothing from it.
+ */
+export function routingRow(
+  provider: QuotaProviderView | undefined,
+  nowMs: number,
+): QuotaProviderView | undefined {
+  if (provider?.status !== "ok") return undefined;
+  if (!provider.stale) return provider;
+  if (!heldClaudeRow(provider)) return undefined;
+  const windows = provider.windows.filter(
+    (window) => window.resetsAtMs !== undefined && window.resetsAtMs > nowMs,
+  );
+  if (windows.length === 0) return undefined;
+  return { ...provider, stale: false, windows };
+}
+
+/**
+ * How a routing record or the first mate's allowance line names a held
+ * reading, so none passes it off as fresh: when it was measured, as an age
+ * in whole minutes.
+ */
+export function heldReadingNote(heldReadingAt: number, nowMs: number): string {
+  // i18n-exempt: a routing record's words, read by the first mate's model, never shown as is.
+  return `held reading, measured ${Math.max(0, Math.round((nowMs - heldReadingAt) / 60_000))}m ago`;
+}
 
 /**
  * Does a model-scoped quota window (a "model:<slug>" scope) apply to this
@@ -62,9 +119,10 @@ export function limitingResetOf(
   nowMs: number,
   modelId?: string,
 ): number | undefined {
-  if (provider.status !== "ok" || provider.stale) return undefined;
-  const id = modelScope(provider, nowMs, modelId)?.limitingWindowId;
-  return provider.windows.find((window) => window.id === id)?.resetsAtMs;
+  const row = routingRow(provider, nowMs);
+  if (!row) return undefined;
+  const id = modelScope(row, nowMs, modelId)?.limitingWindowId;
+  return row.windows.find((window) => window.id === id)?.resetsAtMs;
 }
 
 /**
@@ -78,13 +136,14 @@ export function effectiveFromProvider(
   nowMs: number,
   modelId?: string,
 ): EffectiveView {
-  if (provider?.status !== "ok" || provider.stale) return {};
-  const scope = modelScope(provider, nowMs, modelId);
+  const row = routingRow(provider, nowMs);
+  if (!row) return {};
+  const scope = modelScope(row, nowMs, modelId);
   if (!scope) return {};
   // The pace label keeps the pre-existing display ladder over the scope's
   // own windows (ahead - the conserve signal - outranks the rest).
   const scopeWindowIds = new Set(scope.boundedBy);
-  const paces = provider.windows
+  const paces = row.windows
     .filter((window) => scopeWindowIds.has(window.id))
     .map((window) => window.pace)
     .filter((value): value is NonNullable<typeof value> => Boolean(value));
@@ -110,9 +169,10 @@ export function effectiveFromProvider(
         : { lastsThroughReset: false }),
     ...(scope.effectivePercentRemaining !== undefined &&
     scope.effectivePercentRemaining <= 0 &&
-    answersOnCredits(provider)
+    answersOnCredits(row)
       ? { onCredits: true as const }
       : {}),
+    ...(row !== provider && row.measuredAt !== undefined ? { heldReadingAt: row.measuredAt } : {}),
   };
 }
 
@@ -124,10 +184,11 @@ export function effectiveFromProvider(
  * reading.
  */
 export function spentScopes(provider: QuotaProviderView, nowMs: number): unknown[] {
-  if (provider.status !== "ok" || provider.stale) return [];
-  const view = providerScopes(provider, nowMs);
+  const row = routingRow(provider, nowMs);
+  if (!row) return [];
+  const view = providerScopes(row, nowMs);
   return [
-    answersOnCredits(provider),
+    answersOnCredits(row),
     ...[view.allModels, ...view.scopes].flatMap((scope) =>
       scope
         ? [
@@ -233,7 +294,12 @@ export function buildModelsCatalog(
   const catalog: CatalogModelView[] = models.flatMap((model) => {
     const quotaId = allowanceProviderOf(model.provider);
     if (!quotaId) return [];
-    const effective = effectiveAcrossAccounts(byQuotaId.get(quotaId) ?? [], at, model.id);
+    // When a held reading was measured is a routing record's fact, not the catalog's.
+    const { heldReadingAt: _held, ...effective } = effectiveAcrossAccounts(
+      byQuotaId.get(quotaId) ?? [],
+      at,
+      model.id,
+    );
     return [
       {
         provider: quotaId,

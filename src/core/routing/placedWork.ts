@@ -7,7 +7,12 @@ import {
   type SpendBand,
   spendBand,
 } from "@shared/quotaSignals";
-import { effectiveFromProvider, limitingResetOf, scopeAppliesToModel } from "../quota/catalog";
+import {
+  effectiveFromProvider,
+  limitingResetOf,
+  routingRow,
+  scopeAppliesToModel,
+} from "../quota/catalog";
 import type { AppDatabase } from "../storage/db";
 import type { SettingsStore } from "../storage/settingsStore";
 import { prepared } from "../storage/statements";
@@ -37,6 +42,8 @@ export type RankedModel = CatalogModelView & {
   accountId?: string;
   measuredAt?: number;
   resetsAtMs?: number;
+  /** The ranking reading is a held Claude row's last one (`routingRow`), measured then. */
+  heldReadingAt?: number;
 };
 type Reading = { source: string; row: QuotaProviderView; at: number };
 type Cycle = Reading & { windowId: string; reset: number; initial: number; start: number };
@@ -287,7 +294,7 @@ export class PlacedWorkScores {
     const original = effectiveFromProvider(row, now, model);
     // The band is the unadjusted reading's: a charge never moves it (INF-1714).
     const band = spendBand(original);
-    if (row.status !== "ok" || row.stale || !row.accountId) return { ...original, band };
+    if (!routingRow(row, now) || !row.accountId) return { ...original, band };
     const charge = this.charge(row, data);
     if (!charge) return { ...original, band };
     const windows = charge.windows;
