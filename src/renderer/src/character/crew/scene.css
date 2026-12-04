@@ -38,3 +38,26 @@
     --crew-reach-left var(--dur-med) var(--ease-out),
     --crew-reach-right var(--dur-med) var(--ease-out);
 }
+
+[data-crew-scene]:focus {
+  outline: none;
+}
+html[data-crew-browsing]::after {
+  position: fixed;
+  inset: var(--crew-outline-top, 12%) var(--crew-outline-right, 0px) var(--crew-outline-bottom, 24%)
+    var(--crew-outline-left, 0px);
+  outline: 1.5px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: var(--radius-m);
+  content: "";
+  pointer-events: none;
+}
+html[data-crew-grab],
+html[data-crew-grab] [data-character-frame] {
+  cursor: grab;
+}
+html[data-crew-dragging],
+html[data-crew-dragging] * {
+  cursor: grabbing;
+  user-select: none;
+}

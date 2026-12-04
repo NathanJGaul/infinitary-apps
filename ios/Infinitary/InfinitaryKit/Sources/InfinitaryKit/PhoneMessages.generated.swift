@@ -986,6 +986,7 @@ public enum PhoneMessages {
     public static func `commandCommandsSearch`() -> String { PhoneWords.format("commandCommandsSearch", []) }
     public static func `commandComputersNext`() -> String { PhoneWords.format("commandComputersNext", []) }
     public static func `commandComputersPrevious`() -> String { PhoneWords.format("commandComputersPrevious", []) }
+    public static func `commandCrewBrowse`() -> String { PhoneWords.format("commandCrewBrowse", []) }
     public static func `commandCrewGroupingToggle`() -> String { PhoneWords.format("commandCrewGroupingToggle", []) }
     public static func `commandCrewGroupingToggleWords`() -> String { PhoneWords.format("commandCrewGroupingToggleWords", []) }
     public static func `commandDevicesTryAgain`() -> String { PhoneWords.format("commandDevicesTryAgain", []) }
@@ -6850,6 +6851,7 @@ extension PhoneWords {
         "commandCommandsSearch": [],
         "commandComputersNext": [],
         "commandComputersPrevious": [],
+        "commandCrewBrowse": [],
         "commandCrewGroupingToggle": [],
         "commandCrewGroupingToggleWords": [],
         "commandDevicesTryAgain": [],

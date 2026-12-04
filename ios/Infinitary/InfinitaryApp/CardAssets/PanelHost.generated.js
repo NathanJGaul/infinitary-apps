@@ -32972,6 +32972,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Previous work computers`;
   }
+  function commandCrewBrowse() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `تصفح الطاقم`;
+      case "de":
+        return `Crew durchblättern`;
+      case "es":
+        return `Explorar la tripulación`;
+      case "fr":
+        return `Parcourir l’équipage`;
+      case "ja":
+        return `乗組員を閲覧`;
+      case "ko":
+        return `선원 둘러보기`;
+      case "pt-BR":
+        return `Navegar pela tripulação`;
+      case "zh-Hans":
+        return `浏览船员`;
+      case "zh-Hant":
+        return `瀏覽船員`;
+      case "en-XA":
+        return `[Ɓŕöŵšé çŕéŵ ~~~~]`;
+      case "ar-XB":
+        return `‮Browse crew‬`;
+    }
+    return `Browse crew`;
+  }
   function commandCrewGroupingToggle() {
     switch (currentLanguage()) {
       case "ar":
@@ -144189,6 +144216,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     commandCommandsSearch,
     commandComputersNext,
     commandComputersPrevious,
+    commandCrewBrowse,
     commandCrewGroupingToggle,
     commandCrewGroupingToggleWords,
     commandDevicesTryAgain,
@@ -148832,6 +148860,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "commandCommandsSearch": [],
     "commandComputersNext": [],
     "commandComputersPrevious": [],
+    "commandCrewBrowse": [],
     "commandCrewGroupingToggle": [],
     "commandCrewGroupingToggleWords": [],
     "commandDevicesTryAgain": [],
@@ -152931,6 +152960,16 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       get searchWords() {
         return searchWords(commandCancelWords());
       }
+    },
+    "crew.browse": {
+      get label() {
+        return commandCrewBrowse();
+      },
+      scope: "window",
+      runs: "shell",
+      repeat: false,
+      risk: "navigate",
+      keys: [{ key: "c", meta: true, shift: true }]
     },
     "computers.previous": {
       get label() {

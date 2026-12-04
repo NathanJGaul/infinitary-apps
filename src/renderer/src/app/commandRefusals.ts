@@ -319,6 +319,12 @@ const REFUSALS: Readonly<
   "regions.down": (s) => (s.recording ? m.refuseARecordingIsRunning() : null),
   "regions.up": (s) => (s.recording ? m.refuseARecordingIsRunning() : null),
   "regions.right": (s) => (s.recording ? m.refuseARecordingIsRunning() : null),
+  "crew.browse": (s) =>
+    s.view !== "home"
+      ? m.refuseSettingsIsOpen()
+      : shownEntry(s)
+        ? m.refuseACardCoversTheComputers()
+        : null,
   "computers.previous": (s, facts) =>
     s.view !== "home"
       ? m.refuseSettingsIsOpen()

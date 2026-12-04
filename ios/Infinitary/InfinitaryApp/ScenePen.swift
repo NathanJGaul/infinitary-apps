@@ -48,6 +48,8 @@ struct ScenePen {
 
     mutating func translateBy(x: CGFloat, y: CGFloat) { transform = transform.translatedBy(x: x, y: y) }
 
+    mutating func scaleBy(x: CGFloat, y: CGFloat) { transform = transform.scaledBy(x: x, y: y) }
+
     func fill(_ path: Path, with shading: Shading) {
         guard opacity > 0 else { return }
         if case .batch(let batch, let target, let device) = surface {

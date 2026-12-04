@@ -116,10 +116,10 @@ export function frameSceneScaleCss(heightFit: string): string {
   return `min(${heightFit}, max(${CLUSTER_LAYOUT.minFit}, ${room} / ${across}))`;
 }
 
-/** `frameScene`'s slide for the stylesheet, px right of the window's center, from `--crew-fit-scale`. */
+/** `frameScene`'s slide for the stylesheet, px right of the window's center, from `--crew-rest-scale`. */
 export const FRAME_SCENE_OFFSET_CSS = (() => {
-  const lo = "(var(--crew-room-left) + var(--crew-reach-left) * var(--crew-fit-scale) - 50vw)";
-  const hi = "(50vw - var(--crew-room-right) - var(--crew-reach-right) * var(--crew-fit-scale))";
+  const lo = "(var(--crew-room-left) + var(--crew-reach-left) * var(--crew-rest-scale) - 50vw)";
+  const hi = "(50vw - var(--crew-room-right) - var(--crew-reach-right) * var(--crew-rest-scale))";
   const middle = `((${lo} + ${hi}) / 2)`;
   // CSS clamp lets its lower bound win when the bounds cross; widening both
   // to the middle makes the crossed case the room's middle, as frameScene does.

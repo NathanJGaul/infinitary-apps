@@ -930,6 +930,7 @@
 "commandCommandsSearch" = "Rechercher des commandes";
 "commandComputersNext" = "Ordinateurs de travail suivants";
 "commandComputersPrevious" = "Ordinateurs de travail précédents";
+"commandCrewBrowse" = "Parcourir l’équipage";
 "commandCrewGroupingToggle" = "Grouper l’animation de l’équipage par projet ou par ordinateur";
 "commandCrewGroupingToggleWords" = "équipage, animation, orbite, projet, ordinateur, grouper";
 "commandDevicesTryAgain" = "Réessayer de joindre vos ordinateurs";

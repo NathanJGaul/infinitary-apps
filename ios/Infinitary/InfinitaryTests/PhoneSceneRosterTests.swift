@@ -126,6 +126,22 @@ import XCTest
         }
     }
 
+    func testCameraZoomKeepsTheSceneBetweenStageFitAndFullSize() {
+        // The approved pan-and-zoom plan: the stage shows a scene wider than either phone viewport.
+        let full = PhoneSceneViewport(scene: CGSize(width: 1200, height: 560), home: CGPoint(x: 420, y: 280),
+                                      size: CGSize(width: 400, height: 500), generation: 1)
+        let anchor = CGPoint(x: 300, y: 250)
+        let (middle, point) = full.zooming(0.8, point: full.centered, at: anchor)
+        XCTAssertEqual(middle.scale, 0.8)
+        XCTAssertEqual(point.x, 116, accuracy: 0.000001)
+        XCTAssertEqual(point.y, 0, accuracy: 0.000001)
+        let (fitted, fitPoint) = middle.zooming(0.01, point: point, at: anchor)
+        XCTAssertEqual(fitted.scale, 1.0 / 3.0, accuracy: 0.000001)
+        XCTAssertEqual(fitPoint, .zero)
+        let (back, _) = fitted.zooming(100, point: fitPoint, at: anchor)
+        XCTAssertEqual(back.scale, 1)
+    }
+
     func testPublicFactsKeepEveryLiveGlyphAndSettleReconnects() async throws {
         let fixture = try await home("scene-fixture")
         do {

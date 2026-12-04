@@ -423,6 +423,16 @@ export const KEYBOARD_COMMANDS = {
       return searchWords(m.commandCancelWords());
     },
   },
+  "crew.browse": {
+    get label() {
+      return m.commandCrewBrowse();
+    },
+    scope: "window",
+    runs: "shell",
+    repeat: false,
+    risk: "navigate",
+    keys: [{ key: "c", meta: true, shift: true }],
+  },
   "computers.previous": {
     get label() {
       return m.commandComputersPrevious();

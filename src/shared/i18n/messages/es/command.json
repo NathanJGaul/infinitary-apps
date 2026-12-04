@@ -77,6 +77,7 @@
   "commandCommandsSearch": "Buscar comandos",
   "commandComputersNext": "Computadoras de trabajo siguientes",
   "commandComputersPrevious": "Computadoras de trabajo anteriores",
+  "commandCrewBrowse": "Explorar la tripulación",
   "commandCrewGroupingToggle": "Agrupar la animación de la tripulación por proyecto o por computadora",
   "commandCrewGroupingToggleWords": "tripulación, animación, órbita, proyecto, computadora, agrupar",
   "commandDevicesTryAgain": "Volver a intentar llegar a tus computadoras",

@@ -77,6 +77,7 @@
   "commandCommandsSearch": "Search commands",
   "commandComputersNext": "Next work computers",
   "commandComputersPrevious": "Previous work computers",
+  "commandCrewBrowse": "Browse crew",
   "commandCrewGroupingToggle": "Group crew animation by project or by computer",
   "commandCrewGroupingToggleWords": "crew, animation, orbit, project, computer, group",
   "commandDevicesTryAgain": "Try again to reach your computers",

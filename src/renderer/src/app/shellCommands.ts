@@ -415,6 +415,7 @@ const SHELL_COMMANDS: Readonly<Record<ShellCommandId, (via: CommandVia) => void>
     if (moveToRegionToward("right") && via === "key") noteNativeFocusPress();
   },
   "computers.previous": () => crewOrbit().setPage(crewOrbit().page - 1),
+  "crew.browse": () => window.dispatchEvent(new Event("inf:browse-crew")),
   "computers.next": () => crewOrbit().setPage(crewOrbit().page + 1),
   "project-focus.open": () => projectFocus.askOpen(),
   "project-focus.clear": () => projectFocus.pick(null),

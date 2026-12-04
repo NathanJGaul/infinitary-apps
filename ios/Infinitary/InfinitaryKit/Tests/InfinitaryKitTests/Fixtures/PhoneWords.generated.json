@@ -980,6 +980,7 @@
   {"said":{"m":"commandCommandsSearch"},"words":"Search commands"},
   {"said":{"m":"commandComputersNext"},"words":"Next work computers"},
   {"said":{"m":"commandComputersPrevious"},"words":"Previous work computers"},
+  {"said":{"m":"commandCrewBrowse"},"words":"Browse crew"},
   {"said":{"m":"commandCrewGroupingToggle"},"words":"Group crew animation by project or by computer"},
   {"said":{"m":"commandCrewGroupingToggleWords"},"words":"crew, animation, orbit, project, computer, group"},
   {"said":{"m":"commandDevicesTryAgain"},"words":"Try again to reach your computers"},

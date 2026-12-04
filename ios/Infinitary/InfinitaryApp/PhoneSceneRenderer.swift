@@ -23,6 +23,7 @@ final class PhoneSceneRenderer: NSObject, @unchecked Sendable {
         var running: Bool
         /// Where the scene's origin sits in the scroller's content.
         var offset: CGSize
+        var scale: CGFloat = 1
         var palette: CharacterPainter.Palette
         /// The crewmate keyboard browsing selected, by its touch identity.
         var selection: String?
@@ -214,6 +215,7 @@ final class PhoneSceneRenderer: NSObject, @unchecked Sendable {
         batch.reset(width: width, height: height, scale: scale)
         var pen = ScenePen(batch)
         pen.translateBy(x: input.offset.width - pan.x, y: input.offset.height - pan.y)
+        pen.scaleBy(x: input.scale, y: input.scale)
         paint(input, lightElapsed: lightElapsed, in: &pen)
         inFlight.wait()
         guard let drawable = layer.nextDrawable(), let commands = queue.makeCommandBuffer() else { inFlight.signal(); return }
@@ -321,6 +323,7 @@ struct PhoneSceneBackdrop {
     let running: Bool
     /// Where the scroller has panned the scene, measured from the stage's corner.
     let offset: CGSize
+    let scale: CGFloat
     let selection: String?
     let bracketed: (task: String, computer: String)?
     var lit: String? = nil
@@ -343,7 +346,7 @@ extension View {
                     PhoneSceneSurface(renderer: backdrop.renderer, roster: backdrop.roster, state: backdrop.state, fold: backdrop.fold,
                                       still: backdrop.still, running: backdrop.running,
                                       offset: CGSize(width: backdrop.offset.width + stage.minX, height: backdrop.offset.height + stage.minY),
-                                      selection: backdrop.selection, bracketed: backdrop.bracketed, lit: backdrop.lit,
+                                      scale: backdrop.scale, selection: backdrop.selection, bracketed: backdrop.bracketed, lit: backdrop.lit,
                                       litComputer: backdrop.litComputer)
                         // One surface per renderer: a new scene attaches its own drawing rather than borrowing the last one's.
                         .id(ObjectIdentifier(backdrop.renderer))
@@ -363,6 +366,7 @@ struct PhoneSceneSurface: UIViewRepresentable {
     let still: Bool
     let running: Bool
     var offset: CGSize = .zero
+    var scale: CGFloat = 1
     var selection: String?
     var bracketed: (task: String, computer: String)?
     var lit: String?
@@ -381,7 +385,7 @@ struct PhoneSceneSurface: UIViewRepresentable {
         #else
         let source = ""
         #endif
-        renderer.update(.init(roster: roster, state: state, fold: fold, still: still, running: running, offset: offset,
+        renderer.update(.init(roster: roster, state: state, fold: fold, still: still, running: running, offset: offset, scale: scale,
                               palette: CharacterPainter.Palette(context.environment), selection: selection, bracketed: bracketed, lit: lit,
                               litComputer: litComputer, source: source))
     }

@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "crew-scene-camera",
+      "kind": "improvement",
+      "area": "crewmates",
+      "title": "Pan and zoom the crew animation",
+      "body": "Scroll or drag the desktop crew animation to pan. Pinch or hold Command while scrolling to zoom (Ctrl on Windows and Linux), then double-click to fit. Browse crew takes the arrow and zoom keys. On iPhone and iPad, pinch to see more of the crew.",
+      "picture": {
+        "dark": "crew-scene-camera-dark.webp",
+        "light": "crew-scene-camera-light.webp",
+        "alt": "The Browse crew outline surrounds the first mate and two computers’ crew between the open Activity and Tasks panels."
+      },
+      "docsSite": ["keyboard"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

@@ -126,6 +126,19 @@ extension PhoneJourney {
         }
         XCTAssertEqual(waitForPhonePredicate(centered, object: nil, timeout: 10), .completed)
         picture("native-scene-crew-home")
+        let fullWidth = character.frame.width
+        scene.pinch(withScale: 0.5, velocity: -1)
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in character.frame.width < fullWidth - 10 }, object: nil, timeout: 10),
+                       .completed, "Pinching reveals more of the scene")
+        picture("native-scene-pinched")
+        scene.pinch(withScale: 3, velocity: 2)
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in abs(character.frame.width - fullWidth) < 1 }, object: nil, timeout: 10),
+                       .completed, "Pinching out stops at the opening size")
+        // Restore the opening seat before the keyboard pan checks its known starting point.
+        try await pressPhoneKey("c", modifiers: [.command, .shift], in: app)
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate(format: "value == 'Browsing crew'"), object: scene, timeout: 10), .completed)
+        app.typeKey("0", modifierFlags: [])
+        XCTAssertEqual(waitForPhonePredicate(centered, object: nil, timeout: 10), .completed)
         try await verifyCrewKeyboard(scene, character: character)
         let summaries = try XCTUnwrap(fixture["summaries"] as? [String: [String: Any]])
         let pace = PhoneOrbitPace(planes: try XCTUnwrap(fixture["orbitPlanes"] as? [[String: Double]]).map {

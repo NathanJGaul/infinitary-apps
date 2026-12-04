@@ -109,6 +109,14 @@ The stylesheet holds the same rule (`frameSceneScaleCss`, `FRAME_SCENE_OFFSET_CS
 The loop writes the reach and reads the room and the reach as the glide has them, re-measures the scene on every pointer move while it glides, and paints a fresh still frame under reduced motion when a panel opens or folds, so hover, summaries, names, sparks and paging follow the moved scene.
 One computer follows the same rule.
 
+On the bare desktop stage, scroll or drag to pan, pinch or hold Command while scrolling to zoom at the pointer, and double-click to return to fit.
+On Windows and Linux, hold Ctrl to zoom with the wheel; hold Shift to pan sideways with a vertical wheel.
+The camera stays between fit and full size and stops panning at the room edges, without scroll bars.
+A still press opens the crewmate under it; a drag does not open one.
+The panels, cards, message box and top bar keep their own input.
+The untouched view follows the room; after an input, resizing or changing panels preserves the point at the room's middle where the bounds allow.
+The view is not saved across restarts.
+
 **One path for a remote clip.**
 A remote spark flies one curved screen-space path from the first mate's core to its slot (`arcBetween` in `orbitPaths.ts`), re-aimed at the live slot each frame, eased out once and unfolding over its last two thirds like a home spawn; a finished remote crewmate falls home along the same kind of path, accelerating, and its packets ride the live line as at home.
 Each takes longer the farther it flies (`REMOTE_TRIP`, `remoteTripMs`): the home clip's time over the distance a home spark covers, 147 px, and 280 ms more at 320 px, so a spark takes about a second across the stage; the fall home and a packet add the same extra over their own base.

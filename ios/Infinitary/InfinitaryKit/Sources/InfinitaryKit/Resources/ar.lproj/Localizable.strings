@@ -930,6 +930,7 @@
 "commandCommandsSearch" = "البحث في الأوامر";
 "commandComputersNext" = "حواسيب العمل التالية";
 "commandComputersPrevious" = "حواسيب العمل السابقة";
+"commandCrewBrowse" = "تصفح الطاقم";
 "commandCrewGroupingToggle" = "تجميع رسوم الطاقم المتحركة حسب المشروع أو حسب الحاسوب";
 "commandCrewGroupingToggleWords" = "طاقم, رسوم متحركة, مدار, مشروع, حاسوب, تجميع";
 "commandDevicesTryAgain" = "محاولة الوصول إلى حواسيبك مجددًا";
