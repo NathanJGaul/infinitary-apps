@@ -4,7 +4,7 @@ import { deviceForgeSignInCardId } from "@shared/deviceSetup";
 import type { CardServiceHost } from "./cardStackTypes";
 import {
   authDecisionCard,
-  CLAUDE_BYPASS_CARD_ID,
+  claudeBypassThereCard,
   claudeBypassWithheldCard,
   deviceForgeSignInCard,
   FIRSTMATE_DOWN_CARD_IDS,
@@ -260,19 +260,20 @@ export class HostCardStack {
     this.put({ ...signInAgainCard(id, signIn, from), createdAt: this.host.now() });
   }
 
-  /** The bypass notice went up in this run of the app (`addClaudeBypassCard`). */
-  private bypassNoticed = false;
+  /** The bypass notices that went up in this run of the app (`addClaudeBypassCard`). */
+  private bypassNoticed = new Set<string>();
 
   /**
    * The notice that a Claude Code policy turned permission bypass off
-   * (`claudeBypassWithheldCard`): one card a run, whichever session on
-   * whichever computer met the policy first; the captain who put it away
-   * has read it.
+   * (`claudeBypassWithheldCard`): one card a run for each computer, named
+   * when it is a computer that runs work, whichever session there met the
+   * policy first; the captain who put it away has read it.
    */
-  addClaudeBypassCard(): void {
-    if (this.bypassNoticed || this.cards.has(CLAUDE_BYPASS_CARD_ID)) return;
-    this.bypassNoticed = true;
-    this.put({ ...claudeBypassWithheldCard(), createdAt: this.host.now() });
+  addClaudeBypassCard(there?: { id: string; name: string | undefined }): void {
+    const card = there ? claudeBypassThereCard(there.id, there.name) : claudeBypassWithheldCard();
+    if (this.bypassNoticed.has(card.id) || this.cards.has(card.id)) return;
+    this.bypassNoticed.add(card.id);
+    this.put({ ...card, createdAt: this.host.now() });
   }
 
   addSystemNoteCard(id: string, title: string, body: string): void {

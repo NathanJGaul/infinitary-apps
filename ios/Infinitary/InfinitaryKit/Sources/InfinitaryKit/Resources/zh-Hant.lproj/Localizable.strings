@@ -589,9 +589,12 @@
 "cardCaptainStepsLead" = "只有你能完成的步驟";
 "cardClaudeAccountRemoved" = "該帳號已被移除";
 "cardClaudeBypassBody" = "這台電腦上或你的 Claude 組織設定的一項 Claude Code 政策關閉了權限繞過。Infinitary 允許使用自己的工具，因此你的大副會繼續工作，除非該政策只接受它自己的權限規則。";
+"cardClaudeBypassBodyThere" = "%1$@ 上或你的 Claude 組織設定的一項 Claude Code 政策，為那裡的 Claude 船員關閉了權限繞過。";
 "cardClaudeBypassCrew" = "在此政策下，Claude 船員無法執行指令或編輯檔案，因此它們的任務會停止，你的大副會告訴你是哪幾項。";
+"cardClaudeBypassSomeComputer" = "你的另一台電腦";
 "cardClaudeBypassTitle" = "一項 Claude Code 政策關閉了權限繞過";
 "cardClaudeBypassWays" = "若要繼續使用 Claude，請該政策的管理員允許權限繞過，或至少為你的大副允許 %1$@。否則，請在設定中為你的大副和船員選擇非 Claude 的模型。";
+"cardClaudeBypassWaysThere" = "若要在那裡繼續使用 Claude，請該政策的管理員在 %1$@ 上允許權限繞過。否則，請在設定中為 %1$@ 上的船員選擇非 Claude 的模型。";
 "cardClaudeOwnFolderBody" = "每個 Claude 帳號現在都有自己的 Claude Code 資料夾，所以可以同時連接多個帳號。%1$@ 仍在使用「終端機」的 Claude 登入。";
 "cardClaudeOwnFolderBodyThere" = "現在每個 Claude 帳號都有自己的 Claude Code 資料夾，因此可以同時連接多個帳號。%2$@的 %1$@ 仍在使用那台電腦終端機的 Claude 登入。";
 "cardClaudeOwnFolderKeeps" = "登入一次，%1$@ 就會移到自己的資料夾。「終端機」的 Claude 登入維持不變。";

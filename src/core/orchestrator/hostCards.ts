@@ -837,6 +837,34 @@ export function claudeBypassWithheldCard(): HostCard {
   );
 }
 
+/** The notice for a computer that runs work, one per computer (`claudeBypassThereCard`). */
+export function claudeBypassThereCardId(computerId: string): string {
+  return `${CLAUDE_BYPASS_CARD_ID}-${computerId}`;
+}
+
+/**
+ * The same notice when a crewmate's turn on a computer that runs work met
+ * the policy: it names that computer, since the policy is there and the
+ * first mate, at the home, is not under it.
+ */
+export function claudeBypassThereCard(computerId: string, name: string | undefined): HostCard {
+  const computer = name ?? m.cardClaudeBypassSomeComputer();
+  return hostCard(
+    {
+      id: claudeBypassThereCardId(computerId),
+      title: m.cardClaudeBypassTitle(),
+      meta: FIRSTMATE_CARD_META,
+      body: [
+        `<p>${escapeHtml(m.cardClaudeBypassBodyThere({ computer }))}</p>`,
+        `<p>${escapeHtml(m.cardClaudeBypassCrew())}</p>`,
+        `<p>${escapeHtml(m.cardClaudeBypassWaysThere({ computer }))}</p>`,
+      ].join(""),
+      actions: [],
+    },
+    { note: true },
+  );
+}
+
 export function systemNoteCard(id: string, title: string, body: string): HostCard {
   return hostCard({ id, title, meta: FIRSTMATE_CARD_META, body, actions: [] }, { note: true });
 }

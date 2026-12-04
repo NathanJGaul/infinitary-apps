@@ -791,8 +791,15 @@ export class CrewToolHooks {
         task.lastTurnCut = event.cut;
         // A crewmate's turn on any computer says the policy stopped it, so
         // the notice goes up for a computer that runs work too, whose
-        // client's own report never reaches the home.
-        if (event.bypassWithheld) this.core.cards.hostCards.addClaudeBypassCard();
+        // client's own report never reaches the home, naming that computer.
+        if (event.bypassWithheld) {
+          const machine = this.core.facts.machineOf(task.id);
+          this.core.cards.hostCards.addClaudeBypassCard(
+            machine === LOCAL_MACHINE_ID
+              ? undefined
+              : { id: machine, name: this.core.options.machines?.nameOf(machine) },
+          );
+        }
         break;
       }
       case "tool_start": {

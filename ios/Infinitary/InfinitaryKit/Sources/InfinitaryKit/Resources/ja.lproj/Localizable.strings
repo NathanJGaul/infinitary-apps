@@ -589,9 +589,12 @@
 "cardCaptainStepsLead" = "あなたにしかできないステップ";
 "cardClaudeAccountRemoved" = "アカウントは削除されました";
 "cardClaudeBypassBody" = "このコンピューター、または Claude の組織から適用された Claude Code のポリシーが、権限のバイパスをオフにしています。Infinitary は自身のツールを許可しているため、ポリシーが独自の権限ルールしか受け付けない場合を除き、一等航海士は作業を続けます。";
+"cardClaudeBypassBodyThere" = "%1$@ 上、または Claude の組織から適用された Claude Code のポリシーが、そこにいる Claude の乗組員の権限のバイパスをオフにしています。";
 "cardClaudeBypassCrew" = "このポリシーのもとでは Claude の乗組員はコマンドの実行やファイルの編集ができないため、そのタスクは止まり、一等航海士がどのタスクかをお知らせします。";
+"cardClaudeBypassSomeComputer" = "お使いの別のコンピューター";
 "cardClaudeBypassTitle" = "Claude Code のポリシーが権限のバイパスをオフにしています";
 "cardClaudeBypassWays" = "Claude を使い続けるには、ポリシーの管理者に権限のバイパスを許可してもらうか、少なくとも一等航海士のために %1$@ を許可してもらってください。それが難しい場合は、設定で一等航海士と乗組員に Claude 以外のモデルを選んでください。";
+"cardClaudeBypassWaysThere" = "そこで Claude を使い続けるには、ポリシーの管理者に %1$@ での権限のバイパスを許可してもらってください。それが難しい場合は、設定で %1$@ の乗組員に Claude 以外のモデルを選んでください。";
 "cardClaudeOwnFolderBody" = "Claude アカウントごとに専用の Claude Code フォルダを持つようになり、複数のアカウントを同時に接続できます。%1$@ はまだ「ターミナル」の Claude ログインを使っています。";
 "cardClaudeOwnFolderBodyThere" = "Claude アカウントごとに専用の Claude Code フォルダを持つようになり、複数のアカウントを同時に接続できます。%2$@ の %1$@ はまだそのコンピュータの「ターミナル」の Claude ログインを使っています。";
 "cardClaudeOwnFolderKeeps" = "一度サインインすると、%1$@ は専用のフォルダに移ります。「ターミナル」の Claude ログインはそのまま残ります。";

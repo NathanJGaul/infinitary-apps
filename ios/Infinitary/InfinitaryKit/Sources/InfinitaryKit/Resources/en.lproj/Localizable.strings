@@ -589,9 +589,12 @@
 "cardCaptainStepsLead" = "Steps only you can do";
 "cardClaudeAccountRemoved" = "The account was removed";
 "cardClaudeBypassBody" = "A Claude Code policy on this computer, or from your Claude organization, turns off permission bypass. Infinitary allows its own tools, so your first mate keeps working unless the policy accepts only its own permission rules.";
+"cardClaudeBypassBodyThere" = "A Claude Code policy on %1$@, or from your Claude organization, turns off permission bypass for the Claude crewmates there.";
 "cardClaudeBypassCrew" = "Claude crewmates cannot run commands or edit files under it, so their tasks stop and your first mate tells you which.";
+"cardClaudeBypassSomeComputer" = "another of your computers";
 "cardClaudeBypassTitle" = "A Claude Code policy turns off permission bypass";
 "cardClaudeBypassWays" = "To keep Claude, ask the policy's administrator to allow permission bypass, or at least %1$@ for your first mate. Otherwise, choose a model that is not Claude for your first mate and crew in Settings.";
+"cardClaudeBypassWaysThere" = "To keep Claude there, ask the policy's administrator to allow permission bypass on %1$@. Otherwise, choose a model that is not Claude for the crew on %1$@ in Settings.";
 "cardClaudeOwnFolderBody" = "Each Claude account now keeps its own Claude Code folder, so several can be connected at once. %1$@ still uses the Claude login your Terminal uses.";
 "cardClaudeOwnFolderBodyThere" = "Each Claude account now keeps its own Claude Code folder, so several can be connected at once. %1$@ %2$@ still uses the Claude login that computer's Terminal uses.";
 "cardClaudeOwnFolderKeeps" = "Sign in once and %1$@ moves into its own folder. Your Terminal's Claude login stays as it is.";
