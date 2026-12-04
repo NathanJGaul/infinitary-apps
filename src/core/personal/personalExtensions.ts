@@ -30,8 +30,10 @@ import {
   type PluginSource,
   personalIdSchema,
   personalManifestSchema,
+  personalTitleSchema,
   presenceSatisfied,
 } from "@shared/personal/manifest";
+import type { OffPanel } from "@shared/personal/panelRemoval";
 import { type PluginCapabilities, unservableGrants } from "@shared/plugins/manifest";
 import { panelCardsProblem, withoutPanelCards } from "@shared/plugins/panelCards";
 import { isPublishedView, sqlQuerySchema, sqlRefusal } from "@shared/sql";
@@ -413,6 +415,36 @@ export class PersonalExtensions {
       return;
     }
     await this.activate();
+  }
+
+  async offPanels(): Promise<OffPanel[]> {
+    if (this.enabled || this.disposed) return [];
+    const installed = this.options.installed;
+    const own = (await this.discover()).map((id) => ({
+      id,
+      dir: this.options.workspaceDir,
+      source: "yours" as const,
+      by: null,
+    }));
+    const added = installed
+      ? installed.list().map(({ id, name }) => ({
+          id,
+          dir: installed.dir,
+          source: "installed" as const,
+          by: name,
+        }))
+      : [];
+    const panels = await Promise.all(
+      [...own, ...added]
+        .filter(({ id }) => personalIdSchema.safeParse(id).success)
+        .map(async ({ id, dir, source, by }): Promise<OffPanel> => {
+          const title = await readFile(join(dir, id, "manifest.json"), "utf8")
+            .then((text) => personalTitleSchema.safeParse(JSON.parse(text)?.title))
+            .catch(() => null);
+          return { id, source, by, title: title?.success ? title.data : id };
+        }),
+    );
+    return this.enabled || this.disposed ? [] : panels;
   }
 
   snapshot(): PersonalSnapshot {
@@ -846,21 +878,38 @@ export class PersonalExtensions {
    * app's identity - git keeps the history, so the removal is as reversible
    * as any other change a crewmate made - its store slice is cleared, its
    * server disposed, and the snapshot no longer carries it, which is what
-   * unregisters the panel from the rail. Only an extension the service has
-   * loaded can be removed: a bare id never reaches the filesystem.
+   * unregisters the panel from the rail. While off, the same workspace
+   * discovery used by the inventory takes the place of the loaded entries.
    */
   async remove(id: string): Promise<PersonalRemoval> {
     // A panel the captain added leaves through the installer, never the workspace.
-    if (this.loaded.get(id)?.source !== "yours") return { removed: false, committed: false };
+    if (!(await this.canRemoveOwn(id))) return { removed: false, committed: false };
     // A live turn is building it (Step 4): the crewmate would be writing
     // into a hole. Nothing is removed; the answer names that task.
     const building = await this.buildingTask(id);
     if (building) return { removed: false, committed: false, building };
-    // Read again past the wait: a reconcile may have loaded it anew, or let it go.
-    const entry = this.loaded.get(id);
-    if (entry?.source !== "yours") return { removed: false, committed: false };
     const dir = join(this.options.workspaceDir, id);
-    entry.server?.dispose();
+    const committed = await this.serialWrite(async () => {
+      // Discovery and the live-turn check can wait behind another removal.
+      if (!(await this.canRemoveOwn(id))) return null;
+      this.stopRemovedOwn(id);
+      return this.deleteOwnFolder(id, dir);
+    });
+    if (committed === null) return { removed: false, committed: false };
+    this.options.store.clearExtension(id);
+    await this.refresh();
+    return { removed: true, committed };
+  }
+
+  private async canRemoveOwn(id: string): Promise<boolean> {
+    if (this.disposed || !personalIdSchema.safeParse(id).success) return false;
+    if (this.enabled) return this.loaded.get(id)?.source === "yours";
+    const found = (await this.discover()).includes(id);
+    return !this.disposed && (this.enabled ? this.loaded.get(id)?.source === "yours" : found);
+  }
+
+  private stopRemovedOwn(id: string): void {
+    this.loaded.get(id)?.server?.dispose();
     for (const runtime of ["live", "draft"] as const) {
       this.options.runtimes?.clear({ source: "yours", id, runtime });
     }
@@ -868,47 +917,37 @@ export class PersonalExtensions {
     this.reads.drop(id);
     this.placed.delete(id);
     this.dropDraft(id);
-    const committed = await this.serialWrite(async () => {
-      if (!(await isGitRepo(this.options.workspaceDir))) {
-        await rm(dir, { recursive: true, force: true });
-        return false;
-      }
-      try {
-        // Tracked files leave the index and the tree together; what was
-        // never committed goes with the directory below. Forced: an edit no
-        // turn committed goes with its panel, where git would keep the file.
-        await git(this.options.workspaceDir, [
-          "rm",
-          "-r",
-          "-q",
-          "-f",
-          "--ignore-unmatch",
-          "--",
-          id,
-        ]);
-        await rm(dir, { recursive: true, force: true });
-        await git(this.options.workspaceDir, [
-          ...APP_GIT_IDENTITY,
-          "commit",
-          "-q",
-          "-m",
-          composedName(`remove ${id} on the captain's word`, this.options.namingRule?.() ?? null),
-          "--only",
-          "--",
-          id,
-        ]);
-        return true;
-      } catch (error) {
-        // Nothing staged (an untracked extension), or a repo state the commit
-        // cannot pass: the directory is gone either way.
-        await rm(dir, { recursive: true, force: true });
-        this.log(`personal: removed ${id} without a commit: ${errorText(error)}`);
-        return false;
-      }
-    });
-    this.options.store.clearExtension(id);
-    await this.refresh();
-    return { removed: true, committed };
+  }
+
+  private async deleteOwnFolder(id: string, dir: string): Promise<boolean> {
+    if (!(await isGitRepo(this.options.workspaceDir))) {
+      await rm(dir, { recursive: true, force: true });
+      return false;
+    }
+    try {
+      // Tracked files leave the index and the tree together; what was
+      // never committed goes with the directory below. Forced: an edit no
+      // turn committed goes with its panel, where git would keep the file.
+      await git(this.options.workspaceDir, ["rm", "-r", "-q", "-f", "--ignore-unmatch", "--", id]);
+      await rm(dir, { recursive: true, force: true });
+      await git(this.options.workspaceDir, [
+        ...APP_GIT_IDENTITY,
+        "commit",
+        "-q",
+        "-m",
+        composedName(`remove ${id} on the captain's word`, this.options.namingRule?.() ?? null),
+        "--only",
+        "--",
+        id,
+      ]);
+      return true;
+    } catch (error) {
+      // Nothing staged (an untracked extension), or a repo state the commit
+      // cannot pass: the directory is gone either way.
+      await rm(dir, { recursive: true, force: true });
+      this.log(`personal: removed ${id} without a commit: ${errorText(error)}`);
+      return false;
+    }
   }
 
   /** The D-13 purge: every store slice and every compiled module; the workspace itself stays. */

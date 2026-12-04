@@ -1152,10 +1152,11 @@ export async function createServices(
     preferences,
   });
   // Every door that removes one of the captain's panels (personal/panelRemoval.ts).
-  const panelRemoval: CoreServices["removePanel"] = (id) =>
+  const panelRemoval: CoreServices["removePanel"] = (id, source) =>
     removePanel(
       panelRemovalDeps({ personal, pluginInstaller, preferences, broadcastEvent, tasks }),
       id,
+      source,
     );
   const { projectContributions, projectSetups, projectChanges, teamQueueLeft } = startHomeProjects({
     repos,

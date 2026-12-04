@@ -425,6 +425,10 @@ A part counts as that way when its middle lies beyond the current part's middle;
 A part that refuses focus is passed over for the next nearest; where no part lies that way, focus stays.
 They have no keys of their own: a person gives them keys in Keyboard settings or runs them from command search.
 
+In Settings → General with Your panels off, Tab reaches each Remove button below the switch.
+Enter or Space opens the row's question with Cancel focused; Escape closes the question and returns focus to the button.
+After removal, focus goes to the next Remove button, the preceding one, or the switch when no panels are left.
+
 Focus enters a part where a person starts in it:
 
 - the main message, through the store's `focusMainMessage`, with its words, pictures, pastes and caret as they were;

@@ -101050,6 +101050,55 @@
         "type": "boolean"
       }
     },
+    "inf:plugins:off-panels": {
+      "effect": "read",
+      "reach": "home",
+      "request": {
+        "type": "array",
+        "items": false,
+        "maxItems": 0
+      },
+      "response": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 48,
+              "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+            },
+            "title": {
+              "type": "string"
+            },
+            "by": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "yours",
+                "installed"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "by",
+            "source"
+          ]
+        }
+      }
+    },
     "inf:plugins:remove": {
       "effect": "change",
       "reach": "views",
@@ -101061,11 +101110,18 @@
             "minLength": 2,
             "maxLength": 48,
             "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+          },
+          {
+            "type": "string",
+            "enum": [
+              "yours",
+              "installed"
+            ]
           }
         ],
         "items": false,
         "minItems": 1,
-        "maxItems": 1
+        "maxItems": 2
       },
       "response": {
         "oneOf": [

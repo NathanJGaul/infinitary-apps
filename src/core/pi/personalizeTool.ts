@@ -218,7 +218,7 @@ export function panelsOffLine(panels: PersonalPanels): string | null {
     panels.offReason === "safe-mode"
       ? "the app closed twice just after starting, so it came up with them off"
       : "the captain turned them off";
-  return `the captain's panels are off right now (${because}). Nothing built for them and nothing they added is mounted, and a new one will not show until they are back on. Only the switch in Settings turns them on - you have no tool for it, so say where it is.`;
+  return `the captain's panels are off right now (${because}). Nothing built for them and nothing they added is mounted, and a new one will not show until they are back on. They can remove a panel from the list below Your panels in Settings → General without turning panels back on. Only the switch in Settings turns them on - you have no tool for it.`;
 }
 
 /** A panel whose `server.ts` the app refused for an older panel API, on its surfaces row (INF-2470). */
@@ -453,7 +453,7 @@ function resolveSurface(
   // typo.
   const off = preferences.panels.enabled
     ? ""
-    : " The captain's panels - their own and the ones they added - are off right now, so none of them is listed; the switch is in Settings.";
+    : " The captain's panels - their own and the ones they added - are off right now, so none of them is listed among the mounted surfaces. They can remove one from the list below Your panels in Settings → General.";
   if (!id?.trim()) return { refusal: `Name a surface by id. Your surfaces: ${ids}.${off}` };
   const wanted = id.trim();
   const surface =

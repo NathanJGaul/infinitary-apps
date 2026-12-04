@@ -29,6 +29,7 @@ import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { CrewSupervisor } from "../orchestrator/crewSupervisor";
 import { appPathsFor } from "../paths";
 import { agreedGrant } from "../personal/framedPanels";
+import { panelRemovalDeps, removePanel } from "../personal/panelRemoval";
 import { PersonalExtensions } from "../personal/personalExtensions";
 import { PersonalStore } from "../personal/personalStore";
 import { Runbooks, stageRunbookSkills } from "../runbooks/runbooks";
@@ -661,6 +662,80 @@ describe("PluginInstaller", () => {
       );
       await h.personal.setEnabled(true);
       expect(both()).toEqual(["yours:mine", "installed:later", "installed:token-watch"]);
+    } finally {
+      h.personal.dispose();
+    }
+  });
+
+  it("removes only the named workspace folder or added panel while off (approved manual removal plan)", async () => {
+    const h = await harness();
+    const own = join(h.paths.personalWorkspaceDir, "tokyo-clock");
+    const sibling = join(h.paths.personalWorkspaceDir, "lessons");
+    const installed = join(h.paths.pluginsDir, "token-watch");
+    const source = h.plugin("token-watch", { "manifest.json": manifest(), "panel.tsx": PANEL });
+    try {
+      await h.installer.install({ source: "path", spec: source });
+      h.supervisor.cardActions.act(consentCardId("token-watch"), "add");
+      await h.settled();
+      await h.personal.setEnabled(false);
+      mkdirSync(own);
+      writeFileSync(join(own, "manifest.json"), manifest({ title: "Tokyo clock" }));
+      writeFileSync(join(own, "panel.tsx"), "export default function Clock( {");
+      mkdirSync(sibling);
+      writeFileSync(join(sibling, "progress.md"), "Intervals: completed lesson 4.");
+      h.store.set("tokyo-clock", "zone", "Asia/Tokyo");
+      h.store.set("token-watch", "seen", 3);
+      const deps = panelRemovalDeps({
+        personal: h.personal,
+        pluginInstaller: h.installer,
+        preferences: { clearPanel: () => {} },
+        tasks: { get: () => undefined },
+        broadcastEvent: (event) => h.events.push(event),
+      });
+      const unsafe = [
+        "",
+        ".",
+        "..",
+        "../tokyo-clock",
+        "lessons/../tokyo-clock",
+        "lessons",
+        "activity",
+        "batches-panel",
+      ];
+      for (const id of unsafe) {
+        for (const kind of ["yours", "installed"] as const) {
+          expect(await removePanel(deps, id, kind), `${kind}:${id}`).toEqual({
+            removed: false,
+            why: "unknown",
+          });
+        }
+      }
+      for (const [id, wrongSource] of [
+        ["tokyo-clock", "installed"],
+        ["token-watch", "yours"],
+      ] as const) {
+        expect(await removePanel(deps, id, wrongSource)).toEqual({
+          removed: false,
+          why: "unknown",
+        });
+      }
+      expect(await h.personal.offPanels()).toEqual([
+        { id: "tokyo-clock", by: null, source: "yours", title: "Tokyo clock" },
+        { id: "token-watch", by: "Acme", source: "installed", title: "Token watch" },
+      ]);
+      expect(h.personal.snapshot().extensions).toEqual([]);
+      expect(await removePanel(deps, "tokyo-clock", "yours")).toMatchObject({ removed: true });
+      expect(existsSync(own)).toBe(false);
+      expect(h.store.get("tokyo-clock", "zone")).toBeUndefined();
+      expect(existsSync(installed)).toBe(true);
+      expect(h.store.get("token-watch", "seen")).toBe(3);
+      expect(await removePanel(deps, "token-watch", "installed")).toMatchObject({ removed: true });
+      expect(existsSync(installed)).toBe(false);
+      expect(h.records.get("token-watch")).toBeUndefined();
+      expect(h.store.get("token-watch", "seen")).toBeUndefined();
+      expect(readFileSync(join(sibling, "progress.md"), "utf8")).toBe(
+        "Intervals: completed lesson 4.",
+      );
     } finally {
       h.personal.dispose();
     }

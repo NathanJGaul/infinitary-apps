@@ -1,19 +1,23 @@
 import type { FmEvent } from "@shared/events";
 import type { PersonalSnapshot } from "@shared/personal/manifest";
-import type { PanelRemoveAnswer } from "@shared/personal/panelRemoval";
+import type {
+  OffPanel,
+  PanelRemoveAnswer,
+  RemovablePanelSource,
+} from "@shared/personal/panelRemoval";
 import { panelRemovedLine, personalPanelRemovedLine } from "./panelLines";
 import type { PersonalRemoval } from "./personalExtensions";
 
 /**
  * Removing one of the captain's panels: the one owner behind every door -
- * the first mate's `personalize remove`, a Settings → Panels row and the
- * main window's remove zone (`inf:plugins:remove`) - so each takes away the
+ * the first mate's `personalize remove`, a Settings row and the main
+ * window's remove zone (`inf:plugins:remove`) - so each takes away the
  * same things and leaves the same feed line (docs/personal-panels.md, "Fix
  * forward, remove").
  *
  * A panel built in the personal workspace leaves it in one commit with its
  * saved data (`PersonalExtensions.remove`); one added from elsewhere goes
- * with its files, its record and its saved data (`PluginInstaller.uninstall`).
+ * with its files, its record and its saved data (`PluginInstaller.uninstallPanel`).
  * Either way its place in the arrangement is forgotten. The app's own
  * panels and a runbook's are never removed here: the first mate hides the
  * one and points to Runbooks for the other, and the window offers neither.
@@ -21,6 +25,7 @@ import type { PersonalRemoval } from "./personalExtensions";
  */
 export type PanelRemovalDeps = {
   personal: () => PersonalSnapshot;
+  offPanels?: () => Promise<OffPanel[]>;
   removePersonal: (id: string) => Promise<PersonalRemoval>;
   uninstallPlugin: (id: string) => Promise<{ removed: boolean }>;
   clearPanel: (id: string) => void;
@@ -29,10 +34,18 @@ export type PanelRemovalDeps = {
   task?: (id: string) => { key: string; title: string } | undefined;
 };
 
-export async function removePanel(deps: PanelRemovalDeps, id: string): Promise<PanelRemoveAnswer> {
-  const panel = deps.personal().extensions.find((extension) => extension.id === id);
+export async function removePanel(
+  deps: PanelRemovalDeps,
+  id: string,
+  source?: RemovablePanelSource,
+): Promise<PanelRemoveAnswer> {
+  // General names the source as well as the id: an own panel can shadow an
+  // added panel without giving either row authority over the other's files.
+  const panel = source
+    ? (await deps.offPanels?.())?.find((entry) => entry.id === id && entry.source === source)
+    : deps.personal().extensions.find((entry) => entry.id === id);
   if (!panel) return { removed: false, why: "unknown" };
-  if (panel.runbook) return { removed: false, why: "runbook" };
+  if ("runbook" in panel && panel.runbook) return { removed: false, why: "runbook" };
   if (panel.source === "installed") {
     const taken = await deps.uninstallPlugin(id);
     if (!taken.removed) return { removed: false, why: "unknown" };
@@ -58,8 +71,12 @@ export async function removePanel(deps: PanelRemovalDeps, id: string): Promise<P
 
 /** The core's parts that `removePanel` reads and changes, as `createServices` holds them. */
 export type PanelRemovalParts = {
-  personal: { snapshot: () => PersonalSnapshot; remove: (id: string) => Promise<PersonalRemoval> };
-  pluginInstaller: { uninstall: (id: string) => Promise<{ removed: boolean }> };
+  personal: {
+    snapshot: () => PersonalSnapshot;
+    offPanels: () => Promise<OffPanel[]>;
+    remove: (id: string) => Promise<PersonalRemoval>;
+  };
+  pluginInstaller: { uninstallPanel: (id: string) => Promise<{ removed: boolean }> };
   preferences: { clearPanel: (id: string) => unknown };
   broadcastEvent: (event: FmEvent) => void;
   tasks: { get: (id: string) => { key: string; title: string } | undefined | null };
@@ -69,7 +86,8 @@ export function panelRemovalDeps(parts: PanelRemovalParts): PanelRemovalDeps {
   return {
     personal: () => parts.personal.snapshot(),
     removePersonal: (id) => parts.personal.remove(id),
-    uninstallPlugin: (id) => parts.pluginInstaller.uninstall(id),
+    offPanels: () => parts.personal.offPanels(),
+    uninstallPlugin: (id) => parts.pluginInstaller.uninstallPanel(id),
     clearPanel: (id) => {
       parts.preferences.clearPanel(id);
     },

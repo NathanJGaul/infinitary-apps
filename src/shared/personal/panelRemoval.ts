@@ -1,4 +1,16 @@
 import { z } from "zod";
+import { personalIdSchema } from "./manifest";
+
+export const removablePanelSourceSchema = z.enum(["yours", "installed"]);
+export const offPanelSchema = z.object({
+  id: personalIdSchema,
+  title: z.string(),
+  by: z.string().nullable(),
+  source: removablePanelSourceSchema,
+});
+
+export type OffPanel = z.infer<typeof offPanelSchema>;
+export type RemovablePanelSource = z.infer<typeof removablePanelSourceSchema>;
 
 /**
  * What removing one of the captain's panels answered (`inf:plugins:remove`,

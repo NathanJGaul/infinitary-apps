@@ -151,9 +151,14 @@ export class PluginInstaller {
     return this.serial(() => this.runDecline(id));
   }
 
-  /** `personalize remove` for a panel he added: its files, its record, its store slice. */
+  /** Remove an installed item and its records, with the same queue as add. */
   uninstall(id: string): Promise<{ removed: boolean; title?: string }> {
     return this.serial(() => this.runUninstall(id));
+  }
+
+  /** A panel row cannot remove a runbook that has since taken the same id. */
+  uninstallPanel(id: string): Promise<{ removed: boolean; title?: string }> {
+    return this.serial(() => this.runUninstall(id, "panel"));
   }
 
   /**
@@ -450,9 +455,12 @@ export class PluginInstaller {
     this.log(`plugins: the captain did not add ${id}`);
   }
 
-  private async runUninstall(id: string): Promise<{ removed: boolean; title?: string }> {
+  private async runUninstall(
+    id: string,
+    kind?: "panel",
+  ): Promise<{ removed: boolean; title?: string }> {
     const record = this.options.records.get(id);
-    if (!record?.installedAt) return { removed: false };
+    if (!record?.installedAt || (kind && record.kind !== kind)) return { removed: false };
     const title = await readTitle(join(this.options.pluginsDir, id), id, record.kind);
     // A runbook's panels keep their data under the runbook's own name; every
     // slice it owns goes with it, whatever its files list now.

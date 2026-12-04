@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { PANEL_UPDATE_ASKED_OPENING } from "../../src/core/orchestrator/noticeWakes";
@@ -14,6 +14,7 @@ import {
   MARK_STOPPED,
 } from "../../src/renderer/src/personal/panelBoundaryWords";
 import { YOUR_PANELS_WORDS } from "../../src/renderer/src/settings/generalWords";
+import * as m from "../../src/shared/i18n/messages.generated";
 import { scratchDir } from "../helpers/scratchDirs";
 import { panelBody } from "./frames";
 import { type LaunchedApp, launchApp } from "./launch";
@@ -196,6 +197,21 @@ test.describe
           await expect(
             settingRow(safe.page, "your-panels").getByText(YOUR_PANELS_WORDS.safeMode),
           ).toBeVisible();
+          // The approved manual-removal plan: safe mode can remove a panel without mounting it.
+          const row = safe.page.locator('[data-off-panel="yours:shaky"]');
+          const remove = row.locator("[data-panels-remove]");
+          await pressKey(remove, "Enter");
+          const cancel = row.getByRole("button", { name: m.panelRemoveCancel(), exact: true });
+          await expect(cancel).toBeFocused();
+          await safe.page.keyboard.press("Escape");
+          await expect(remove).toBeFocused();
+          await pressKey(remove, "Enter");
+          await row.getByRole("button", { name: m.panelRemoveConfirm(), exact: true }).click();
+          await expect(row).toHaveCount(0);
+          expect(existsSync(join(appPathsFor(userDataDir).personalWorkspaceDir, "shaky"))).toBe(
+            false,
+          );
+          expect(await mountedIds(safe)).toEqual([]);
           await safe.page.keyboard.press("Escape");
         } finally {
           await safe.close();
@@ -216,7 +232,8 @@ test.describe
           await next.page.keyboard.press("Escape");
           await expect
             .poll(() => mountedIds(next), { timeout: 30_000 })
-            .toEqual(["bad", "open-items", "shaky"]);
+            .toEqual(["bad", "open-items"]);
+          await expect(next.page.locator('[data-side-panel="shaky"]')).toHaveCount(0);
         } finally {
           await next.close();
         }

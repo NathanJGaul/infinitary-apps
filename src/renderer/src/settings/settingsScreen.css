@@ -116,3 +116,25 @@
     border-start-end-radius: 0;
   }
 }
+
+[data-off-panel-list] {
+  flex: 0 0 100%;
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+}
+[data-off-panel] {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  border-block-start: 1px solid var(--line-1);
+}
+[data-off-panel] > span[title]:not([data-remove-words]) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-sm);
+}

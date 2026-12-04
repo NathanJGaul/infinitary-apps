@@ -270,13 +270,20 @@ A safe-mode boot starts the count over.
 An off switch with no reason reads as a setting the captain forgot.
 So `offReason` travels: Settings says "Turned off after the app closed twice just after starting", the feed says it once at boot, `panelsOffLine` (`src/core/pi/personalizeTool.ts`) puts it in the context block with "Only the switch in Settings turns them on - you have no tool for it, so say where it is", and `personalize`'s surface refusals add it, so an id naming a personal panel is refused with the reason rather than as a typo.
 
+**Removing a panel while off.**
+Under Your panels in Settings → General, the off switch lists your own and added panels with Remove, including in safe mode.
+The core reads top-level workspace panel folders, manifest titles and installed panel records without compiling, starting or drawing a panel.
+The same confirmation and removal owners apply, and the core checks the requested panel and source against that inventory again before removal.
+The app's own panels and runbook panels are not in the list, and turning the switch back on loads only the panels left.
+The first mate's off line points to the list.
+
 **Observe's fourth kind.**
 A mount is not a session - it has no transcript and no turns - so it is a group of its own in Observe's list ("Panels"), rows rather than selectable sessions, each carrying its state, its compiled version, what its `server.ts` exported, and the refusal that kept it off a rail.
 With the switch off the group says so instead of showing nothing, which would read the same as having no panels at all.
 It rides one new read (`personal.mounts` over the existing `inf:plugins:personal:list`, its value the snapshot the core already pushes) plus `shell.preferences`; no new IPC channel.
 Development and alpha builds only, like the rest of Observe.
 
-Frozen surfaces: one new core channel (`inf:settings:panels:set`, `PROTOCOL_VERSION` 1.7.0), one new read-catalog entry, no new top-level `window.infinitary` key (`settings` gained `setPanels`), no new tool.
+The switch uses one core channel (`inf:settings:panels:set`); the off list reads its separate inventory (`inf:plugins:off-panels`).
 The words "extension" and "plugin" still reach no user surface: the control is "Your panels".
 
 **The evidence.**

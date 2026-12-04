@@ -11,12 +11,20 @@ import { TrashIcon } from "../plugins/RemoveQuestion";
  * own (`plugins/RemoveQuestion.tsx`).
  */
 
-export function RowRemoveButton({ title, onPress }: { title: string; onPress: () => void }) {
+export function RowRemoveButton({
+  title,
+  onPress,
+  tabIndex = -1,
+}: {
+  title: string;
+  onPress: () => void;
+  tabIndex?: number;
+}) {
   return (
     <IconButton
       label={m.panelRemoveNamed({ title })}
       size={24}
-      tabIndex={-1}
+      tabIndex={tabIndex}
       data-panels-remove=""
       style={{ color: "var(--fg-3)", flexShrink: 0 }}
       // A press here is the button's, never the start of a row drag.

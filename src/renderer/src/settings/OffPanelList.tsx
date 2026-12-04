@@ -1,0 +1,108 @@
+import * as m from "@shared/i18n/messages.generated";
+import type { OffPanel } from "@shared/personal/panelRemoval";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createRemoveFlow, useRemoveFlow } from "../plugins/panelRemoveQuestion";
+import { RemoveQuestion } from "../plugins/RemoveQuestion";
+import { RowRemoveButton } from "./PanelRowRemove";
+import { SettingError } from "./settingRows";
+
+const rowId = ({ id, source }: OffPanel) => `${source}:${id}`;
+
+export function OffPanelList({ focusSwitch }: { focusSwitch: () => void }) {
+  const [panels, setPanels] = useState<OffPanel[]>([]);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const rows = useRef<HTMLUListElement>(null);
+  const returnTo = useRef<string[] | null>(null);
+  const target = useRef<OffPanel | null>(null);
+  const [flow] = useState(() =>
+    createRemoveFlow(async (key) => {
+      const panel = target.current;
+      if (!panel || key !== rowId(panel)) return { removed: false, why: "unknown" };
+      const answer = await window.infinitary.plugins.personal.remove(panel.id, panel.source);
+      if (answer.removed) {
+        returnTo.current = (returnTo.current ?? []).filter((id) => id !== key);
+        setPanels((current) => current.filter((p) => rowId(p) !== key));
+      }
+      return answer;
+    }),
+  );
+  const question = useRemoveFlow(flow);
+
+  useEffect(() => {
+    let live = true;
+    void window.infinitary.plugins.personal.offPanels().then(
+      (found) => {
+        if (live) setPanels(found);
+      },
+      () => {
+        if (live) setLoadFailed(true);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (question.kind !== "idle" || returnTo.current === null) return;
+    const candidates = returnTo.current;
+    returnTo.current = null;
+    for (const key of candidates) {
+      const button = rows.current?.querySelector<HTMLButtonElement>(
+        `[data-off-panel="${CSS.escape(key)}"] [data-panels-remove]`,
+      );
+      if (button) {
+        button.focus();
+        return;
+      }
+    }
+    focusSwitch();
+  }, [question, focusSwitch]);
+
+  if (loadFailed) return <SettingError error={m.settingsSaveLoadFailed()} />;
+  if (!panels.length) return null;
+  return (
+    <ul ref={rows} data-off-panel-list="">
+      {panels.map((panel, index) => {
+        const key = rowId(panel);
+        const asking = question.kind !== "idle" && question.panel.id === key;
+        return (
+          <li
+            key={key}
+            data-off-panel={key}
+            onKeyDown={(event) => {
+              if (!asking || event.key !== "Escape") return;
+              event.preventDefault();
+              event.stopPropagation();
+              flow.dispatch({ kind: "close" });
+            }}
+          >
+            {asking ? (
+              <RemoveQuestion state={question} flow={flow} wrap />
+            ) : (
+              <>
+                <span title={panel.title}>{panel.title}</span>
+                <RowRemoveButton
+                  title={panel.title}
+                  tabIndex={0}
+                  onPress={() => {
+                    if (question.kind === "removing") return;
+                    target.current = panel;
+                    returnTo.current = [
+                      ...panels.slice(index),
+                      ...panels.slice(0, index).reverse(),
+                    ].map(rowId);
+                    flow.dispatch({
+                      kind: "ask",
+                      panel: { id: key, title: panel.title, maker: panel.by },
+                    });
+                  }}
+                />
+              </>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

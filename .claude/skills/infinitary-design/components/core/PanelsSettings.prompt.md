@@ -40,3 +40,11 @@ While a row asks, it does not drag.
 **Reset.**
 A ghost `Button` sm "Reset to defaults" at the section's end, disabled while a reset would change nothing saved: every panel already sits where it asks to be and no More pick or older saved place is left.
 A first click arms it as a danger `Button` "Confirm reset", and leaving it disarms it; the second puts every panel back in the slot and order it asks for, and leaves each shown, hidden, open or collapsed as it was.
+
+## Removing a panel while Your panels is off
+
+Settings → General shows the titles of your own and added panels immediately below the off switch's explanation, including in safe mode.
+Each title has a trailing Remove button with the title in its accessible name.
+The row becomes the same question as in Settings → Panels, with Cancel focused and Escape closing only the question.
+After Cancel, focus returns to that row's Remove button; after removal it moves to the next Remove button, the preceding one, or the switch if the list is empty.
+There are no switches or drag handles in this list: none of these panels is running.

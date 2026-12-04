@@ -58,9 +58,11 @@ export function removeRefusalWords(state: Extract<RemoveState, { kind: "refused"
 export function RemoveQuestion({
   state,
   flow,
+  wrap = false,
 }: {
   state: Exclude<RemoveState, { kind: "idle" }>;
   flow: RemoveFlow;
+  wrap?: boolean;
 }) {
   const refused = state.kind === "refused";
   const words = refused ? removeRefusalWords(state) : removeQuestionWords(state.panel);
@@ -75,9 +77,9 @@ export function RemoveQuestion({
           minWidth: 0,
           fontSize: "var(--text-sm)",
           color: refused ? "var(--fg-2)" : "var(--fg-1)",
-          whiteSpace: "nowrap",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
+          ...(wrap
+            ? { overflowWrap: "anywhere" }
+            : { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }),
         }}
       >
         {refused ? <KeyedText text={words} /> : words}
