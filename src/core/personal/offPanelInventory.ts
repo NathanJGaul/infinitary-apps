@@ -57,5 +57,17 @@ export async function listOffPanels(
     ...own.map((id) => findOffPanel(workspace, undefined, id, "yours")),
     ...(installed?.list().map((record) => addedPanelMetadata(installed, record)) ?? []),
   ]);
-  return panels.filter((panel) => panel !== null);
+  const found = panels.filter((panel) => panel !== null);
+  const ownIds = new Set(
+    found.filter((panel) => panel.source === "yours").map((panel) => panel.id),
+  );
+  const addedIds = new Set(
+    found.filter((panel) => panel.source === "installed").map((panel) => panel.id),
+  );
+  return found.map(
+    (panel): OffPanel =>
+      (panel.source === "yours" ? addedIds : ownIds).has(panel.id)
+        ? { ...panel, sharedData: true }
+        : panel,
+  );
 }

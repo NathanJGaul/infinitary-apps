@@ -128,6 +128,8 @@
   "panelRemoveOk": "OK",
   "panelRemoveQuestion": "Remove {title}? Its saved data goes too.",
   "panelRemoveQuestionAdded": "Remove {title} by {maker}? Its saved data goes, and adding it again asks you again.",
+  "panelRemoveQuestionAddedShared": "Remove {title} by {maker}? Its saved data stays with the other panel, and adding it again asks you again.",
+  "panelRemoveQuestionShared": "Remove {title}? Its saved data stays with the other panel.",
   "panelRemoveZone": "Drop here to remove",
   "panelRemoving": "Removing...",
   "panelRetry": "Retry",

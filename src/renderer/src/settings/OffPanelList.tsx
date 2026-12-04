@@ -52,7 +52,25 @@ export function OffPanelList({ focusSwitch }: { focusSwitch: () => void }) {
   }, []);
 
   useLayoutEffect(() => {
-    if (question.kind !== "idle" || returnTo.current === null) return;
+    if (question.kind === "removing") return;
+    if (question.kind !== "idle") {
+      const asked = target.current;
+      if (
+        loadFailed ||
+        !asked ||
+        !panels.some(
+          (panel) =>
+            rowId(panel) === rowId(asked) &&
+            panel.title === asked.title &&
+            panel.by === asked.by &&
+            panel.sharedData === asked.sharedData,
+        )
+      )
+        flow.dispatch({ kind: "close" });
+      return;
+    }
+    target.current = null;
+    if (returnTo.current === null) return;
     const candidates = returnTo.current;
     returnTo.current = null;
     for (const key of candidates) {
@@ -65,7 +83,7 @@ export function OffPanelList({ focusSwitch }: { focusSwitch: () => void }) {
       }
     }
     focusSwitch();
-  }, [question, focusSwitch]);
+  }, [question, focusSwitch, flow, loadFailed, panels]);
 
   if (loadFailed) return <SettingError error={m.settingsSaveLoadFailed()} />;
   if (!panels.length) return null;
@@ -102,7 +120,12 @@ export function OffPanelList({ focusSwitch }: { focusSwitch: () => void }) {
                     ].map(rowId);
                     flow.dispatch({
                       kind: "ask",
-                      panel: { id: key, title: panel.title, maker: panel.by },
+                      panel: {
+                        id: key,
+                        title: panel.title,
+                        maker: panel.by,
+                        ...(panel.sharedData ? { sharedData: true } : {}),
+                      },
                     });
                   }}
                 />

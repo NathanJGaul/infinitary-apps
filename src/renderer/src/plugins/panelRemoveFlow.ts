@@ -7,7 +7,7 @@
  * (`./panelRemoveQuestion.ts`) runs each step and the removal it answers.
  */
 
-export type RemovablePanel = { id: string; title: string; maker: string | null };
+export type RemovablePanel = { id: string; title: string; maker: string | null; sharedData?: true };
 
 export type RemoveRefusal = { kind: "building"; taskKey: string | null } | { kind: "failed" };
 

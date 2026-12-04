@@ -88,6 +88,7 @@ export type PersonalizeDelegate = {
   uninstallPlugin: (id: string) => Promise<{ removed: boolean; keptSharedState?: boolean }>;
   /** `userData/fleet/personal`, the personal workspace. */
   personalWorkspaceDir: string;
+  runbookOwnsLayout?: (id: string) => boolean;
   isCaptainTurn: () => boolean;
   broadcastEvent: (event: FmEvent) => void;
   /** The gates open now: a gated app panel is a surface only while its gate is. */
@@ -417,6 +418,7 @@ async function runRemove(delegate: PersonalizeDelegate, params: Params): Promise
       personal: delegate.personal,
       removePersonal: delegate.removePersonal,
       uninstallPlugin: delegate.uninstallPlugin,
+      runbookOwnsLayout: delegate.runbookOwnsLayout,
       clearPanel: (id) => {
         delegate.preferences.clearPanel(id);
       },

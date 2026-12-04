@@ -47,4 +47,5 @@ Settings → General shows the titles of your own and added panels immediately b
 Each title has a trailing Remove button with the title in its accessible name.
 The row becomes the same question as in Settings → Panels, with Cancel focused and Escape closing only the question.
 After Cancel, focus returns to that row's Remove button; after removal it moves to the next Remove button, the preceding one, or the switch if the list is empty.
+The question says when saved data stays with another panel, and closes if the listed panel disappears or its identifying details change.
 There are no switches or drag handles in this list: none of these panels is running.

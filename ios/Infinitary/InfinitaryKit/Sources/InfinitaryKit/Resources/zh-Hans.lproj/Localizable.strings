@@ -2310,6 +2310,8 @@
 "panelRemoveOk" = "好";
 "panelRemoveQuestion" = "移除 %1$@？它保存的数据也会一并删除。";
 "panelRemoveQuestionAdded" = "移除 %1$@ 的 %2$@？它保存的数据会被删除，再次添加时会重新征求你的同意。";
+"panelRemoveQuestionAddedShared" = "移除 %1$@ 的 %2$@？已保存的数据将保留在另一个面板中，再次添加时会重新征求你的同意。";
+"panelRemoveQuestionShared" = "移除 %1$@？已保存的数据将保留在另一个面板中。";
 "panelRemoveZone" = "拖到这里移除";
 "panelRemoving" = "正在移除...";
 "panelRetry" = "重试";

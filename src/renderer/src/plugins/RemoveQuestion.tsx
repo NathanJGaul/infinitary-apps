@@ -42,6 +42,11 @@ export function TrashIcon() {
 }
 
 export function removeQuestionWords(panel: RemovablePanel): string {
+  if (panel.sharedData) {
+    return panel.maker
+      ? m.panelRemoveQuestionAddedShared({ title: panel.title, maker: panel.maker })
+      : m.panelRemoveQuestionShared({ title: panel.title });
+  }
   return panel.maker
     ? m.panelRemoveQuestionAdded({ title: panel.title, maker: panel.maker })
     : m.panelRemoveQuestion({ title: panel.title });

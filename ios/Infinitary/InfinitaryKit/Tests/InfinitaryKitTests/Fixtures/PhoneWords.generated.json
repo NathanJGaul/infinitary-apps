@@ -2084,6 +2084,8 @@
   {"said":{"m":"panelRemoveOk"},"words":"OK"},
   {"said":{"m":"panelRemoveQuestion","a":{"title":"‹title›"}},"words":"Remove ‹title›? Its saved data goes too."},
   {"said":{"m":"panelRemoveQuestionAdded","a":{"maker":"‹maker›","title":"‹title›"}},"words":"Remove ‹title› by ‹maker›? Its saved data goes, and adding it again asks you again."},
+  {"said":{"m":"panelRemoveQuestionAddedShared","a":{"maker":"‹maker›","title":"‹title›"}},"words":"Remove ‹title› by ‹maker›? Its saved data stays with the other panel, and adding it again asks you again."},
+  {"said":{"m":"panelRemoveQuestionShared","a":{"title":"‹title›"}},"words":"Remove ‹title›? Its saved data stays with the other panel."},
   {"said":{"m":"panelRemoveZone"},"words":"Drop here to remove"},
   {"said":{"m":"panelRemoving"},"words":"Removing..."},
   {"said":{"m":"panelRetry"},"words":"Retry"},

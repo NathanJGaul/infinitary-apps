@@ -709,6 +709,7 @@ describe("PluginInstaller", () => {
         personal: h.personal,
         pluginInstaller: h.installer,
         preferences,
+        runbooks: h.books,
         tasks: { get: () => undefined },
         broadcastEvent: (event) => h.events.push(event),
       });
@@ -760,6 +761,22 @@ describe("PluginInstaller", () => {
       expect(existsSync(join(book, "panel", "manifest.json"))).toBe(true);
       expect(h.records.get("batches")?.kind).toBe("runbook");
       expect(h.store.get(bookSlice, "shownBatch")).toBe("next");
+      for (const [id, title] of [
+        ["activity", "My activity"],
+        ["batches-panel", "My batches"],
+      ] as const) {
+        const dir = join(h.paths.personalWorkspaceDir, id);
+        mkdirSync(dir);
+        writeFileSync(join(dir, "panel.tsx"), PANEL);
+        writeFileSync(join(dir, "manifest.json"), JSON.stringify({ title }));
+        h.store.set(id, "period", "week");
+        preferences.setPanelHidden(id, true);
+        expect(await removePanel(deps, id, "yours")).toMatchObject({ removed: true });
+        expect(existsSync(dir)).toBe(false);
+        expect(h.store.get(id, "period")).toBeUndefined();
+        expect.soft(preferences.get().layout.hiddenPanels?.[id], id).toBe(true);
+      }
+      expect(h.store.get(bookSlice, "shownBatch")).toBe("next");
     } finally {
       h.personal.dispose();
     }
@@ -790,6 +807,11 @@ describe("PluginInstaller", () => {
           tasks: { get: () => undefined },
           broadcastEvent: () => {},
         });
+        expect(
+          (await h.personal.offPanels())
+            .filter((panel) => panel.id === id)
+            .map((panel) => panel.sharedData),
+        ).toEqual([true, true]);
         const kept = selected === "yours" ? "installed" : "yours";
         expect(await removePanel(deps, id, selected)).toMatchObject({ removed: true });
         expect(existsSync(join(selected === "yours" ? added : own, "panel.tsx"))).toBe(true);

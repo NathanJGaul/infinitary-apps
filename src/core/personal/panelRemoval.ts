@@ -5,6 +5,7 @@ import type {
   PanelRemoveAnswer,
   RemovablePanelSource,
 } from "@shared/personal/panelRemoval";
+import { builtinSurface } from "@shared/surfaces";
 import { panelRemovedLine, personalPanelRemovedLine } from "./panelLines";
 import type { PersonalRemoval } from "./personalExtensions";
 
@@ -18,7 +19,7 @@ import type { PersonalRemoval } from "./personalExtensions";
  * A panel built in the personal workspace leaves it in one commit with its
  * saved data (`PersonalExtensions.remove`); one added from elsewhere goes
  * with its files, its record and its saved data (`PluginInstaller.uninstallPanel`).
- * Either way its place in the arrangement is forgotten. The app's own
+ * Shared data and layout records stay while another panel owns them. The app's own
  * panels and a runbook's are never removed here: the first mate hides the
  * one and points to Runbooks for the other, and the window offers neither.
  * Only an id the core serves as a panel now reaches the disk.
@@ -29,6 +30,7 @@ export type PanelRemovalDeps = {
   removePersonal: (id: string) => Promise<PersonalRemoval>;
   uninstallPlugin: (id: string) => Promise<{ removed: boolean; keptSharedState?: boolean }>;
   clearPanel: (id: string) => void;
+  runbookOwnsLayout?: (id: string) => boolean;
   broadcastEvent: (event: FmEvent) => void;
   /** A task's key and title, to name the one building a panel. */
   task?: (id: string) => { key: string; title: string } | undefined;
@@ -46,10 +48,11 @@ export async function removePanel(
     : deps.personal().extensions.find((entry) => entry.id === id);
   if (!panel) return { removed: false, why: "unknown" };
   if ("runbook" in panel && panel.runbook) return { removed: false, why: "runbook" };
+  const keepsLayout = () => builtinSurface(id) || deps.runbookOwnsLayout?.(id);
   if (panel.source === "installed") {
     const taken = await deps.uninstallPlugin(id);
     if (!taken.removed) return { removed: false, why: "unknown" };
-    if (!taken.keptSharedState) deps.clearPanel(id);
+    if (!taken.keptSharedState && !keepsLayout()) deps.clearPanel(id);
     deps.broadcastEvent({ type: "personalized", text: panelRemovedLine(panel.title, panel.by) });
     return { removed: true, title: panel.title, committed: false };
   }
@@ -64,7 +67,7 @@ export async function removePanel(
     };
   }
   if (!result.removed) return { removed: false, why: "unknown" };
-  if (!result.keptSharedState) deps.clearPanel(id);
+  if (!result.keptSharedState && !keepsLayout()) deps.clearPanel(id);
   deps.broadcastEvent({ type: "personalized", text: personalPanelRemovedLine(panel.title) });
   return { removed: true, title: panel.title, committed: result.committed };
 }
@@ -79,6 +82,7 @@ export type PanelRemovalParts = {
   pluginInstaller: {
     uninstallPanel: (id: string) => Promise<{ removed: boolean; keptSharedState?: boolean }>;
   };
+  runbooks?: { ownsPanelLayout: (id: string) => boolean };
   preferences: { clearPanel: (id: string) => unknown };
   broadcastEvent: (event: FmEvent) => void;
   tasks: { get: (id: string) => { key: string; title: string } | undefined | null };
@@ -90,6 +94,7 @@ export function panelRemovalDeps(parts: PanelRemovalParts): PanelRemovalDeps {
     removePersonal: (id) => parts.personal.remove(id),
     offPanel: (id, source) => parts.personal.offPanel(id, source),
     uninstallPlugin: (id) => parts.pluginInstaller.uninstallPanel(id),
+    runbookOwnsLayout: (id) => parts.runbooks?.ownsPanelLayout(id) ?? false,
     clearPanel: (id) => {
       parts.preferences.clearPanel(id);
     },

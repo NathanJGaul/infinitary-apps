@@ -7,6 +7,7 @@ export const offPanelSchema = z.object({
   title: z.string(),
   by: z.string().nullable(),
   source: removablePanelSourceSchema,
+  sharedData: z.literal(true).optional(),
 });
 
 export type OffPanel = z.infer<typeof offPanelSchema>;

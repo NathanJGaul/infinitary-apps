@@ -128,6 +128,8 @@
   "panelRemoveOk": "OK",
   "panelRemoveQuestion": "{title} entfernen? Seine gespeicherten Daten werden ebenfalls gelöscht.",
   "panelRemoveQuestionAdded": "{title} von {maker} entfernen? Seine gespeicherten Daten werden gelöscht, und wenn du es wieder hinzufügst, wirst du erneut gefragt.",
+  "panelRemoveQuestionAddedShared": "{title} von {maker} entfernen? Die gespeicherten Daten bleiben beim anderen Panel. Beim erneuten Hinzufügen wirst du wieder gefragt.",
+  "panelRemoveQuestionShared": "{title} entfernen? Die gespeicherten Daten bleiben beim anderen Panel.",
   "panelRemoveZone": "Hier ablegen zum Entfernen",
   "panelRemoving": "Wird entfernt ...",
   "panelRetry": "Erneut versuchen",

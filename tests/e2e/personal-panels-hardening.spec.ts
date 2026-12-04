@@ -1,4 +1,12 @@
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { PANEL_UPDATE_ASKED_OPENING } from "../../src/core/orchestrator/noticeWakes";
@@ -190,6 +198,8 @@ test.describe
           join(paths.personalWorkspaceDir, "open-items", "server.ts"),
           `\nimport { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(marker)}, "Open items background module started");\n`,
         );
+        const workspace = paths.personalWorkspaceDir;
+        cpSync(join(workspace, "shaky"), join(workspace, "spare-status"), { recursive: true });
         const safe = await launchApp({ userDataDir, env: EARLY_WINDOW });
         try {
           await expect
@@ -217,6 +227,24 @@ test.describe
           await expect(cancel).toBeFocused();
           await safe.page.keyboard.press("Escape");
           await expect(remove).toBeFocused();
+          await pressKey(remove, "Enter");
+          const manifest = join(workspace, "shaky", "manifest.json");
+          writeFileSync(
+            manifest,
+            JSON.stringify({
+              ...JSON.parse(readFileSync(manifest, "utf8")),
+              title: "Revised status",
+            }),
+          );
+          // Another removal publishes the inventory change while this question is open.
+          expect(
+            await safe.page.evaluate(() =>
+              window.infinitary.plugins.personal.remove("spare-status", "yours"),
+            ),
+          ).toMatchObject({ removed: true });
+          await expect(row.getByText("Revised status", { exact: true })).toBeVisible();
+          await expect(remove).toBeFocused();
+          expect(existsSync(manifest)).toBe(true);
           await pressKey(remove, "Enter");
           await row.getByRole("button", { name: m.panelRemoveConfirm(), exact: true }).click();
           await expect(row).toHaveCount(0);

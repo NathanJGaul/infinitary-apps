@@ -2310,6 +2310,8 @@
 "panelRemoveOk" = "OK";
 "panelRemoveQuestion" = "Retirer %1$@ ? Ses données enregistrées sont aussi supprimées.";
 "panelRemoveQuestionAdded" = "Retirer %2$@ de %1$@ ? Ses données enregistrées sont supprimées, et l’ajouter de nouveau vous redemande votre accord.";
+"panelRemoveQuestionAddedShared" = "Retirer %2$@ de %1$@ ? Les données enregistrées restent avec l’autre panneau. Un nouvel ajout vous redemandera votre accord.";
+"panelRemoveQuestionShared" = "Retirer %1$@ ? Les données enregistrées restent avec l’autre panneau.";
 "panelRemoveZone" = "Déposer ici pour retirer";
 "panelRemoving" = "Retrait...";
 "panelRetry" = "Réessayer";

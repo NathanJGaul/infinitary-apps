@@ -130,6 +130,8 @@
   "panelRemoveOk": "Aceptar",
   "panelRemoveQuestion": "¿Quitar {title}? Sus datos guardados también se borran.",
   "panelRemoveQuestionAdded": "¿Quitar {title} de {maker}? Sus datos guardados se borran y, si lo vuelves a añadir, se te pregunta de nuevo.",
+  "panelRemoveQuestionAddedShared": "¿Quitar {title} de {maker}? Sus datos guardados se conservan en el otro panel. Si lo vuelves a añadir, se te pedirá permiso otra vez.",
+  "panelRemoveQuestionShared": "¿Quitar {title}? Sus datos guardados se conservan en el otro panel.",
   "panelRemoveZone": "Suelta aquí para quitar",
   "panelRemoving": "Quitando...",
   "panelRetry": "Reintentar",
