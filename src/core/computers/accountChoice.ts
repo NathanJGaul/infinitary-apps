@@ -43,7 +43,8 @@ export class SelectionMarks {
 }
 
 /** What a computer's selector reads of its report, besides the accounts. */
-export type ReportedAccounts = AccountPool & Pick<AccountSelectorOptions, "quota" | "accountModels">;
+export type ReportedAccounts = AccountPool &
+  Pick<AccountSelectorOptions, "quota" | "accountModels">;
 
 /**
  * A computer that runs work's accounts as the selector reads them, from
@@ -109,6 +110,43 @@ export function reportedAccountPool(
         models: entry.models.map((model) => ({ provider: model.provider, id: model.id })),
       }));
     },
+  };
+}
+
+/**
+ * A project run's account where it ran, for the one plan-side reader
+ * (`projectSides`): the home's own by its id, a computer's by its key
+ * there (`accountKey`), each side read live, since a sign-in can learn
+ * its side.
+ */
+export function runAccountWhere(
+  home: Pick<AccountPool, "planSideSync"> & {
+    get(accountId: string): { providerId: string } | undefined;
+  },
+  there: {
+    accountOf(deviceId: string, taskId: string): string | undefined;
+    said(deviceId: string): ComputerSignIns | null;
+  },
+) {
+  return (run: {
+    id: string;
+    accountId?: string | null;
+    deviceId?: string | null;
+  }): RunAccount | undefined => {
+    if (!run.deviceId) {
+      const providerId = run.accountId ? home.get(run.accountId)?.providerId : undefined;
+      return run.accountId && providerId
+        ? { account: run.accountId, providerId, side: home.planSideSync(run.accountId) }
+        : undefined;
+    }
+    const key = there.accountOf(run.deviceId, run.id);
+    const parsed = key ? parseAccountKey(key) : undefined;
+    const row = parsed
+      ? there.said(run.deviceId)?.accounts.find((account) => account.id === parsed.accountId)
+      : undefined;
+    return key && row
+      ? { account: key, providerId: row.providerId, side: row.planSide }
+      : undefined;
   };
 }
 
@@ -242,7 +280,5 @@ export function heldThere(
     account.detail === undefined;
   if (accounts.some((account) => open(account) && standingCutOff(account, nowMs) === undefined))
     return undefined;
-  return accounts.find(
-    (account) => open(account) && standingCutOff(account, nowMs) !== undefined,
-  );
+  return accounts.find((account) => open(account) && standingCutOff(account, nowMs) !== undefined);
 }

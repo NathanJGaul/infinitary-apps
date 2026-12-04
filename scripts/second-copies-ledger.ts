@@ -52,7 +52,7 @@ export const LEDGER: Ledger = {
     ],
     "src/core/orchestrator/crewmateCards.ts": [stands("owns", FILES_THERE, 3)],
     "src/core/orchestrator/crewSession.ts": [merges("tool-table", 10)],
-    "src/core/orchestrator/crewSessions.ts": [merges("restart-rules", 23)],
+    "src/core/orchestrator/crewSessions.ts": [merges("restart-rules", 22)],
     "src/core/orchestrator/crewSteer.ts": [merges("restart-rules", 2), stands("owns", "a file kept for a message is copied to the computer that runs the task", 2)],
     "src/core/orchestrator/crewSupervisor.ts": [merges("restart-rules", 2)],
     "src/core/orchestrator/crewToolHooks.ts": [merges("tool-table", 11)],
@@ -101,9 +101,8 @@ export const LEDGER: Ledger = {
     "src/core/orchestrator/workShape.ts": [merges("working-copies", 3)],
     "src/core/quota/creditsCards.ts": [merges("computer-port", 1)],
     "src/core/quota/homeCredits.ts": [merges("computer-port", 3)],
-    "src/core/routing/projectSide.ts": [merges("account-choice", 1)],
     "src/core/routing/router.ts": [merges("account-choice", 4)],
-    "src/core/services.ts": [merges("account-choice", 1), merges("restart-rules", 1)],
+    "src/core/services.ts": [merges("restart-rules", 1)],
     "src/core/tasks/closedTaskFiles.ts": [
       stands("link", OUT_OF_REACH, 2),
       stands("owns", "the task's files live on the computer that runs it, so the home keeps them longer there by holding that computer's cleanup order", 1),
@@ -132,38 +131,6 @@ export const LEDGER: Ledger = {
 
   pairs: {
     // Sign-ins, accounts and routing.
-    "account-for-a-model": {
-      merges: "account-choice",
-      sides: [
-        { path: "src/core/routing/accountPolicy.ts", name: "selectAccount" },
-        { path: "src/core/routing/accountRouter.ts", name: "AccountSelector" },
-        { path: "src/core/routing/computerPool.ts", name: "rankedThere" },
-        { path: "src/core/helper/conversations.ts", name: "bindHere" },
-      ],
-    },
-    "resume-keeps-its-account": {
-      merges: "account-choice",
-      sides: [
-        { path: "src/core/routing/accountRouter.ts", name: "reselectForResume" },
-        { path: "src/core/routing/computerPool.ts", name: "keepsThere" },
-      ],
-    },
-    "switch-target": {
-      merges: "account-choice",
-      sides: [
-        { path: "src/core/routing/accountRouter.ts", name: "roomElsewhere" },
-        { path: "src/core/routing/computerPool.ts", name: "roomThere" },
-      ],
-    },
-    "plan-side": {
-      merges: "account-choice",
-      sides: [
-        { path: "src/core/routing/accountRouter.ts", name: "sideOf" },
-        { path: "src/core/routing/projectSide.ts", name: "projectSides" },
-        { path: "src/core/routing/computerPool.ts", name: "keptToSide" },
-        { path: "src/core/routing/projectSide.ts", name: "projectSideAnywhere" },
-      ],
-    },
     "wait-fingerprint": {
       merges: "account-choice",
       sides: [

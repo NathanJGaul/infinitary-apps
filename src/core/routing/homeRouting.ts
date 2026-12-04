@@ -3,7 +3,7 @@ import { backendForProvider, CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { servedProviderOf } from "@shared/quota";
 import { antigravityReasoningCapabilities } from "../antigravity/antigravityModels";
 import { claudeReasoningCapabilities } from "../claude/reasoning";
-import { AccountSelectors, SelectionMarks } from "../computers/accountChoice";
+import { AccountSelectors, runAccountWhere, SelectionMarks } from "../computers/accountChoice";
 import type { DeviceSignIns } from "../devices/deviceSignIns";
 import type { ServedModels } from "../models/servedModels";
 import { createServedStarters } from "../models/servedStarters";
@@ -14,14 +14,13 @@ import type { PiAuthService } from "../pi/piAuth";
 import { piReasoningCapabilities } from "../pi/reasoning";
 import type { QuotaService } from "../quota/quotaService";
 import type { StandIns } from "../standIns";
-import { parseAccountKey } from "../placed/placedAccounts";
 import type { DecisionStore } from "../storage/decisionStore";
 import type { SettingsStore } from "../storage/settingsStore";
 import { AccountSelector } from "./accountRouter";
 import { computerBoardModels } from "./computerPool";
 import { ModelSlots } from "./modelSlots";
 import type { PlacedWorkScores } from "./placedWork";
-import { type ProjectTasks, projectSides, type RunAccount } from "./projectSide";
+import { type ProjectTasks, projectSides } from "./projectSide";
 import { Router } from "./router";
 
 /**
@@ -216,28 +215,10 @@ export function startHomeRouting(options: {
    */
   const decisionNamedModels = () =>
     availableModels().filter((model) => model.provider !== "anthropic");
-  // A project run's account where it ran: the home's own by its id, a
-  // computer's by its key there, each side read live.
-  const runAccount = (run: {
-    id: string;
-    accountId?: string | null;
-    deviceId?: string | null;
-  }): RunAccount | undefined => {
-    if (!run.deviceId) {
-      const providerId = run.accountId ? vault.get(run.accountId)?.providerId : undefined;
-      return run.accountId && providerId
-        ? { account: run.accountId, providerId, side: vault.planSideSync(run.accountId) }
-        : undefined;
-    }
-    const key = computerSignIns.accountOf?.(run.deviceId, run.id);
-    const parsed = key ? parseAccountKey(key) : undefined;
-    const row = parsed
-      ? computerSignIns
-          .lastSaid?.(run.deviceId)
-          ?.accounts.find((account) => account.id === parsed.accountId)
-      : undefined;
-    return key && row ? { account: key, providerId: row.providerId, side: row.planSide } : undefined;
-  };
+  const runAccount = runAccountWhere(vault, {
+    accountOf: (deviceId, taskId) => computerSignIns.accountOf?.(deviceId, taskId),
+    said: (deviceId) => computerSignIns.lastSaid?.(deviceId) ?? null,
+  });
   const projectSide = projectSides(options.tasks, runAccount);
   const crossings = new Map<string, string>();
   const accounts = new AccountSelector({
