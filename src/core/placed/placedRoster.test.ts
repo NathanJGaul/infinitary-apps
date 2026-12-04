@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { computerSelectors } from "../../../tests/helpers/accountSelectors";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { appPathsFor } from "../paths";
 import { PI_CONTROL_PROFILE } from "../pi/controlProfile";
@@ -48,7 +49,9 @@ function contactWith(
     },
     onViewDevice: () => () => {},
   });
+  const accountSelectors = computerSelectors(() => null);
   const placed = new PlacedSessions({
+    selectors: () => accountSelectors,
     tasks,
     paths,
     devices,

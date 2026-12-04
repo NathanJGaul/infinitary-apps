@@ -173,6 +173,8 @@ export type CandidateFacts =
       candidates: AccountCandidateFact[];
       /** The provider's account pin chose it (INF-1714). */
       pinned?: true;
+      /** The computer that runs work whose accounts these are, by id; absent for the home. */
+      computer?: string;
     };
 
 export type RoutingDecisionInput = {

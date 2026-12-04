@@ -8,6 +8,7 @@ import {
   signInPlace,
   wordedPlace,
 } from "@shared/signIns";
+import type { AccountSelectors } from "../computers/accountChoice";
 import {
   claudeOwnFolderCard,
   claudeOwnFolderCardId,
@@ -16,7 +17,6 @@ import {
 } from "../orchestrator/hostCards";
 import { TICK_PERIOD_MS, type Ticker } from "../orchestrator/ticker";
 import { accountKey, parseAccountKey } from "../placed/placedAccounts";
-import { roomThere, runOutThere } from "../routing/computerPool";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { ClaudeAccountCardsOptions } from "./claudeAccountCards";
 import { ClaudeRunoutMoves } from "./claudeRunoutMoves";
@@ -34,13 +34,16 @@ function spentThere(
  * its key there (`accountKey`), or undefined while it stays: only off an
  * account of that computer's own a spent allowance cut off, only for a task
  * served a Claude model, and only to another of that computer's own Claude
- * accounts on the same plan side with the most room that keeps its model
- * (`runOutThere`), never to this Mac or another computer. Room only on the other side is left to the switch
- * card, which asks first. The run-out moves there and the first mate's
- * cut-off wake read this one rule, as `claudeRunOutTarget` is read here.
+ * accounts that the one run-out rule picks there (`AccountSelector.runOutTarget`
+ * on that computer's selector): the same plan side, the most room, and
+ * serving its model, never this Mac or another computer. Room only on the
+ * other side is left to the switch card, which asks first. The run-out
+ * moves there and the first mate's cut-off wake read this one rule, as
+ * `claudeRunOutTarget` is read here.
  */
 export function claudeRunOutTargetThere(deps: {
   saidSignIns: (deviceId: string) => ComputerSignIns | null | undefined;
+  selectors: () => Pick<AccountSelectors, "at">;
   servedModel: (taskId: string) => { provider: string; id: string } | undefined;
   now: () => number;
 }): (taskId: string, fromKey: string) => string | undefined {
@@ -54,8 +57,11 @@ export function claudeRunOutTargetThere(deps: {
       return undefined;
     const model = deps.servedModel(taskId);
     if (model?.provider !== CLAUDE_PROVIDER_ID) return undefined;
-    const to = runOutThere(signIns, from.accountId, model, now);
-    return to ? accountKey(from.deviceId, to.id) : undefined;
+    const to = deps
+      .selectors()
+      .at(from.deviceId)
+      .runOutTarget(CLAUDE_PROVIDER_ID, from.accountId, model.id);
+    return to ? accountKey(from.deviceId, to) : undefined;
   };
 }
 
@@ -85,6 +91,12 @@ export type ClaudeAccountCardsThereOptions = {
   >[];
   /** The titles of started tasks on that computer still bound to its account there that wait for its reset. */
   waitingOn: (deviceId: string, accountId: string) => string[];
+  /**
+   * The account there that would take the work if the captain moved it, by
+   * the one switch-target rule on that computer's selector
+   * (`AccountSelector.roomElsewhere`).
+   */
+  roomElsewhere: (deviceId: string, fromAccountId: string) => string | undefined;
   cards: ClaudeAccountCardsOptions["cards"];
   now: () => number;
 };
@@ -136,15 +148,20 @@ export class ClaudeAccountCardsThere {
           continue;
         }
         if (this.offered.has(key)) continue;
-        const room = roomThere(signIns, account.id, now);
+        const roomId = this.options.roomElsewhere(device.deviceId, account.id);
+        const room = signIns.accounts.find((row) => row.id === roomId);
         if (!room) continue;
+        const across =
+          account.planSide !== undefined &&
+          room.planSide !== undefined &&
+          room.planSide !== account.planSide;
         this.offered.add(key);
         this.options.cards.raiseHostCard(
           claudeSwitchCard({
             from: { id: key, label: account.label },
-            to: { id: accountKey(device.deviceId, room.account.id), label: room.account.label },
+            to: { id: accountKey(device.deviceId, room.id), label: room.label },
             tasks: waiting,
-            across: room.across,
+            across,
             where,
           }),
         );
@@ -176,6 +193,7 @@ export class ClaudeAccountCardsThere {
 export function startClaudeAccountCardsThere(deps: {
   computers: ClaudeAccountCardsThereOptions["computers"];
   saidSignIns: (deviceId: string) => ComputerSignIns | null | undefined;
+  selectors: () => Pick<AccountSelectors, "at">;
   tasks: { listActive: () => TaskRecord[] };
   /** The account key a task there is bound to (`PlacedSessions.accountOf`). */
   accountOf: (deviceId: string, taskId: string) => string | undefined;
@@ -214,6 +232,7 @@ export function startClaudeAccountCardsThere(deps: {
     tasksOn: startedOn,
     target: claudeRunOutTargetThere({
       saidSignIns: deps.saidSignIns,
+      selectors: deps.selectors,
       servedModel: deps.servedModel,
       now,
     }),
@@ -228,6 +247,8 @@ export function startClaudeAccountCardsThere(deps: {
         .filter((record) => !runOut.movesByItself(record.id, key))
         .map((record) => record.title);
     },
+    roomElsewhere: (deviceId, fromAccountId) =>
+      deps.selectors().at(deviceId).roomElsewhere(CLAUDE_PROVIDER_ID, fromAccountId)?.accountId,
     cards: deps.cards,
     now,
   });

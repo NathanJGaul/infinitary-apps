@@ -96,7 +96,6 @@ import { computerChooser } from "./placed/computerChoice";
 import { attachComputerNotices } from "./placed/computerNotices";
 import { startHomeFseventsd } from "./placed/homeFseventsd";
 import { startHomePlacedSessions } from "./placed/homePlacedSessions";
-import { parseAccountKey } from "./placed/placedAccounts";
 import type { PlacedBrowsers } from "./placed/placedBrowsers";
 import { shellGroupsOf } from "./placed/shellGroups";
 import { startHomePlugins } from "./plugins/homePlugins";
@@ -113,7 +112,6 @@ import { modelChoiceOf } from "./routing/modelChoice";
 import { reconcileModelNews } from "./routing/modelNews";
 import { modelReasonOf } from "./routing/modelReason";
 import { PlacedWorkScores } from "./routing/placedWork";
-import { projectSideAnywhere } from "./routing/projectSide";
 import { servedSlots } from "./routing/router";
 import { Runbooks } from "./runbooks/runbooks";
 import type { SecretBroker } from "./secrets/brokers";
@@ -712,7 +710,6 @@ export async function createServices(
         ),
       ),
     );
-  homeRouting.attachComputerSignIns(() => deviceSignIns.view());
   // The browsers of tasks there, composed below with this Mac's own.
   let browsersThere: PlacedBrowsers | undefined;
   // The home's personal set, kept on each computer that runs work (docs/personal-resources.md).
@@ -734,16 +731,12 @@ export async function createServices(
     broadcastEvent,
     now: ticker.now,
     homePersonalSet,
-    // A task starting on a computer keeps to its project's plan side, read
-    // from the account each of its other tasks last ran on, here or there.
-    projectSide: projectSideAnywhere(tasks, (task) => {
-      if (!task.deviceId) return task.accountId ? vault.planSideSync(task.accountId) : undefined;
-      const key = placed.accountOf(task.deviceId, task.id);
-      const accountId = key ? parseAccountKey(key)?.accountId : undefined;
-      return deviceSignIns.lastSaid(task.deviceId)?.accounts.find((row) => row.id === accountId)
-        ?.planSide;
-    }),
+    // A task there binds the account the one account rule picks there.
+    selectors: () => homeRouting.selectors,
   });
+  homeRouting.attachComputerSignIns(deviceSignIns, (deviceId, taskId) =>
+    placed.accountOf(deviceId, taskId),
+  );
   /**
    * A crewmate's account to its binding: the account's own Pi runtime, or
    * the machine's Claude login, by the account's provider. Direct injection
@@ -973,6 +966,7 @@ export async function createServices(
     repo: (id) => repos.get(id),
     catalog: quotaCatalogModels,
     protectedIds: (providerId) => slots.protectedIds(providerId),
+    selectors: () => homeRouting.selectors,
     running: (record): boolean => supervisor.placement.placementRunning(record),
     eligible: (record): boolean => supervisor.placement.automaticFor(record),
     forgeSignIns: () => forgeSignIns.view().signIns,
@@ -1037,6 +1031,7 @@ export async function createServices(
     router,
     auth,
     accounts,
+    selectors: homeRouting.selectors,
     recordReader,
     noteCutOff,
     costLimitStore,
@@ -1462,6 +1457,7 @@ export async function createServices(
   const claudeCardsThere = startClaudeAccountCardsThere({
     computers: () => deviceSignIns.view(),
     saidSignIns: (deviceId) => deviceSignIns.lastSaid(deviceId),
+    selectors: () => homeRouting.selectors,
     tasks,
     accountOf: (deviceId, taskId) => placed.accountOf(deviceId, taskId),
     servedModel: (taskId) => router.servedChoice(taskId)?.model,

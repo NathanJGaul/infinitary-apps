@@ -3,6 +3,7 @@ import { backendForProvider, CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { servedProviderOf } from "@shared/quota";
 import { antigravityReasoningCapabilities } from "../antigravity/antigravityModels";
 import { claudeReasoningCapabilities } from "../claude/reasoning";
+import { AccountSelectors, SelectionMarks } from "../computers/accountChoice";
 import type { DeviceSignIns } from "../devices/deviceSignIns";
 import type { ServedModels } from "../models/servedModels";
 import { createServedStarters } from "../models/servedStarters";
@@ -13,13 +14,14 @@ import type { PiAuthService } from "../pi/piAuth";
 import { piReasoningCapabilities } from "../pi/reasoning";
 import type { QuotaService } from "../quota/quotaService";
 import type { StandIns } from "../standIns";
+import { parseAccountKey } from "../placed/placedAccounts";
 import type { DecisionStore } from "../storage/decisionStore";
 import type { SettingsStore } from "../storage/settingsStore";
 import { AccountSelector } from "./accountRouter";
 import { computerBoardModels } from "./computerPool";
 import { ModelSlots } from "./modelSlots";
 import type { PlacedWorkScores } from "./placedWork";
-import { type ProjectTasks, projectAccounts, projectSides } from "./projectSide";
+import { type ProjectTasks, projectSides, type RunAccount } from "./projectSide";
 import { Router } from "./router";
 
 /**
@@ -39,10 +41,20 @@ export type HomeRouting = {
   decisionServedModels: () => ReturnType<ModelSlots["routable"]>["models"];
   /** What a named decision offering may bind. */
   decisionNamedModels: () => { provider: string; id: string }[];
+  /** The home's own account selector (`selectors.at(null)`). */
   accounts: AccountSelector;
+  /** Every computer's account selector, the home's included, by one rule. */
+  selectors: AccountSelectors;
   router: Router;
-  /** Each computer's sign-ins reach the slot record once they exist. */
-  attachComputerSignIns: (view: () => ReturnType<DeviceSignIns["view"]>) => void;
+  /**
+   * Each computer's sign-ins reach the slot record and its account choice
+   * once they exist: what each last said, and the account a task there
+   * runs on by its key (`PlacedSessions.accountOf`).
+   */
+  attachComputerSignIns: (
+    signIns: Pick<DeviceSignIns, "view" | "lastSaid">,
+    accountOf: (deviceId: string, taskId: string) => string | undefined,
+  ) => void;
 };
 
 export function startHomeRouting(options: {
@@ -89,7 +101,11 @@ export function startHomeRouting(options: {
   // own, and as what. Seeded from the starter map per offering; live-catalog
   // newcomers arrive off unless the map names them.
   // Filled once device sign-ins exist. The board reads it when it draws, not now.
-  const computerSignIns: { view?: () => ReturnType<DeviceSignIns["view"]> } = {};
+  const computerSignIns: {
+    view?: () => ReturnType<DeviceSignIns["view"]>;
+    lastSaid?: DeviceSignIns["lastSaid"];
+    accountOf?: (deviceId: string, taskId: string) => string | undefined;
+  } = {};
   const slots = new ModelSlots({
     settings,
     speeds: () => {
@@ -200,7 +216,30 @@ export function startHomeRouting(options: {
    */
   const decisionNamedModels = () =>
     availableModels().filter((model) => model.provider !== "anthropic");
-  const projectAccount = projectAccounts(options.tasks, vault);
+  // A project run's account where it ran: the home's own by its id, a
+  // computer's by its key there, each side read live.
+  const runAccount = (run: {
+    id: string;
+    accountId?: string | null;
+    deviceId?: string | null;
+  }): RunAccount | undefined => {
+    if (!run.deviceId) {
+      const providerId = run.accountId ? vault.get(run.accountId)?.providerId : undefined;
+      return run.accountId && providerId
+        ? { account: run.accountId, providerId, side: vault.planSideSync(run.accountId) }
+        : undefined;
+    }
+    const key = computerSignIns.accountOf?.(run.deviceId, run.id);
+    const parsed = key ? parseAccountKey(key) : undefined;
+    const row = parsed
+      ? computerSignIns
+          .lastSaid?.(run.deviceId)
+          ?.accounts.find((account) => account.id === parsed.accountId)
+      : undefined;
+    return key && row ? { account: key, providerId: row.providerId, side: row.planSide } : undefined;
+  };
+  const projectSide = projectSides(options.tasks, runAccount);
+  const crossings = new Map<string, string>();
   const accounts = new AccountSelector({
     pool: vault,
     placedWork,
@@ -208,8 +247,22 @@ export function startHomeRouting(options: {
     flagshipAccountId: () => settings.getFirstmateAccount(),
     decisions: ledger,
     accountModels: () => vault.availableModelsByAccount(),
-    projectSide: projectSides(options.tasks, vault, projectAccount),
-    projectAccount,
+    projectSide: (taskId, provider) => projectSide(taskId, provider)?.side,
+    // The switch card keys on the home's own account; a computer's is not one.
+    projectAccount: (taskId, provider) => {
+      const account = projectSide(taskId, provider)?.account;
+      return account && !parseAccountKey(account) ? account : undefined;
+    },
+    crossings,
+  });
+  const selectors = new AccountSelectors({
+    home: accounts,
+    said: (deviceId) => computerSignIns.lastSaid?.(deviceId) ?? null,
+    projectSide,
+    decisions: ledger,
+    marks: new SelectionMarks(ticker.now),
+    crossings,
+    now: ticker.now,
   });
   const router = new Router({
     quota,
@@ -234,9 +287,12 @@ export function startHomeRouting(options: {
     decisionServedModels,
     decisionNamedModels,
     accounts,
+    selectors,
     router,
-    attachComputerSignIns: (view) => {
-      computerSignIns.view = view;
+    attachComputerSignIns: (signIns, accountOf) => {
+      computerSignIns.view = () => signIns.view();
+      computerSignIns.lastSaid = (deviceId) => signIns.lastSaid(deviceId);
+      computerSignIns.accountOf = accountOf;
     },
   };
 }

@@ -18,6 +18,7 @@ import { ForgeSignInStore } from "../forge";
 import { captureLoginPath, hostEnv } from "../hostEnv";
 import { JobManager } from "../jobs/jobManager";
 import { Ticker } from "../orchestrator/ticker";
+import type { AccountVault } from "../pi/accountVault";
 import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
 import { createPiSessionFactory } from "../pi/sessionFactory";
 import { diskPausesAt } from "../placed/diskPauses";
@@ -27,6 +28,7 @@ import {
   sensedRoomOf,
   spentAllowanceHold,
 } from "../quota/spentAllowance";
+import { AccountSelector } from "../routing/accountRouter";
 import type { SessionBinding } from "../session/session";
 import { placedLeftovers } from "../tasks/leftoverPrograms";
 import { resolveCommitName } from "../workspace/commitName";
@@ -68,50 +70,68 @@ export const CLAUDE_LOGIN_HERE = "claude";
 
 /**
  * The binding a home described, with this computer's own sign-ins and never
- * the home's (docs/helper.md, "Its own sign-ins"): Claude on one of this
- * computer's own Claude accounts (`claudeFoldersHere` says which login),
- * when it has one - the one the home named when it is this computer's, else
- * the one preferred here, else the first one on - and a Pi binding on one of
- * this computer's own accounts for that provider, chosen the same way among
- * those that can serve. A Pi binding with none is refused; a Claude one runs
- * on the login with no account (`CLAUDE_LOGIN_HERE`).
+ * the home's (docs/helper.md, "Its own sign-ins"): the account of this
+ * computer's own the home named when it is here and can serve - the home
+ * chose it by the same rule over what this computer said - else the one the
+ * same rule picks here now (`selectAccount`, through `AccountSelector` over
+ * this computer's vault and allowance reading), as on the home. Claude runs
+ * on one of this computer's own Claude accounts (`claudeFoldersHere` says
+ * which login), else on the login with no account (`CLAUDE_LOGIN_HERE`); a
+ * Pi binding with no account here that serves is refused.
  */
 export async function bindHere(
   binding: PlacedSpec["binding"],
   accounts?: Pick<ComputerAccounts, "vault"> & Partial<Pick<ComputerAccounts, "allowance">>,
+  model?: { provider: string; id: string },
 ): Promise<SessionBinding> {
-  if (binding.backend === "claude") {
-    const vault = accounts?.vault;
-    const claude = (accountId: string) => {
-      const account = vault?.get(accountId);
-      return account?.enabled === true && account.providerId === CLAUDE_PROVIDER_ID;
-    };
-    const pinned = vault?.pinnedAccount(CLAUDE_PROVIDER_ID);
-    const own =
-      (binding.accountId && claude(binding.accountId) ? binding.accountId : undefined) ??
-      (pinned && claude(pinned) ? pinned : undefined) ??
-      vault?.list(CLAUDE_PROVIDER_ID).find((account) => claude(account.id))?.id;
-    return { backend: "claude", accountId: own ?? CLAUDE_LOGIN_HERE };
-  }
   const vault = accounts?.vault;
-  const serving = (accountId: string) => {
+  const provider =
+    binding.backend === "claude"
+      ? CLAUDE_PROVIDER_ID
+      : (binding.provider ??
+        (binding.accountId ? vault?.get(binding.accountId)?.providerId : undefined));
+  const serves = (accountId: string) => {
     const account = vault?.get(accountId);
-    return (
-      account?.enabled === true &&
-      vault?.backendIdOf(accountId) === "pi" &&
-      vault.connectedSync(accountId) !== false &&
-      (binding.provider === undefined || account.providerId === binding.provider)
-    );
+    if (account?.enabled !== true || account.providerId !== provider) return false;
+    // A Claude account's client is this computer's own, read when it opens.
+    return binding.backend === "claude"
+      ? true
+      : vault?.backendIdOf(accountId) === "pi" && vault.connectedSync(accountId) !== false;
   };
-  const named = binding.accountId && serving(binding.accountId) ? binding.accountId : undefined;
-  const provider = binding.provider ?? (named ? vault?.get(named)?.providerId : undefined);
-  const pinned = provider ? vault?.pinnedAccount(provider) : undefined;
+  const named = binding.accountId && serves(binding.accountId) ? binding.accountId : undefined;
   const own =
-    named ??
-    (pinned && serving(pinned) ? pinned : undefined) ??
-    (provider ? vault?.list(provider).find((account) => serving(account.id))?.id : undefined);
+    named ?? (vault && provider ? await pickHere(vault, accounts, provider, model) : undefined);
+  if (binding.backend === "claude")
+    return { backend: "claude", accountId: own ?? CLAUDE_LOGIN_HERE };
   if (!vault || !own) throw new Error(noSignInHere(binding.provider));
   return { backend: "pi", accountId: own, runtime: await vault.runtimeFor(own) };
+}
+
+/**
+ * The account the one rule picks among this computer's own for `provider`
+ * now, in `model`'s scope when it is that provider's. The home records its
+ * own comparison of this computer's accounts, so nothing is recorded here;
+ * the pick is still marked, so equal accounts here take turns.
+ */
+async function pickHere(
+  vault: AccountVault,
+  accounts: Partial<Pick<ComputerAccounts, "allowance">> | undefined,
+  provider: string,
+  model: { provider: string; id: string } | undefined,
+): Promise<string | undefined> {
+  const selector = new AccountSelector({
+    pool: vault,
+    quota: { latest: () => accounts?.allowance?.() ?? undefined },
+    accountModels: () => vault.availableModelsByAccount(),
+    // The first mate never runs on a computer that runs work.
+    flagshipAccountId: () => null,
+    decisions: { recordAccount: () => 0, latestRouting: () => undefined },
+  });
+  return selector.selectForSpawn(
+    "",
+    provider,
+    model?.provider === provider ? { model: model.id } : undefined,
+  );
 }
 
 /**
@@ -330,10 +350,11 @@ export async function startConversations(options: {
         ...claudeReportingDeps(),
       }),
     },
-    bind: async (binding) =>
+    bind: async (binding, model) =>
       bindHere(
         binding,
         binding.backend === "pi" ? await options.accounts?.() : await options.signedIn?.(),
+        model,
       ),
     // Bound to an account of its own, a conversation's sign-ins are loaded.
     accounts: ownAccounts(async () => options.signedIn?.(), log),

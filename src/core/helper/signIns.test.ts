@@ -7,6 +7,7 @@ import { KEYCHAIN_VALUE_FAILURE_THERE } from "@shared/quota";
 import { returnsToLoopback, type SignInStep } from "@shared/signIns";
 import { describe, expect, it, vi } from "vitest";
 import type { WebSocket } from "ws";
+import { choiceOver } from "../../../tests/helpers/accountSelectors";
 import { standInCodex } from "../../../tests/helpers/codexAppServer";
 import {
   CLAUDE_ACCESS,
@@ -192,9 +193,13 @@ describe("a computer that runs work signs in to its own subscriptions from its h
       const models = (signIns?.served ?? []).flatMap((served) =>
         served.models.map((model) => ({ ...model, name: model.name ?? model.id })),
       );
-      return actualComputerPool("Mac mini", signIns, models, Date.now())?.catalog.some(
-        (model) => model.onCredits === true,
-      );
+      return actualComputerPool(
+        "Mac mini",
+        signIns,
+        models,
+        Date.now(),
+        choiceOver("Mac mini", signIns),
+      )?.catalog.some((model) => model.onCredits === true);
     };
     // A computer on this build takes the switch; with it off, nothing serves on credits.
     expect(world.group()?.keepGoing).toBe(true);
@@ -289,7 +294,10 @@ describe("a computer that runs work signs in to its own subscriptions from its h
       const models = (signIns?.served ?? []).flatMap((served) =>
         served.models.map((model) => ({ ...model, name: model.name ?? model.id })),
       );
-      return actualComputerPool("Mac mini", signIns, models, Date.now())?.catalog.length ?? 0;
+      return (
+        actualComputerPool("Mac mini", signIns, models, Date.now(), choiceOver("Mac mini", signIns))
+          ?.catalog.length ?? 0
+      );
     };
     await expect.poll(pooled).toBeGreaterThan(0);
     expect(world.group()?.accountSettings).toBe(true);
@@ -450,7 +458,13 @@ describe("a computer that runs work signs in to its own subscriptions from its h
     // The home's catalog lists Claude's models whether or not anything there serves them.
     const catalog = CLAUDE_MODELS.map((model) => ({ provider: CLAUDE_PROVIDER_ID, ...model }));
     const pool = () =>
-      actualComputerPool("Mac mini", world.group()?.signIns ?? null, catalog, Date.now());
+      actualComputerPool(
+        "Mac mini",
+        world.group()?.signIns ?? null,
+        catalog,
+        Date.now(),
+        choiceOver("Mac mini", world.group()?.signIns ?? null),
+      );
     await expect.poll(() => pool()?.available.length ?? 0).toBeGreaterThan(0);
     const chosen = pool();
     const { choice } = route({

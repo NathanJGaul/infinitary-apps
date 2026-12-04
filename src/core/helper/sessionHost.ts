@@ -139,7 +139,7 @@ export type SessionHostOptions = {
   ask: (channel: WorkInvokeChannel, args: unknown, signal?: AbortSignal) => Promise<unknown>;
   factories: Partial<SessionFactories>;
   /** The binding the home described, resolved with this computer's own sign-ins. */
-  bind: (binding: PlacedSpec["binding"]) => Promise<SessionBinding>;
+  bind: (binding: PlacedSpec["binding"], model?: PlacedSpec["model"]) => Promise<SessionBinding>;
   /**
    * This computer's own accounts, as far as a conversation's facts go: which
    * of them a resolved binding is, which the state names to the home so its
@@ -884,7 +884,7 @@ export class SessionHost {
     let lingering = false;
     let state: PlacedState | undefined;
     const opening = (async () => {
-      const binding = await this.options.bind(spec.binding);
+      const binding = await this.options.bind(spec.binding, spec.model);
       // Antigravity crewmates run only on the computer the person signed in
       // on so far (src/core/antigravity/); a computer that runs work holds none.
       if (binding.backend === "antigravity")

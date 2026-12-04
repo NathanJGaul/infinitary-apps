@@ -1,6 +1,7 @@
 import type { AccountView } from "@shared/accounts";
 import type { ComputerSignIns } from "@shared/signIns";
 import { describe, expect, it } from "vitest";
+import { computerSelectors } from "../../../tests/helpers/accountSelectors";
 import type { TaskRecord } from "../storage/taskRecords";
 import { claudeRunOutTargetThere, startClaudeAccountCardsThere } from "./claudeAccountCardsThere";
 
@@ -76,6 +77,7 @@ function world(computers: Record<string, AccountView[]>, model = CLAUDE_MODEL, r
         signIns: said(deviceId),
       })),
     saidSignIns: said,
+    selectors: () => computerSelectors(said, { now: () => NOW }),
     tasks: {
       listActive: () => [
         { id: "t1", title: "Fix the login page", deviceId: MINI } as unknown as TaskRecord,
@@ -201,6 +203,10 @@ describe("the account the first mate's cut-off wake reads as moving there", () =
   const target = (accounts: AccountView[]) =>
     claudeRunOutTargetThere({
       saidSignIns: (deviceId) => (deviceId === MINI ? signIns(accounts) : null),
+      selectors: () =>
+        computerSelectors((deviceId) => (deviceId === MINI ? signIns(accounts) : null), {
+          now: () => NOW,
+        }),
       servedModel: () => CLAUDE_MODEL,
       now: () => NOW,
     });
@@ -227,6 +233,7 @@ describe("the account the first mate's cut-off wake reads as moving there", () =
     };
     const target = claudeRunOutTargetThere({
       saidSignIns: () => said,
+      selectors: () => computerSelectors(() => said, { now: () => NOW }),
       servedModel: () => CLAUDE_MODEL,
       now: () => NOW,
     });

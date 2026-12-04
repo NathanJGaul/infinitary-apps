@@ -21,6 +21,7 @@ import type { RepoView } from "@shared/repos";
 import { RESOURCE_READ_TIMEOUT_MS } from "@shared/resources";
 import type { WorkShape } from "@shared/routingPolicy";
 import type { ComputerForges, ComputerSignIns } from "@shared/signIns";
+import { type AccountSelectors, choiceThere } from "../computers/accountChoice";
 import { narrowServedThere } from "../models/piAccountLists";
 import { thisDeviceSystem } from "../platform";
 import type { QuotaCatalogModel } from "../quota/auth";
@@ -125,6 +126,8 @@ export class AutomaticPlacement {
       catalog: () => readonly QuotaCatalogModel[];
       /** This Mac's rail, which narrows a computer's Codex and Grok lists (`narrowServedThere`). */
       protectedIds?: (providerId: string) => readonly string[];
+      /** Every computer's account selector: a computer's pool binds by the one rule over the facts it answered (`choiceThere`). */
+      selectors: () => Pick<AccountSelectors, "over">;
       /** The resource receiver's clock: a witness is compared with when its samples began. */
       now?: () => number;
       /** Evidence that the conversation is running, including one reconciled after restart. */
@@ -762,13 +765,18 @@ export class AutomaticPlacement {
     const reading = id
       ? this.options.work.ask(id, PLACEMENT_FACTS_ORDER, [request]).then((raw) => {
           const answer = placementFactsAnswerSchema.parse(raw);
+          const signIns = this.options.protectedIds
+            ? narrowServedThere(answer.signIns, this.options.protectedIds)
+            : answer.signIns;
           const pool = actualComputerPool(
             id,
-            this.options.protectedIds
-              ? narrowServedThere(answer.signIns, this.options.protectedIds)
-              : answer.signIns,
+            signIns,
             this.options.catalog(),
             Date.now(),
+            choiceThere(
+              this.options.selectors().over(id, () => signIns),
+              signIns,
+            ),
           );
           return {
             facts: answer,

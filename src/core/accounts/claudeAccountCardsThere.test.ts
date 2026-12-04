@@ -1,6 +1,8 @@
 import type { AccountView } from "@shared/accounts";
+import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import type { ComputerSignIns } from "@shared/signIns";
 import { describe, expect, it } from "vitest";
+import { computerSelectors } from "../../../tests/helpers/accountSelectors";
 import { ClaudeAccountCardsThere } from "./claudeAccountCardsThere";
 
 /**
@@ -46,6 +48,11 @@ function world(accounts: AccountView[]) {
         : [],
     waitingOn: (deviceId, accountId) =>
       deviceId === MINI ? (state.waiting.get(accountId) ?? []) : [],
+    // Where the switch card offers the move, by the rule every computer chooses by.
+    roomElsewhere: (deviceId, fromAccountId) =>
+      computerSelectors(() => state.signIns, { now: () => NOW })
+        .at(deviceId)
+        .roomElsewhere(CLAUDE_PROVIDER_ID, fromAccountId)?.accountId,
     cards: {
       raiseHostCard: (card) => {
         state.up.set(card.id, card as Card);

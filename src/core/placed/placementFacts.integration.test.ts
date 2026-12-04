@@ -13,6 +13,7 @@ import type { RepoView } from "@shared/repos";
 import { RESOURCE_ORDER, type ResourceObservation } from "@shared/resources";
 import type { ComputerSignIns } from "@shared/signIns";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { computerSelectors } from "../../../tests/helpers/accountSelectors";
 import { freshDatabase } from "../../../tests/helpers/database";
 import {
   orderPolicyOnlyRoute,
@@ -132,6 +133,7 @@ describe("Automatic placement when the project host is slow to answer", () => {
       emit: () => {},
     });
     const placement = new AutomaticPlacement({
+      selectors: () => computerSelectors(() => null),
       tasks,
       resources: feed,
       work,
@@ -269,6 +271,7 @@ describe("Automatic placement when a computer that runs work finds the project h
       emit: () => {},
     });
     const placement = new AutomaticPlacement({
+      selectors: () => computerSelectors(() => null),
       tasks,
       resources: feed,
       work,

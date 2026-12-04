@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
+import type { ProjectRun } from "../storage/taskRecordTypes";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
-import { projectAccounts, projectSideAnywhere } from "./projectSide";
+import { projectSides, type RunAccount } from "./projectSide";
 
 /**
  * A task starting on a computer that runs work reads its project's plan side
@@ -64,39 +65,52 @@ function record() {
 }
 
 const SIDES: Record<string, "work" | "personal"> = { acct_seat: "work", acct_max: "personal" };
+const CLAUDE = "anthropic-claude";
+
+/** A run's account where it ran: this Mac's by its id, a computer's by its key there. */
+function accountOf(run: ProjectRun): RunAccount | undefined {
+  if (run.deviceId)
+    return { account: `acct_there@${run.deviceId}`, providerId: CLAUDE, side: "personal" };
+  return run.accountId
+    ? { account: run.accountId, providerId: CLAUDE, side: SIDES[run.accountId] }
+    : undefined;
+}
 
 describe("a project's plan side", () => {
   it("is read from its own project's runs alone, newest first, without listing every task", () => {
     const { db, tasks } = record();
     try {
       const list = vi.spyOn(tasks, "list");
-      const side = projectSideAnywhere(tasks, (task) =>
-        task.accountId ? SIDES[task.accountId] : undefined,
-      );
+      const side = projectSides(tasks, accountOf);
       // The task write before each read, as a start makes, drops what was kept.
       tasks.refreshPresentation(["site-new"]);
-      expect(side("site-new")).toBe("work");
+      expect(side("site-new", CLAUDE)).toEqual({
+        account: "acct_seat",
+        providerId: CLAUDE,
+        side: "work",
+      });
       tasks.refreshPresentation(["site-new"]);
-      expect(side("site-new")).toBe("work");
-      expect(side("docs-work")).toBeUndefined();
+      expect(side("site-newer", CLAUDE)?.account).toBe("acct_max");
+      expect(side("docs-work", CLAUDE)).toBeUndefined();
+      expect(side("site-new", "openai-codex")).toBeUndefined();
       expect(list).not.toHaveBeenCalled();
     } finally {
       db.close();
     }
   });
 
-  it("names the project's newest account whose side is known, as routing reads it", () => {
+  // INF-8661 part 3: one reader for every computer, so a run on a computer
+  // that runs work names the side as a run on this Mac does.
+  it("reads a run on a computer that runs work as that computer's account, by its key there", () => {
     const { db, tasks } = record();
     try {
-      const list = vi.spyOn(tasks, "list");
-      const pool = {
-        list: () => [{ id: "acct_seat" }, { id: "acct_max" }] as never,
-        planSideSync: (accountId: string) => SIDES[accountId],
-      };
-      const account = projectAccounts(tasks, pool);
-      expect(account("site-new", "anthropic-claude")).toBe("acct_seat");
-      expect(account("site-newer", "anthropic-claude")).toBe("acct_max");
-      expect(list).not.toHaveBeenCalled();
+      tasks.placement.setDevice("site-filed", "mac-mini");
+      const side = projectSides(tasks, accountOf);
+      expect(side("site-new", CLAUDE)).toEqual({
+        account: "acct_there@mac-mini",
+        providerId: CLAUDE,
+        side: "personal",
+      });
     } finally {
       db.close();
     }

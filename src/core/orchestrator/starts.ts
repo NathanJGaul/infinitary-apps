@@ -584,19 +584,22 @@ export class CrewStarts {
         });
       }
       // The account-selection step (broker phase 4): routing picked the
-      // model; the selector picks which account of its provider serves it.
-      // A task on a computer that runs work is served by that computer's
-      // own account, which its binding names, never one of this Mac's.
-      const selectingAccount =
-        routedModel && !placed
-          ? this.core.options.accounts?.selectForSpawn(taskId, routedModel.provider, {
-              model: routedModel.id,
-            })
-          : placed
-            ? spec.placementAccount
-            : undefined;
-      const accountId =
+      // model; the selector picks which account of its provider serves it,
+      // by one rule on every computer. A task on a computer that runs work
+      // is served by that computer's own account, chosen and recorded there
+      // by its id there, never one of this Mac's; with that computer's
+      // sign-ins unread, the account placement chose stands.
+      const selectingAccount = routedModel
+        ? this.core.options.accounts?.selectForSpawn(
+            taskId,
+            routedModel.provider,
+            { model: routedModel.id },
+            placed ? machine : null,
+          )
+        : undefined;
+      const picked =
         selectingAccount instanceof Promise ? await selectingAccount : selectingAccount;
+      const accountId = placed ? (picked ?? spec.placementAccount) : picked;
       if (
         routedModel &&
         !placed &&

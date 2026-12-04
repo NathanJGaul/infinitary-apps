@@ -105,6 +105,7 @@ export function startHomeCrew({
   router,
   auth,
   accounts,
+  selectors,
   recordReader,
   noteCutOff,
   costLimitStore,
@@ -170,6 +171,8 @@ export function startHomeCrew({
   router: HomeRouting["router"];
   auth: Pick<PiAuthService, "accountless">;
   accounts: HomeRouting["accounts"];
+  /** Every computer's account selector (`HomeRouting.selectors`). */
+  selectors: HomeRouting["selectors"];
   recordReader: Pick<RecordReader, "tasks">;
   noteCutOff: HomeQuota["noteCutOff"];
   costLimitStore: CostLimitStore;
@@ -232,6 +235,7 @@ export function startHomeCrew({
   const runOutTarget = claudeRunOutTarget({ vault, accounts, servedModel });
   const runOutTargetThere = claudeRunOutTargetThere({
     saidSignIns: (deviceId) => homeDevices.signIns.lastSaid(deviceId),
+    selectors: () => selectors,
     servedModel,
     now: ticker.now,
   });
@@ -283,9 +287,11 @@ export function startHomeCrew({
     router,
     ...auth.accountless(),
     accounts: {
-      selectForSpawn: (taskId, provider, crew) => accounts.selectForSpawn(taskId, provider, crew),
+      selectForSpawn: (taskId, provider, crew, deviceId) =>
+        selectors.at(deviceId ?? null).selectForSpawn(taskId, provider, crew),
       pickForSpawn: (taskId, provider, crew) => accounts.pickForSpawn(taskId, provider, crew),
-      reselectForResume: (taskId, accountId) => accounts.reselectForResume(taskId, accountId),
+      reselectForResume: (taskId, accountId, model, deviceId) =>
+        selectors.at(deviceId ?? null).reselectForResume(taskId, accountId, model),
       labelOf: (accountId) => accounts.labelOf(accountId),
       accessOf: (accountId) => vault.accessSync(accountId),
       servingState: () => accounts.servingState(),
@@ -293,10 +299,11 @@ export function startHomeCrew({
       waitingApart: (from) =>
         waitingApart(
           tasks.listOpen(),
-          (taskId, account) => accounts.waitsApartOn(taskId, account),
+          (taskId, account) =>
+            selectors.waitsApartOn(taskId, tasks.get(taskId)?.deviceId ?? null, account),
           from,
         ).map((record) => record.id),
-      cross: (taskId, accountId) => accounts.cross(taskId, accountId),
+      cross: (taskId, accountId) => selectors.cross(taskId, accountId),
     },
     taskSelection: host.recordProcess ? (input) => recordReader.tasks(input) : undefined,
     // Whoever observes a typed cut-off records it on the account.

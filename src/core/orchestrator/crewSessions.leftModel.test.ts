@@ -13,7 +13,9 @@ import { inLanguage } from "@shared/i18n/current";
 import { englishOf, said, wordSaid } from "@shared/i18n/said";
 import { wordedActivity } from "@shared/i18n/wordedActivity";
 import { offeringKey, SLOTS } from "@shared/modelSlots";
+import { type ComputerSignIns, signInPlace } from "@shared/signIns";
 import { expect, it, vi } from "vitest";
+import { computerSelectors } from "../../../tests/helpers/accountSelectors";
 import {
   fakeCrewmate,
   fakeCrewTimersEachTest,
@@ -24,6 +26,7 @@ import {
 } from "../../../tests/helpers/crewHarness";
 import { heldSteerText } from "../pi/crewTools";
 import type { CrewMachines } from "../placed/crewMachines";
+import { PlacedAccounts } from "../placed/placedAccounts";
 import type { QuotaService } from "../quota/quotaService";
 import { type AccountPool, AccountSelector } from "../routing/accountRouter";
 import { ModelSlots } from "../routing/modelSlots";
@@ -642,6 +645,9 @@ it("routes a task on a computer that runs work among that computer's own models 
       note: "the computer's own sign-ins",
       accounts: new Map([["openai-codex", "there-codex"]]),
       modelAccounts: new Map(),
+      // Only its Codex account serves Luna there now.
+      servesNow: (account: string, model: { id: string }) =>
+        account === "there-codex" && model.id === luna.id,
     }),
   } as unknown as CrewMachines;
   const relaunched = reboot(h, vi.fn(), { router: h.router as unknown as Router, machines });
@@ -1069,6 +1075,9 @@ it("records the account a computer that runs work bound, and passes the model ov
       note: "the computer's own sign-ins",
       accounts: new Map([["openai-codex", "there-codex"]]),
       modelAccounts: new Map(),
+      // Only its Codex account serves Luna there now.
+      servesNow: (account: string, model: { id: string }) =>
+        account === "there-codex" && model.id === luna.id,
     }),
   } as unknown as CrewMachines;
   const relaunched = reboot(h, vi.fn(), { router: h.router as unknown as Router, machines });
@@ -1275,6 +1284,8 @@ it("commits a move on a computer that runs work only for an account there that l
       accounts: new Map([["openai-codex", "there-pinned"]]),
       modelAccounts: new Map([[offeringKey(luna), "there-luna"]]),
       servedBy: new Map([[offeringKey(luna), new Set(["there-luna"])]]),
+      servesNow: (account: string, model: { id: string }) =>
+        account === "there-luna" && model.id === luna.id,
     }),
   } as unknown as CrewMachines;
   const relaunched = reboot(h, vi.fn(), { router: h.router as unknown as Router, machines });
@@ -1734,16 +1745,41 @@ it("binds a replacement there to an account with allowance left, and tries its s
     windows: [{ id: "five_hour", label: "5h", percentRemaining }],
   });
   let pinnedLeft = 0;
+  const codex = (id: string, pinned: boolean) => ({
+    id,
+    providerId: "openai-codex",
+    kind: "subscription_oauth" as const,
+    label: id,
+    enabled: true,
+    connected: true,
+    pinned,
+    createdAt: 1,
+  });
+  // What that computer says of its two Codex accounts, both listing Luna;
+  // the home binds there by that computer's selector, as it does for real.
+  const report = (): ComputerSignIns => ({
+    providers: [],
+    accounts: [codex("there-pinned", true), codex("there-funded", false)],
+    quota: {
+      generatedAt: new Date().toISOString(),
+      fetchedAt: Date.now(),
+      providers: [reading("there-pinned", pinnedLeft), reading("there-funded", 60)],
+    },
+    served: [
+      { accountId: "there-pinned", models: [luna] },
+      { accountId: "there-funded", models: [luna] },
+    ],
+  });
+  const there = new PlacedAccounts({
+    signIns: async () => report(),
+    catalogModels: () => [{ ...luna, name: luna.id }],
+    placeOf: () => signInPlace({ name: "Mac mini", onThisMac: false }),
+    selectors: () => computerSelectors(report),
+    now: Date.now,
+  });
   const machines = {
-    served: async () => ({
-      available: [luna],
-      catalog: [{ provider: "codex", id: luna.id, label: luna.id, effectivePercentRemaining: 80 }],
-      note: "the computer's own sign-ins",
-      readings: [reading("there-pinned", pinnedLeft), reading("there-funded", 60)],
-      accounts: new Map([["openai-codex", "there-pinned"]]),
-      modelAccounts: new Map([[offeringKey(luna), "there-pinned"]]),
-      servedBy: new Map([[offeringKey(luna), new Set(["there-pinned", "there-funded"])]]),
-    }),
+    served: (machine: string, fresh?: boolean, taskId?: string) =>
+      there.served(machine, fresh, taskId),
   } as unknown as CrewMachines;
   const relaunched = reboot(h, vi.fn(), { router: h.router as unknown as Router, machines });
   const route = async () => {

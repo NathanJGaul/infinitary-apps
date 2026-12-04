@@ -29,6 +29,7 @@ import type { WorkspaceService } from "@core/workspace/workspaceService";
 import type { Card } from "@shared/cards";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { computerSelectors } from "./helpers/accountSelectors";
 import { freshDatabase } from "./helpers/database";
 import { fakeBinding, fakeSessionFactory } from "./helpers/fakeSession";
 import { scratchDir } from "./helpers/scratchDirs";
@@ -524,7 +525,9 @@ async function buildRecord() {
     },
     onViewDevice: () => () => {},
   });
+  const accountSelectors = computerSelectors(() => null);
   const placed = new PlacedSessions({
+    selectors: () => accountSelectors,
     tasks,
     paths,
     devices,

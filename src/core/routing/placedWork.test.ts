@@ -2,6 +2,7 @@ import { AUTOMATIC_COMPUTER } from "@shared/placement";
 import type { QuotaProviderView, QuotaSnapshotView } from "@shared/quota";
 import type { RepoView } from "@shared/repos";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { computerSelectors } from "../../../tests/helpers/accountSelectors";
 import { fakeCrewmate, setup } from "../../../tests/helpers/crewHarness";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { AT, CODEX, FINISHED, GROK, row, snapshot } from "../../../tests/helpers/placedWorkRecord";
@@ -367,6 +368,7 @@ describe("INF-443 learned placed-work ranking", () => {
       placementRequirements: { systems: ["macos"], chips: ["arm64"] },
     } as RepoView;
     const placement = new AutomaticPlacement({
+      selectors: () => computerSelectors(() => null),
       tasks: w.tasks,
       resources: feed,
       work,

@@ -2,13 +2,13 @@ import type { AccountView } from "@shared/accounts";
 import { bandOf, SPEND_BANDS } from "@shared/quotaSignals";
 import type { ComputerSignIns } from "@shared/signIns";
 import { describe, expect, it } from "vitest";
+import { choiceOver, computerSelectors } from "../../../tests/helpers/accountSelectors";
+import { heldThere } from "../computers/accountChoice";
 import { effectiveFromProvider } from "../quota/catalog";
 import {
-  actualComputerPool,
+  actualComputerPool as actualPoolBy,
   computerBoardModels,
-  computerPool,
-  heldThere,
-  servesOnComputer,
+  computerPool as poolBy,
 } from "./computerPool";
 import { route } from "./routingEngine";
 
@@ -29,6 +29,20 @@ const CATALOG = [
   { provider: "anthropic-claude", id: "claude-opus-5-5", name: "Claude Opus 5.5" },
   { provider: "anthropic-claude", id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" },
 ];
+
+/** A computer's pool, its accounts bound by that computer's selector, as the home binds them. */
+const computerPool = (
+  who: string,
+  signIns: ComputerSignIns | null | undefined,
+  catalog: Parameters<typeof poolBy>[2],
+  nowMs: number,
+) => poolBy(who, signIns, catalog, nowMs, choiceOver(who, signIns, () => nowMs));
+const actualComputerPool = (
+  who: string,
+  signIns: ComputerSignIns | null,
+  catalog: Parameters<typeof actualPoolBy>[2],
+  nowMs: number,
+) => actualPoolBy(who, signIns, catalog, nowMs, choiceOver(who, signIns, () => nowMs));
 
 function account(id: string, providerId: string, extra: Partial<AccountView> = {}): AccountView {
   return {
@@ -195,7 +209,8 @@ describe("computerPool", () => {
 
   // The same rule across many computers: one to four Claude accounts, each read at any
   // allowance or not read, with or without a pin. Fixed seed, so the run is deterministic.
-  it("binds the pinned account there, else never one in a worse allowance band than another", () => {
+  // A spent account, pinned or not, is passed over, as this Mac passes over its own (`selectAccount`).
+  it("binds the pinned account there while it has room, else never one in a worse allowance band than another with room", () => {
     let seed = 8204;
     const next = (n: number) => {
       seed = (seed * 1103515245 + 12345) % 2 ** 31;
@@ -239,7 +254,12 @@ describe("computerPool", () => {
       const bound = actualComputerPool("Mac mini", signIns, CATALOG, NOW)?.modelAccounts.get(
         "anthropic-claude/claude-opus-5-5",
       );
-      if (pin < count) {
+      const spent = (id: string) =>
+        effectiveFromProvider(
+          providers.find((row) => row.accountId === id),
+          NOW,
+        ).effectivePercentRemaining === 0;
+      if (pin < count && !spent(`acct_${pin}`)) {
         expect(bound).toBe(`acct_${pin}`);
         continue;
       }
@@ -252,7 +272,8 @@ describe("computerPool", () => {
             ),
           ),
         );
-      for (const id of ids) expect(band(bound)).toBeLessThanOrEqual(band(id));
+      for (const id of ids.filter((id) => !spent(id)))
+        expect(band(bound)).toBeLessThanOrEqual(band(id));
     }
   });
 
@@ -295,23 +316,18 @@ describe("computerPool", () => {
       stale: false,
       windows: [{ id: "five_hour", label: "5h", percentRemaining }],
     });
-    const pool = computerPool(
-      "Mac mini",
-      said([account("acct_spent", "openai-codex"), account("acct_left", "openai-codex")], {
+    const signIns = said(
+      [account("acct_spent", "openai-codex"), account("acct_left", "openai-codex")],
+      {
         generatedAt: new Date(NOW).toISOString(),
         fetchedAt: NOW,
         providers: [reading("acct_spent", 0), reading("acct_left", 60)],
-      }),
-      CATALOG,
-      NOW,
+      },
     );
     const sol = { provider: "openai-codex", id: "gpt-6-sol" };
-    const listed = {
-      ...pool,
-      servedBy: new Map([["openai-codex/gpt-6-sol", new Set(["acct_spent", "acct_left"])]]),
-    };
-    expect(servesOnComputer(listed, "acct_spent", sol, NOW)).toBe(false);
-    expect(servesOnComputer(listed, "acct_left", sol, NOW)).toBe(true);
+    const there = computerSelectors(() => signIns, { now: () => NOW }).at("Mac mini");
+    expect(there.servesNow("acct_spent", sol)).toBe(false);
+    expect(there.servesNow("acct_left", sol)).toBe(true);
   });
 
   it("serves nothing for a computer that has said nothing", () => {

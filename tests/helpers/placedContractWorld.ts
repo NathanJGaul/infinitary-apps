@@ -22,6 +22,7 @@ import {
   PROTOCOL_VERSION,
   parseInvokeRequest,
 } from "../../src/shared/ipc";
+import { computerSelectors } from "./accountSelectors";
 import { claimedPort } from "./claimedPort";
 import { freshDatabase } from "./database";
 import { scratchDir } from "./scratchDirs";
@@ -128,7 +129,9 @@ export async function placedContractWorld<T extends Pick<ContractWorld, "factory
   });
   started.pairings.push(pairing);
   const devices = new WorkDevices();
+  const accountSelectors = computerSelectors(() => null);
   const placed = new PlacedSessions({
+    selectors: () => accountSelectors,
     tasks,
     paths: appPathsFor(homeRoot),
     devices,

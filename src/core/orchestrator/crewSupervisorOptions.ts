@@ -176,11 +176,17 @@ export type FirstmateHooks = {
 
 /** The account-selection surface the supervisor consumes (AccountSelector). */
 export type AccountAttachment = {
-  /** `crew` names the routed model, so its accounts rank in that model's scope (INF-1714). */
+  /**
+   * `crew` names the routed model, so its accounts rank in that model's
+   * scope (INF-1714). `deviceId` names the computer that runs work the task
+   * starts on (absent or null, this Mac): that computer's own account is
+   * chosen by the same rule and its comparison recorded, by its id there.
+   */
   selectForSpawn(
     taskId: string,
     piProviderId: string,
     crew?: { model: string },
+    deviceId?: string | null,
   ): string | undefined | Promise<string | undefined>;
   /**
    * `selectForSpawn` with its writes kept apart (`AccountSelector.pickForSpawn`):
@@ -194,13 +200,17 @@ export type AccountAttachment = {
     crew?: { model: string; passing?: readonly string[] },
   ): Promise<{ accountId?: string; record(): void; selected(): void }>;
   /**
-   * The account a resume binds: the recorded one while healthy, else a
-   * serving sibling, its decision written by `record` and the account marked
-   * selected by `selected` only once the resumed conversation is accepted.
+   * The account a resume binds, on the computer the task runs on (absent or
+   * null, this Mac): the recorded one while healthy and serving `model`,
+   * else a serving sibling there, its decision written by `record` and the
+   * account marked selected by `selected` only once the resumed
+   * conversation is accepted (`AccountSelector.reselectForResume`).
    */
   reselectForResume(
     taskId: string,
     accountId: string | null,
+    model?: { provider: string; id: string },
+    deviceId?: string | null,
   ): ResumeAccount | Promise<ResumeAccount>;
   labelOf(accountId: string): string | undefined;
   /** Where a Claude account's access comes from when it is not a subscription. */

@@ -5,6 +5,7 @@ import type { FmEvent } from "@shared/events";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { type ComputerSignIns, devicePlace } from "@shared/signIns";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { computerSelectors, homeAttachment } from "../../../tests/helpers/accountSelectors";
 import {
   beginAnthropicStream,
   finishAnthropicStream,
@@ -244,7 +245,15 @@ function startHome(options: {
     vault.noteCutOff(accountId, cutOff),
   );
   const recordUsage = vi.fn();
+  // What the computer said last, kept as `DeviceSignIns.lastSaid` keeps it.
+  let lastSaid: ComputerSignIns | null = null;
+  const signIns = async (deviceId: string) => {
+    lastSaid = await options.signIns(deviceId);
+    return lastSaid;
+  };
+  const accountSelectors = computerSelectors(() => lastSaid, { home: selector });
   const placed = new PlacedSessions({
+    selectors: () => accountSelectors,
     tasks,
     paths,
     devices,
@@ -257,7 +266,7 @@ function startHome(options: {
         ? repos.get(repoId)?.path
         : await new WorkspaceService(paths, { pool: false }).ensureDefaultRepo(),
     projects: () => repos.list().map((repo) => repo.id),
-    signIns: options.signIns,
+    signIns,
     broadcastEvent: (event) => events.push(event),
     now,
     log: () => {},
@@ -293,7 +302,7 @@ function startHome(options: {
     cardStore: new CardStore(db),
     inbox,
     router,
-    accounts: options.accounts ?? selector,
+    accounts: options.accounts ?? homeAttachment(accountSelectors),
     noteCutOff,
     serveability: {
       cutOff: (accountId) => vault.cutOff(accountId),
@@ -624,7 +633,8 @@ describe("a task on another computer, on that computer's own sign-in", () => {
       routedTo: { provider: "fm-placed", id: "stub-1" },
       piRuntime: runtime,
       accounts: {
-        selectForSpawn: () => THIS_MAC,
+        // This Mac's pick; a start on Mac mini is chosen there, from what it said.
+        selectForSpawn: (_task, _provider, _crew, deviceId) => (deviceId ? undefined : THIS_MAC),
         reselectForResume: (_task, accountId) => ({
           ...(accountId ? { accountId } : {}),
           changed: false,
@@ -689,6 +699,7 @@ describe("what a computer's sign-ins serve now", () => {
     } as unknown as ComputerSignIns;
     const accounts = new PlacedAccounts({
       saidSignIns: () => said,
+      selectors: () => computerSelectors(() => said, { now: () => clock.now }),
       placeOf: () => {
         throw new Error("a place is not read here");
       },

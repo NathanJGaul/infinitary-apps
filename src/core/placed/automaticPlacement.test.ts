@@ -16,6 +16,7 @@ import type { RepoView } from "@shared/repos";
 import type { ResourceObservation } from "@shared/resources";
 import type { WorkShape } from "@shared/routingPolicy";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { computerSelectors } from "../../../tests/helpers/accountSelectors";
 import { freshDatabase } from "../../../tests/helpers/database";
 import {
   orderPolicyOnlyRoute,
@@ -149,6 +150,7 @@ function world(
   } as unknown as Router;
   const running = new Set<string>();
   const placement = new AutomaticPlacement({
+    selectors: () => computerSelectors(() => null),
     tasks,
     resources: feed,
     work,

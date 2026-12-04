@@ -20,7 +20,7 @@ import {
   crewmateTempDir,
 } from "../paths";
 import { errorText } from "../personal/errorText";
-import { type ComputerPool, servesOnComputer, servingNow } from "../routing/computerPool";
+import type { ComputerPool } from "../routing/computerPool";
 import type { RoutePreview } from "../routing/router";
 import { LOCAL_MACHINE_ID } from "../session/session";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -139,8 +139,9 @@ function bindingThere(
   failed: ReadonlySet<string> | undefined,
 ): string | undefined {
   const key = offeringKey(model);
-  // A computer that lists what it serves names it in the ranked pool
-  // (`servingNow`); an older one, the account there for its provider.
+  // A computer that lists what it serves names it in the pool chosen again
+  // past the failed opens (`passingOver`); an older one, the account there
+  // for its provider.
   const account = pool.servedBy ? pool.modelAccounts?.get(key) : pool.accounts.get(model.provider);
   return account !== undefined && failed?.has(`${key}@${account}`) !== true ? account : undefined;
 }
@@ -654,7 +655,7 @@ export class TaskMoves {
     const machine = asking.machine ?? this.host.machineOf(taskId);
     const local = machine === LOCAL_MACHINE_ID;
     // A computer that runs work routes among its own sign-ins.
-    const pool = local ? undefined : await this.options.machines?.served(machine);
+    const pool = local ? undefined : await this.options.machines?.served(machine, false, taskId);
     if (!local && !pool) return undefined;
     // Read against what serves where it opens: the pool read first, or one
     // read again since.
@@ -718,11 +719,9 @@ export class TaskMoves {
       // passing over one whose allowance there is spent or that failed to
       // open it, so a preview and its binding name the same account.
       const ranked = (serving: ComputerPool) =>
-        servingNow(
-          serving,
-          this.host.now(),
+        serving.passingOver?.(
           (key, account) => this.failedOpens.get(taskId)?.has(`${key}@${account}`) === true,
-        );
+        ) ?? serving;
       const prepare = (serving: ComputerPool | undefined) =>
         router.prepare({
           ...(serving ? { pool: ranked(serving) } : {}),
@@ -792,7 +791,9 @@ export class TaskMoves {
         const commit = (opened: OpenedOn): Promise<RerouteOutcome> =>
           router.inOrder(async () => {
             // What serves there now, asked again after the open.
-            const serving = pool ? await this.options.machines?.served(machine, true) : undefined;
+            const serving = pool
+              ? await this.options.machines?.served(machine, true, taskId)
+              : undefined;
             const preparedNow = await prepare(serving);
             if (stale()) {
               this.failedOpens.delete(taskId);
@@ -816,8 +817,7 @@ export class TaskMoves {
             const onModel =
               opened.model !== undefined && offeringKey(opened.model) === offeringKey(to);
             const eligible = pool
-              ? serving !== undefined &&
-                servesOnComputer(serving, opened.account, to, this.host.now())
+              ? serving?.servesNow?.(opened.account, to) === true
               : servesHere();
             if (!onModel || !eligible) {
               // The pair is passed over - the whole model only when no

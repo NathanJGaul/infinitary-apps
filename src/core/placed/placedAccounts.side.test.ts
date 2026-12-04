@@ -2,13 +2,17 @@ import type { AccountView } from "@shared/accounts";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { type ComputerSignIns, signInPlace } from "@shared/signIns";
 import { describe, expect, it } from "vitest";
-import { projectSideAnywhere } from "../routing/projectSide";
-import { PlacedAccounts } from "./placedAccounts";
+import { computerSelectors } from "../../../tests/helpers/accountSelectors";
+import { AccountSelectors, SelectionMarks } from "../computers/accountChoice";
+import { projectSides, type RunAccount } from "../routing/projectSide";
+import { accountKey, PlacedAccounts } from "./placedAccounts";
 
 /**
  * The captain's claude-seat-mix answer, keep-apart, on a computer that runs
  * work: a task starting there keeps to its project's plan side, read from
- * the account its project's most recent other task ran on, here or there.
+ * the account its project's most recent other task ran on, here or there,
+ * and otherwise to the side picked most recently there, by the rule this
+ * Mac's own accounts keep (INF-8661 part 3).
  */
 
 const NOW = Date.parse("2026-12-03T12:00:00Z");
@@ -73,26 +77,42 @@ type Row = {
 };
 
 function world(rows: Row[], here: Record<string, "work" | "personal">) {
-  const side = projectSideAnywhere(
+  const side = projectSides(
     {
       get: (id) => rows.find((row) => row.id === id),
       ranInProject: (projectId) => rows.filter((row) => row.projectId === projectId),
       onChange: () => () => {},
     },
-    (task) =>
-      task.deviceId
-        ? MINI.accounts.find((row) => row.id === "seat")?.planSide
-        : task.accountId
-          ? here[task.accountId]
+    (run): RunAccount | undefined =>
+      run.deviceId
+        ? {
+            account: accountKey(run.deviceId, "seat"),
+            providerId: CLAUDE_PROVIDER_ID,
+            side: "work",
+          }
+        : run.accountId
+          ? { account: run.accountId, providerId: CLAUDE_PROVIDER_ID, side: here[run.accountId] }
           : undefined,
   );
-  return new PlacedAccounts({
+  const home = computerSelectors(() => MINI, { now: () => NOW }).at(null);
+  const marks = new SelectionMarks(() => NOW);
+  const selectors = new AccountSelectors({
+    home,
+    said: () => MINI,
+    projectSide: side,
+    decisions: { recordAccount: () => 0, latestRouting: () => undefined },
+    marks,
+    crossings: new Map(),
+    now: () => NOW,
+  });
+  const accounts = new PlacedAccounts({
     signIns: async () => MINI,
     catalogModels: () => [{ ...OPUS, name: "Claude Opus 5.5" }],
     placeOf: () => signInPlace({ name: "Mac mini", onThisMac: false }),
-    projectSide: side,
+    selectors: () => selectors,
     now: () => NOW,
   });
+  return { accounts, marks };
 }
 
 const task = (id: string, extra: Partial<Row> = {}): Row => ({
@@ -107,19 +127,20 @@ const task = (id: string, extra: Partial<Row> = {}): Row => ({
 
 describe("a task starting on a computer keeps to its project's plan side", () => {
   it("binds the work seat there when the project's last task ran on a work seat here", async () => {
-    const accounts = world(
+    const { accounts, marks } = world(
       [task("new"), task("before", { accountId: "acct_seat", startedAt: 5 })],
       { acct_seat: "work" },
     );
+    marks.mark(accountKey("mac-mini", "max"));
     const pool = await accounts.served("mac-mini", false, "new");
     expect(pool.modelAccounts?.get("anthropic-claude/claude-opus-5-5")).toBe("seat");
-    // With no task named, the account with the most room there ranks first.
+    // With no task named, it keeps to the side picked most recently there, as this Mac does.
     const any = await accounts.served("mac-mini");
     expect(any.modelAccounts?.get("anthropic-claude/claude-opus-5-5")).toBe("max");
   });
 
   it("reads the project's newest other task, which may have run on the computer", async () => {
-    const accounts = world(
+    const { accounts, marks } = world(
       [
         task("new"),
         task("older", { accountId: "acct_max", startedAt: 5 }),
@@ -127,12 +148,14 @@ describe("a task starting on a computer keeps to its project's plan side", () =>
       ],
       { acct_max: "personal" },
     );
+    marks.mark(accountKey("mac-mini", "max"));
     const pool = await accounts.served("mac-mini", false, "new");
     expect(pool.modelAccounts?.get("anthropic-claude/claude-opus-5-5")).toBe("seat");
   });
 
-  it("ranks by room alone for a project whose tasks never ran on an account with a known side", async () => {
-    const accounts = world([task("new"), task("other", { accountId: "acct_key" })], {});
+  it("keeps to the side picked most recently there for a project whose tasks never ran on an account with a known side", async () => {
+    const { accounts, marks } = world([task("new"), task("other", { accountId: "acct_key" })], {});
+    marks.mark(accountKey("mac-mini", "max"));
     const pool = await accounts.served("mac-mini", false, "new");
     expect(pool.modelAccounts?.get("anthropic-claude/claude-opus-5-5")).toBe("max");
   });

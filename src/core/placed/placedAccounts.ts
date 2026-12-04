@@ -2,15 +2,14 @@ import { standingCutOff } from "@shared/accounts";
 import type { CutOffClass } from "@shared/authFailure";
 import { catalogEntry } from "@shared/providers";
 import type { ComputerSignIns, signInPlace } from "@shared/signIns";
+import type { AccountSelectors } from "../computers/accountChoice";
+import { choiceThere, heldThere } from "../computers/accountChoice";
 import type { QuotaCatalogModel } from "../quota/auth";
-import type { PlanSide } from "../routing/accountPolicy";
 import {
   actualComputerPool,
   type ComputerPool,
   catalogWhereUnlisted,
   computerPool,
-  heldThere,
-  keptToSide,
 } from "../routing/computerPool";
 import type { ModelSession } from "../session/session";
 import type { CrewMachines } from "./crewMachines";
@@ -46,10 +45,10 @@ export type PlacedAccountsOptions = {
   /** How the home's words place a computer (`PlacedSessions.placeOf`). */
   placeOf: (deviceId: string) => ReturnType<typeof signInPlace>;
   /**
-   * The plan side a task's project keeps to (`projectSideAnywhere`), read
-   * when the task starts on a computer. Absent, no side is kept there.
+   * Every computer's account selector (`AccountSelectors`), which binds a
+   * model there to the account the one account rule picks.
    */
-  projectSide?: (taskId: string) => PlanSide | undefined;
+  selectors: () => Pick<AccountSelectors, "over">;
   now: () => number;
 };
 
@@ -83,32 +82,47 @@ export class PlacedAccounts
       throw new Error(
         `${this.options.placeOf(machine).who} did not say what it serves now, so nothing opened there is taken yet.`,
       );
-    const side = taskId ? this.options.projectSide?.(taskId) : undefined;
     const said = (await this.options.signIns?.(machine)) ?? null;
-    const signIns = side ? keptToSide(said, side) : said;
+    const selector = this.options.selectors().over(machine, () => said);
+    return {
+      ...this.poolOf(machine, said, taskId),
+      passingOver: (passing) => this.poolOf(machine, said, taskId, passing),
+      servesNow: (account, model) => account !== undefined && selector.servesNow(account, model),
+    };
+  }
+
+  /**
+   * The pool a task there routes among, each model bound to the account
+   * the one account rule picks there (`choiceThere`): only the models its
+   * sign-ins say they serve, as an Automatic start routes among; an account
+   * that lists none, and every account of a computer too old to say, takes
+   * this Mac's catalog for its provider, and stands in for a model only
+   * while no account's list names it.
+   */
+  private poolOf(
+    machine: string,
+    said: ComputerSignIns | null,
+    taskId: string | undefined,
+    passing?: (key: string, account: string) => boolean,
+  ): ComputerPool {
     const who = this.options.placeOf(machine).who;
     const models = this.options.catalogModels?.() ?? [];
     const now = this.options.now();
-    // Only the models its sign-ins say they serve, as an Automatic start
-    // routes among; an account that lists none, and every account of a
-    // computer too old to say, takes this Mac's catalog for its provider.
+    const choice = choiceThere(
+      this.options.selectors().over(machine, () => said),
+      said,
+      taskId,
+      passing,
+    );
     const pool =
-      actualComputerPool(who, catalogWhereUnlisted(signIns, models), models, now) ??
-      computerPool(who, signIns, models, now);
-    // A model binds an account whose list names it before one that lists
-    // nothing and only stands in with the catalog.
-    const actual = actualComputerPool(who, signIns, models, now);
-    const listed = actual?.modelAccounts;
-    const modelAccounts: ReadonlyMap<string, string> | undefined =
-      pool.modelAccounts && listed
-        ? new Map([...pool.modelAccounts, ...listed])
-        : pool.modelAccounts;
+      actualComputerPool(who, catalogWhereUnlisted(said, models), models, now, choice) ??
+      computerPool(who, said, models, now, choice);
     // An account that lists nothing serves a model only while none lists it.
+    const actual = actualComputerPool(who, said, models, now, choice);
     const servedBy: ReadonlyMap<string, ReadonlySet<string>> | undefined =
       pool.servedBy && actual ? new Map([...pool.servedBy, ...actual.servedBy]) : pool.servedBy;
     return {
       ...pool,
-      ...(modelAccounts ? { modelAccounts } : {}),
       ...(servedBy ? { servedBy } : {}),
       deviceId: machine,
     };

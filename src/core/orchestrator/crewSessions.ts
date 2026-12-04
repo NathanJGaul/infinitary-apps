@@ -19,7 +19,6 @@ import { NeedsNewConversation, NothingOpenedThere } from "../placed/crewMachines
 import { parseAccountKey } from "../placed/placedAccounts";
 import { sameModel } from "../placed/placedSpecs";
 import { namedPremiumUnasked, programCaptainModel } from "../program/programScript";
-import { keepsThere } from "../routing/computerPool";
 import type { PiModelRef } from "../routing/routingEngine";
 import { crewRunbookText } from "../runbooks/runbooks";
 import { summaryCompaction } from "../session/compaction";
@@ -904,23 +903,34 @@ export class CrewSessions {
       throw new Error("This task's crewmate was let go while its conversation opened.");
     const rerouted = routedAgain;
     const target = move ?? rerouted;
-    // A task on a computer that runs work binds that computer's own
-    // account again there, the one it last ran on while that one is still
-    // healthy (`keepsThere`); no account of this Mac's is chosen for it.
-    const servedThere =
-      !target && machine !== LOCAL_MACHINE_ID
-        ? await this.keptThere(machine, record.id, chosen ?? record.model ?? undefined)
-        : undefined;
+    // A resume keeps the account it last ran on while that one is healthy
+    // and serves its model, by the one rule for every computer: here this
+    // Mac's own, there that computer's own, which its binding names
+    // (`AccountSelector.reselectForResume`); no account of this Mac's is
+    // chosen for a task there.
+    const local = machine === LOCAL_MACHINE_ID;
+    const ranOn = local ? record.accountId : this.accountThere(machine, record.id);
+    const resumedOn = chosen ?? record.model ?? undefined;
+    // That computer is asked what it holds when it has said nothing since
+    // this Mac started; until it says, the account it ran on stands, since
+    // nothing there is known to have changed.
+    const unsaid =
+      !local &&
+      !target &&
+      (await this.core.options.machines?.signInsOf(machine).catch(() => null)) == null;
     const selecting = target
       ? { ...(target.accountId ? { accountId: target.accountId } : {}), changed: false }
-      : machine !== LOCAL_MACHINE_ID
-        ? { ...(servedThere ? { accountId: servedThere } : {}), changed: false }
-        : custom
-          ? { accountId: record.accountId ?? undefined, changed: false }
-          : (this.core.options.accounts?.reselectForResume(record.id, record.accountId) ?? {
-              ...(record.accountId ? { accountId: record.accountId } : {}),
-              changed: false,
-            });
+      : (local && custom) || unsaid
+        ? { ...(ranOn ? { accountId: ranOn } : {}), changed: false }
+        : (this.core.options.accounts?.reselectForResume(
+            record.id,
+            ranOn ?? null,
+            resumedOn ? parseOfferingKey(resumedOn) : undefined,
+            local ? null : machine,
+          ) ?? {
+            ...(local && record.accountId ? { accountId: record.accountId } : {}),
+            changed: false,
+          });
     const attachment: ResumeAccount = selecting instanceof Promise ? await selecting : selecting;
     if (superseded())
       throw new Error("This task's crewmate was let go while its conversation opened.");
@@ -1129,7 +1139,11 @@ export class CrewSessions {
       this.core.options.tasks.atomic(
         () => {
           attachment.record?.();
-          this.core.options.tasks.placement.setAccountId(record.id, attachment.accountId ?? null);
+          // A computer that runs work names the account it bound when the
+          // conversation opens there (`CrewMachines.accountOf`); the record's
+          // own account is only ever this Mac's.
+          if (local)
+            this.core.options.tasks.placement.setAccountId(record.id, attachment.accountId ?? null);
         },
         () => attachment.selected?.(),
       );
@@ -1638,21 +1652,10 @@ export class CrewSessions {
     return true;
   }
 
-  /**
-   * The computer's own account a task last ran on there, when a resume on
-   * `model` ("provider/id") keeps it (`keepsThere`).
-   */
-  private async keptThere(
-    machine: string,
-    taskId: string,
-    model: string | undefined,
-  ): Promise<string | undefined> {
-    const machines = this.core.options.machines;
-    const key = machines?.accountOf(machine, taskId);
-    const accountId = key ? parseAccountKey(key)?.accountId : undefined;
-    if (!machines || !accountId || !model) return undefined;
-    const signIns = await machines.signInsOf(machine).catch(() => null);
-    return keepsThere(signIns, accountId, parseOfferingKey(model)) ? accountId : undefined;
+  /** The computer's own account a task last ran on there, by its id there. */
+  private accountThere(machine: string, taskId: string): string | undefined {
+    const key = this.core.options.machines?.accountOf(machine, taskId);
+    return key ? parseAccountKey(key)?.accountId : undefined;
   }
 
   /** Candidate credentials may replace a connection only between matching turns. */

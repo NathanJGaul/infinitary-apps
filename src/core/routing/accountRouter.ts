@@ -20,7 +20,12 @@ import type { PlacedWorkData, PlacedWorkScores } from "./placedWork";
 /** The flagship keeps this much headroom in reserve from crewmate burn. */
 export const FLAGSHIP_RESERVE_FLOOR_PERCENT = 15;
 
-/** The slice of the vault the selector reads. */
+/**
+ * The accounts one computer holds, as the selector reads them: the home's
+ * own vault, or a computer that runs work's last report of its sign-ins
+ * (`reportedAccountPool`). The rule reads both alike (docs/quota.md,
+ * "Which account serves").
+ */
 export type AccountPool = {
   list(providerId?: string): {
     id: string;
@@ -36,6 +41,13 @@ export type AccountPool = {
   markSelected(accountId: string): void;
   /** Whether the account's plan is a work seat or personal, when its client said (`AccountVault.planSideSync`). */
   planSideSync?(accountId: string): PlanSide | undefined;
+  /**
+   * A spent allowance held on the account that its own reading does not
+   * show: a computer that runs work reports the cut-off on the row while its
+   * reading still shows room. The home lays its own over the reading, so its
+   * vault leaves this out.
+   */
+  heldSpent?(accountId: string): boolean;
 };
 
 export type AccountSelectorOptions = {
@@ -45,15 +57,20 @@ export type AccountSelectorOptions = {
   /** The Firstmate flagship account to protect, when one is pinned. */
   flagshipAccountId: () => string | null;
   /** The decision ledger every selection is recorded in. */
-  decisions: DecisionStore;
+  decisions: Pick<DecisionStore, "recordAccount" | "latestRouting">;
+  /** The clock a reading's windows and resets are read against; absent, the wall clock. */
+  now?: () => number;
   /**
    * The models each account lists (`AccountVault.availableModelsByAccount`):
    * a crewmate's pick leaves out an account whose list names other models
    * but not this one, so the account bound serves the model routing chose.
    * An account with no list, or an empty one, stands in only when no
-   * sibling's list names the model.
+   * sibling's list names the model. Undefined, as for a computer too old
+   * to list what it serves, every account stands in.
    */
-  accountModels?: () => { accountId: string; models: { provider: string; id: string }[] }[];
+  accountModels?: () =>
+    | { accountId: string; models: { provider: string; id: string }[] }[]
+    | undefined;
   /**
    * The plan side the task's project already ran this provider's work on:
    * the known side of the account its most recent other task bound, so a
@@ -61,8 +78,22 @@ export type AccountSelectorOptions = {
    * personal plans").
    */
   projectSide?: (taskId: string, piProviderId: string) => PlanSide | undefined;
-  /** The account that side was read from (`projectAccounts`), which keys the switch card. */
+  /** The account that side was read from (`projectSides`), which keys the switch card. */
   projectAccount?: (taskId: string, piProviderId: string) => string | undefined;
+  /**
+   * Work the captain's switch card moved across, by task: the account it
+   * named, whose side the task then keeps. One store for every computer's
+   * selector, so a crossing holds wherever the task runs. Held in memory
+   * like the cards that offer it; after a restart the work waits again and
+   * the card offers the move again.
+   */
+  crossings?: Map<string, string>;
+  /**
+   * How the decision row names the computer and its accounts, for a
+   * computer that runs work: its id, and each account by its key at the
+   * home (`accountKey`). Absent for the home, whose rows name its own ids.
+   */
+  recordAs?: { computer: string; key: (accountId: string) => string };
 };
 
 export class AccountSelector {
@@ -70,15 +101,11 @@ export class AccountSelector {
     PlacedWorkData,
     ReturnType<NonNullable<AccountSelectorOptions["accountModels"]>> | undefined
   >();
-  /**
-   * Work the captain's switch card moved across, by task: the account it
-   * named, whose side the task then keeps. Held in memory like the cards
-   * that offer it; after a restart the work waits again and the card
-   * offers the move again.
-   */
-  private readonly crossed = new Map<string, string>();
+  private readonly crossed: Map<string, string>;
 
-  constructor(private readonly options: AccountSelectorOptions) {}
+  constructor(private readonly options: AccountSelectorOptions) {
+    this.crossed = options.crossings ?? new Map();
+  }
 
   /**
    * What a pick reads of the accounts, as one comparable string
@@ -143,11 +170,13 @@ export class AccountSelector {
     );
     const decision = this.decide(piProviderId, crew, placed, taskId);
     if (!decision) return { record: () => {}, selected: () => {} };
+    const as = this.options.recordAs;
+    const key = (accountId: string) => (as ? as.key(accountId) : accountId);
     const record = () => {
       this.options.decisions.recordAccount({
         taskId,
         provider: piProviderId,
-        accountId: decision.accountId ?? null,
+        accountId: decision.accountId ? key(decision.accountId) : null,
         reasons: [
           ...decision.reasons,
           ...heldReadings(decision.pool, Date.now()),
@@ -157,9 +186,11 @@ export class AccountSelector {
           kind: "account-candidates",
           candidates: decision.candidates.map((fact) => {
             const at = decision.pool.find((row) => row.accountId === fact.accountId)?.heldReadingAt;
-            return at !== undefined ? { ...fact, heldReadingAt: at } : fact;
+            const keyed = { ...fact, accountId: key(fact.accountId) };
+            return at !== undefined ? { ...keyed, heldReadingAt: at } : keyed;
           }),
           ...(decision.pinned ? { pinned: true as const } : {}),
+          ...(as ? { computer: as.computer } : {}),
         },
       });
     };
@@ -172,14 +203,24 @@ export class AccountSelector {
   /**
    * A resume keeps a healthy account; otherwise it prepares a serving
    * sibling, whose decision (`record`) and selection mark (`selected`) are
-   * written only once the resumed conversation is accepted.
+   * written only once the resumed conversation is accepted. Healthy is on
+   * and not known signed out; given the `model` it resumes on, also of that
+   * model's provider and listing it, or listing nothing while no sibling's
+   * list names it, since an account that does not serve the model cannot
+   * open the turn on any computer. A spent allowance never moves a resume:
+   * its work moves only through the run-out move (`runOutTarget`).
    */
   async reselectForResume(
     taskId: string,
     accountId: string | null,
+    model?: { provider: string; id: string },
   ): Promise<{ accountId?: string; changed: boolean; record?(): void; selected?(): void }> {
     if (accountId) {
-      const account = this.options.pool.list().find((row) => row.id === accountId);
+      const account = model
+        ? this.candidatesFor(model.provider, model.id, undefined).find(
+            (row) => row.accountId === accountId,
+          )
+        : this.options.pool.list().find((row) => row.id === accountId);
       if (account?.enabled && this.options.pool.connectedSync(accountId) !== false)
         return { accountId, changed: false };
     }
@@ -209,14 +250,21 @@ export class AccountSelector {
    * one (review finding F4): routing then reads that side's spent allowance
    * and holds the work as any spent allowance does, rather than taking the
    * other side's room for a model no account of its side can serve.
+   * `passing` names accounts already failed to open the model.
    */
   crewAccount(
     piProviderId: string,
-    model: string,
-    placed: PlacedWorkData,
+    model: string | undefined,
+    placed?: PlacedWorkData,
     taskId?: string,
+    passing?: readonly string[],
   ): string | undefined {
-    const decision = this.decide(piProviderId, { model }, placed, taskId);
+    const decision = this.decide(
+      piProviderId,
+      { ...(model !== undefined ? { model } : {}), ...(passing ? { passing } : {}) },
+      placed,
+      taskId,
+    );
     if (!decision || decision.accountId || !decision.keptApart) return decision?.accountId;
     const own = decision.pool.filter((row) => row.side === undefined || row.side === decision.side);
     return (own.find(isExhausted) ?? own[0])?.accountId;
@@ -246,9 +294,30 @@ export class AccountSelector {
     this.crossed.set(taskId, accountId);
   }
 
+  /**
+   * The side a task's work of the provider keeps to now, as a pick reads
+   * it: the side of the account the captain moved it to, else `sideOf`.
+   * Undefined when nothing is kept apart.
+   */
+  keptSide(piProviderId: string, taskId?: string): PlanSide | undefined {
+    const crossed = this.crossedTo(piProviderId, taskId);
+    return (
+      (crossed ? this.options.pool.planSideSync?.(crossed) : undefined) ??
+      this.sideOf(piProviderId, crossed ?? undefined, undefined, taskId)
+    );
+  }
+
+  /** The account the captain moved the task to, while it is still one of the provider's. */
+  private crossedTo(piProviderId: string, taskId: string | undefined): string | undefined {
+    const moved = taskId ? this.crossed.get(taskId) : undefined;
+    return moved && this.options.pool.list(piProviderId).some((row) => row.id === moved)
+      ? moved
+      : undefined;
+  }
+
   private decide(
     piProviderId: string,
-    crew: { model: string; passing?: readonly string[] } | undefined,
+    crew: { model?: string; passing?: readonly string[] } | undefined,
     placed: PlacedWorkData | undefined,
     taskId?: string,
   ) {
@@ -257,11 +326,7 @@ export class AccountSelector {
       (row) => !crew?.passing?.includes(row.accountId),
     );
     if (candidates.length === 0) return undefined;
-    const moved = taskId ? this.crossed.get(taskId) : undefined;
-    const crossed =
-      moved && this.options.pool.list(piProviderId).some((row) => row.id === moved)
-        ? moved
-        : undefined;
+    const crossed = this.crossedTo(piProviderId, taskId);
     const pinned = crossed ?? this.options.pool.pinnedAccount(piProviderId);
     const flagship = this.options.flagshipAccountId();
     const side =
@@ -392,6 +457,24 @@ export class AccountSelector {
     );
   }
 
+  /**
+   * Whether the account serves at all now, so its provider's models are
+   * offered where it runs: on, not known signed out, withheld by nothing,
+   * holding no spent allowance its reading misses (`AccountPool.heldSpent`),
+   * and not kept apart from the side the task's work keeps to
+   * (`keptSide`). A spent reading still offers; routing reads it and holds.
+   */
+  offers(accountId: string, taskId?: string): boolean {
+    const pool = this.options.pool;
+    const account = pool.list().find((row) => row.id === accountId);
+    if (!account?.enabled || pool.connectedSync(accountId) === false) return false;
+    if (pool.withheldReason(accountId) !== undefined || pool.heldSpent?.(accountId) === true)
+      return false;
+    const side = this.keptSide(account.providerId, taskId);
+    const own = pool.planSideSync?.(accountId);
+    return side === undefined || own === undefined || own === side;
+  }
+
   labelOf(accountId: string): string | undefined {
     return this.options.pool.list().find((account) => account.id === accountId)?.label;
   }
@@ -431,7 +514,7 @@ export class AccountSelector {
     const snapshot = this.options.quota.latest();
     const rows = placed?.readings ?? snapshot?.providers;
     const quotaId = quotaEntryForPiProvider(piProviderId)?.quotaId;
-    const now = Date.now();
+    const now = this.options.now?.() ?? Date.now();
     // Every account is scored against one read of the placed work.
     const placedWork = this.options.placedWork;
     const data = placed;
@@ -458,6 +541,8 @@ export class AccountSelector {
       const connected = this.options.pool.connectedSync(account.id);
       const withheld = this.options.pool.withheldReason(account.id);
       const side = this.options.pool.planSideSync?.(account.id);
+      // A held spent allowance reads as no room left, whatever the reading says.
+      const held = this.options.pool.heldSpent?.(account.id) === true;
       return {
         ...(side ? { side } : {}),
         accountId: account.id,
@@ -479,7 +564,8 @@ export class AccountSelector {
           ? { heldReadingAt: effective.heldReadingAt }
           : {}),
         ...score,
-        ...(effective.onCredits ? { onCredits: true, band: "credits" as const } : {}),
+        ...(held ? { effectivePercentRemaining: 0 } : {}),
+        ...(effective.onCredits && !held ? { onCredits: true, band: "credits" as const } : {}),
         ...(account.lastSelectedAt !== undefined ? { lastSelectedAt: account.lastSelectedAt } : {}),
       };
     });
