@@ -160479,6 +160479,7 @@ ${FRAME_KEYBOARD_SCRIPT}
      */
     runbook: string().min(1).max(100).optional(),
     title: string().min(1).max(40),
+    sharedData: literal(true).optional(),
     placement: personalPlacementSchema,
     order: number().int(),
     size: _enum(["content", "fill"]),

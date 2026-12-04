@@ -32,7 +32,7 @@ export async function startHomePlugins({
   personalStore: PersonalStore;
   supervisor: Pick<CrewSupervisor, "cards" | "hostOps">;
   broadcastEvent: (event: FmEvent) => void;
-  personal: Pick<PersonalExtensions, "refresh" | "hasOwnFolder">;
+  personal: Pick<PersonalExtensions, "refresh" | "hasOwnFolder" | "offPanel">;
   preferences: Pick<ShellPreferencesService, "get">;
 }): Promise<PluginInstaller> {
   // Install by talking (Phase A, A2a): the installer stages a plugin and

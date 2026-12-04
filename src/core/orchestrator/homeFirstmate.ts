@@ -163,7 +163,7 @@ export function startHomeFirstmate({
   ledger: Pick<DecisionStore, "recent" | "flagMissedEscalation">;
   preferences: ShellPreferencesService;
   personal: Pick<PersonalExtensions, "snapshot" | "remove">;
-  pluginInstaller: Pick<PluginInstaller, "uninstall" | "install">;
+  pluginInstaller: Pick<PluginInstaller, "uninstallPanel" | "install">;
   panelMounts: HomePersonal["panelMounts"];
   projectSetups: Pick<ProjectSetups, "propose">;
   projectChanges: Pick<ProjectChanges, "request">;

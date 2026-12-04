@@ -155112,6 +155112,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
      */
     runbook: string().min(1).max(100).optional(),
     title: string().min(1).max(40),
+    sharedData: literal(true).optional(),
     placement: personalPlacementSchema,
     order: number().int(),
     size: _enum(["content", "fill"]),

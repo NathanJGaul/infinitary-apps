@@ -428,10 +428,12 @@ async function runRemove(delegate: PersonalizeDelegate, params: Params): Promise
   );
   if (result.removed) {
     if (surface.kind === "installed") {
+      // i18n-exempt: a tool answer served to the agent, not shown to a person
       return result.keptSharedState
         ? `${surface.title} is taken away. Its saved data stays with the other panel; install_plugin adds it again.`
         : `${surface.title} is taken away with its data; install_plugin adds it again.`;
     }
+    // i18n-exempt: a tool answer served to the agent, not shown to a person
     return `${surface.title} removed from your workspace${
       result.committed ? " in one commit; git keeps its history" : ""
     }.${result.keptSharedState ? " Its saved data stays with the other panel." : ""}`;
