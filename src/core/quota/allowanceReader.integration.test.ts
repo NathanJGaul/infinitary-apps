@@ -12,6 +12,7 @@ import { absentKeychain } from "../host";
 import { appPathsFor } from "../paths";
 import { AccountVault } from "../pi/accountVault";
 import { runAllowanceReader } from "./allowanceReader";
+import { CLAUDE_ASK_INTERVAL_MS } from "./fetchQuota";
 import { startHomeQuota } from "./homeQuota";
 
 /**
@@ -42,7 +43,7 @@ function readerScript(body: string): string {
 }
 
 /** The documented example reading (docs/quota.md), with its reset a day ahead. */
-function hubReading(leftPercent: number, resetsAt: number) {
+function hubReading(leftPercent: number, resetsAt: number, opusLeft?: number) {
   return {
     windows: [
       {
@@ -51,6 +52,15 @@ function hubReading(leftPercent: number, resetsAt: number) {
         resets_at: new Date(resetsAt).toISOString(),
         window_seconds: 604_800,
       },
+      ...(opusLeft === undefined
+        ? []
+        : [
+            {
+              id: "seven_day_opus",
+              left_percent: opusLeft,
+              resets_at: new Date(resetsAt).toISOString(),
+            },
+          ]),
     ],
     plan: "Team hub",
   };
@@ -172,7 +182,7 @@ function seedAccessAccount(accountsDir: string) {
 }
 
 /** The home's allowance over one Claude Code access account, with a hub whose answer the test sets. */
-function home() {
+function home(now: () => number = Date.now) {
   const root = scratchDir("allowance-reader-home-");
   const paths = appPathsFor(root);
   seedAccessAccount(paths.accountsDir);
@@ -201,6 +211,7 @@ function home() {
         return runAllowanceReader(command);
       },
     },
+    now,
   );
   const homeQuota = startHomeQuota({
     standIns: {},
@@ -243,6 +254,20 @@ describe("an allowance reader on Claude Code access", () => {
     const runs = run.runs();
     await run.homeQuota.quota.refresh("startup");
     expect(run.runs()).toBe(runs);
+  });
+
+  it("runs the reader again on a five-minute refresh that lands just short of five minutes", async () => {
+    // docs/quota.md: the reader runs every five minutes; the home's refresh
+    // and a work computer's timer can tick a little before the interval.
+    let clock = Date.now();
+    const run = home(() => clock);
+    run.hub(hubReading(62, clock + 24 * 3600_000));
+    run.vault.setAllowanceReader(ACCOUNT, run.command);
+    await run.homeQuota.quota.refresh("demand");
+    const runs = run.runs();
+    clock += CLAUDE_ASK_INTERVAL_MS - 500;
+    await run.homeQuota.quota.refresh("startup");
+    expect(run.runs()).toBe(runs + 1);
   });
 
   it("keeps the last good windows with their age when a later run fails", async () => {
@@ -291,6 +316,24 @@ describe("an allowance reader on Claude Code access", () => {
     const runs = run.runs();
     await run.allowance.limitRefused(ACCOUNT, () => run.homeQuota.quota.latest());
     expect(run.runs()).toBe(runs + 1);
+    expect(run.vault.cutOff(ACCOUNT)).toBeUndefined();
+  });
+
+  it("holds nothing after a 429 when only a model's own weekly is spent, and ends a hold once the account-wide windows have room", async () => {
+    // docs/quota.md: the hold follows a window that bounds the whole account;
+    // the Opus weekly bounds only Opus.
+    const run = home();
+    const resetsAt = Date.now() + 6 * 3600_000;
+    run.vault.setAllowanceReader(ACCOUNT, run.command);
+    run.hub(hubReading(40, resetsAt, 0));
+    await run.allowance.limitRefused(ACCOUNT, () => run.homeQuota.quota.latest());
+    expect(run.vault.cutOff(ACCOUNT)).toBeUndefined();
+
+    run.hub(hubReading(0, resetsAt, 0));
+    await run.allowance.limitRefused(ACCOUNT, () => run.homeQuota.quota.latest());
+    expect(run.vault.cutOff(ACCOUNT)).toMatchObject({ class: "no_headroom", resetsAt });
+    run.hub(hubReading(20, resetsAt, 0));
+    await run.homeQuota.quota.refresh("demand");
     expect(run.vault.cutOff(ACCOUNT)).toBeUndefined();
   });
 

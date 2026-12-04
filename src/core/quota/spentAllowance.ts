@@ -190,7 +190,8 @@ export function recordCutOff(
  * Whether an allowance reader's reading holds an account after a 429 its
  * hub sent (docs/quota.md, "An allowance reader"): only a reading the
  * reader took at or after the refusal, that read, with a window that
- * bounds the allowance at 0% left and its reset still ahead. The hold runs
+ * bounds the whole account at 0% left (a model's own weekly bounds only
+ * that model, as `roomOf` reads it) and its reset still ahead. The hold runs
  * to the latest such reset, since the account serves again only once each
  * spent window has. A reader that failed, timed out or printed no reading
  * never holds: unknown is never zero.
@@ -202,8 +203,8 @@ export function readerHold(
 ): { resetsAt: number } | undefined {
   if (read.at < refusedAt || !read.check.ok) return undefined;
   let resetsAt: number | undefined;
-  for (const window of read.check.windows) {
-    if (boundsNothing(window.id) || window.percentRemaining !== 0) continue;
+  for (const window of classifyProviderWindows("claude", [...read.check.windows]).bounding) {
+    if (window.percentRemaining !== 0) continue;
     if (window.resetsAtMs === undefined || window.resetsAtMs <= now) continue;
     resetsAt = Math.max(resetsAt ?? 0, window.resetsAtMs);
   }

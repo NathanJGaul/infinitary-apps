@@ -39,7 +39,7 @@ export const CLAUDE_RATE_LIMIT_MAX_MS = 24 * 60 * 60 * 1000;
  */
 export const CLAUDE_HOLD_RENEW_INTERVAL_MS = 30 * 60 * 1000;
 /** Timer drift: a tick one interval after the last ask must not be skipped. */
-const ASK_SLACK_MS = 2_000;
+export const ASK_SLACK_MS = 2_000;
 
 /** One answer from the usage service, under the login it was asked with. */
 type ClaudeAsk = { at: number; nextAskAt: number; view: QuotaProviderView; login?: string };

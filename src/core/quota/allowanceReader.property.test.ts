@@ -213,10 +213,14 @@ function checkOf(answer: Answer, at: number): AllowanceReaderCheck {
 
 /**
  * The reset a refusal must hold until, from the rule alone: the latest reset
- * still ahead among windows the reader read at 0%, or none. Every window a
- * reader names bounds the allowance: an id it does not know, `overage_*`
- * included, bounds the whole account; an id printed twice is its first window.
+ * still ahead among windows bounding the whole account that the reader read
+ * at 0%, or none. Claude's per-model weeklies (`seven_day_opus`,
+ * `seven_day_sonnet`) bound only their model and never hold the account; an
+ * id it does not know, `overage_*` included, bounds the whole account; an id
+ * printed twice is its first window.
  */
+const MODEL_SCOPED = new Set(["seven_day_opus", "seven_day_sonnet"]);
+
 function expectedHold(answer: Answer, at: number, now: number): number | undefined {
   if (answer.kind === "none") return undefined;
   let latest: number | undefined;
@@ -224,6 +228,7 @@ function expectedHold(answer: Answer, at: number, now: number): number | undefin
   for (const window of answer.windows) {
     if (seen.has(window.id)) continue;
     seen.add(window.id);
+    if (MODEL_SCOPED.has(window.id)) continue;
     if (window.left !== 0 || window.resetIn === undefined) continue;
     const resetsAt = at + window.resetIn;
     if (resetsAt <= now) continue;

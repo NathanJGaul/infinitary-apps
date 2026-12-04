@@ -32,6 +32,7 @@ import { type ManagedAuth, quotaEntryForPiProvider } from "../quota/auth";
 import { managedFromClaudeStore } from "../quota/claudeAuthResolve";
 import { CreditsWatch } from "../quota/creditsSwitch";
 import {
+  ASK_SLACK_MS,
   CLAUDE_ASK_INTERVAL_MS,
   createQuotaFetcher,
   type QuotaFetcherOptions,
@@ -206,8 +207,11 @@ export function ownAllowance(
   let readerStarted = 0;
   // What a reading with more left than a held refusal ends (`SensorOptions.refusalEnded`).
   let refusalEnded: ((accountId: string) => void) | undefined;
-  const sensed = (accountId: string, windows: QuotaWindowView[]) => {
-    const left = lowestLeft(windows);
+  const sensed = (
+    accountId: string,
+    windows: QuotaWindowView[],
+    left: number | undefined = lowestLeft(windows),
+  ) => {
     if (left === undefined) sensedLeft.delete(accountId);
     else sensedLeft.set(accountId, left);
     if (left !== undefined && vault.noteReading(accountId, left)) refusalEnded?.(accountId);
@@ -231,7 +235,11 @@ export function ownAllowance(
     // even when the clock has not moved since a run in flight began.
     const after = fresh ? readerStarted : Number.NEGATIVE_INFINITY;
     const last = readerReads.get(accountId);
-    if (!fresh && last?.command === command && now() - last.at < CLAUDE_ASK_INTERVAL_MS)
+    if (
+      !fresh &&
+      last?.command === command &&
+      now() < last.at + CLAUDE_ASK_INTERVAL_MS - ASK_SLACK_MS
+    )
       return last;
     for (;;) {
       const running = readerRuns.get(accountId);
@@ -248,7 +256,11 @@ export function ownAllowance(
         // A reading of a command the person changed or removed meanwhile is not kept.
         if (vault.allowanceReader(accountId) === command) {
           readerReads.set(accountId, read);
-          if (check.ok && check.windows.length > 0) sensed(accountId, check.windows);
+          // A reader's hold follows only the windows that bound the whole
+          // account (`readerHold`), so a model's own spent weekly neither
+          // sets the left it is held at nor keeps it held.
+          if (check.ok && check.windows.length > 0)
+            sensed(accountId, check.windows, roomOf(check.windows).planLeft);
         }
         return read;
       })
