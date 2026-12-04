@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "own-accounts-built-once",
+      "reason": "Internal: each computer's own sign-ins, allowance reads and file receives are built by one shared function instead of a second copy for computers that run work; a person sees nothing new."
+    }
+  ]
+}
