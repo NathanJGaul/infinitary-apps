@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { FIRSTMATE_FAILURE_TITLE } from "../../src/core/orchestrator/hostCards";
 import {
+  FIRSTMATE_RETRIES,
   keptMessageWords,
   seatPausedLine,
   signedOutSentence,
@@ -176,13 +177,25 @@ test("a connected Bedrock account serves checked Claude models and shows a refus
       await pressKey(input, "Enter");
       await expect.poll(() => aws.calls.length).toBeGreaterThan(before);
       const { error } = classifyBedrockCode(refusal === "bare-403" ? undefined : refusal);
+      // Pi retries a throttle inside the prompt before the failure reaches the
+      // card: FIRSTMATE_RETRIES times, waiting 2 s and doubling each time (Pi's
+      // default retry.baseDelayMs). The stand-in throttles every attempt.
+      const retrying =
+        refusal === "ThrottlingException"
+          ? Array.from({ length: FIRSTMATE_RETRIES }, (_, attempt) => 2_000 * 2 ** attempt).reduce(
+              (sum, wait) => sum + wait,
+              0,
+            )
+          : 0;
       // A refusal can update the stack without selecting its card.
       await expect
-        .poll(() =>
-          page.evaluate(async (title) => {
-            const cards = await window.infinitary.cards.list();
-            return cards.find((card) => card.title === title)?.body;
-          }, FIRSTMATE_FAILURE_TITLE),
+        .poll(
+          () =>
+            page.evaluate(async (title) => {
+              const cards = await window.infinitary.cards.list();
+              return cards.find((card) => card.title === title)?.body;
+            }, FIRSTMATE_FAILURE_TITLE),
+          { timeout: 5_000 + retrying },
         )
         .toContain(error);
       await showCard(page, FIRSTMATE_FAILURE_TITLE);
