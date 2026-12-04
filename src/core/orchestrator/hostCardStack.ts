@@ -260,13 +260,18 @@ export class HostCardStack {
     this.put({ ...signInAgainCard(id, signIn, from), createdAt: this.host.now() });
   }
 
+  /** The bypass notice went up in this run of the app (`addClaudeBypassCard`). */
+  private bypassNoticed = false;
+
   /**
    * The notice that a Claude Code policy turned permission bypass off
-   * (`claudeBypassWithheldCard`): one card, put up again only once it is
-   * gone, so every session that meets the policy shares it.
+   * (`claudeBypassWithheldCard`): one card a run, whichever session on
+   * whichever computer met the policy first; the captain who put it away
+   * has read it.
    */
   addClaudeBypassCard(): void {
-    if (this.cards.has(CLAUDE_BYPASS_CARD_ID)) return;
+    if (this.bypassNoticed || this.cards.has(CLAUDE_BYPASS_CARD_ID)) return;
+    this.bypassNoticed = true;
     this.put({ ...claudeBypassWithheldCard(), createdAt: this.host.now() });
   }
 
