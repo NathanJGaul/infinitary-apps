@@ -36,8 +36,8 @@ export class KeptFilesElsewhere {
   constructor(
     private readonly options: {
       work: Pick<WorkDevices, "ask" | "inReach" | "version">;
-      /** The computers on the home's list that run work. */
-      computers: () => readonly string[];
+      /** The computers on the home's list that run work; null while that list is unreadable. */
+      computers: () => readonly string[] | null;
       length: () => KeptFilesLength;
       removals: { last: () => number | undefined };
       /** Where each computer's last answer is kept across a restart. */
@@ -82,7 +82,10 @@ export class KeptFilesElsewhere {
   }
 
   private async pass(): Promise<void> {
-    const listed = new Set(this.options.computers());
+    const computers = this.options.computers();
+    // An unreadable list holds no device yet loses none, so it drops no saved answer.
+    if (computers === null) return;
+    const listed = new Set(computers);
     // A computer taken off the list deleted what it kept (docs/helper.md, "Removed").
     const before = this.held.size;
     for (const deviceId of this.held.keys()) if (!listed.has(deviceId)) this.held.delete(deviceId);

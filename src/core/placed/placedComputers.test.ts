@@ -543,10 +543,10 @@ describe("a closed task's files on a computer that runs work", () => {
 
     // The computer's hello listed the change, so the home may send the keep.
     const settings = new SettingsStore(home.db);
-    const elsewhereAt = () =>
+    const elsewhereAt = (computers: () => string[] | null = () => [at.deviceId]) =>
       new KeptFilesElsewhere({
         work: home.devices,
-        computers: () => [at.deviceId],
+        computers,
         length: () => "30-days",
         removals: { last: () => undefined },
         saved: {
@@ -587,6 +587,12 @@ describe("a closed task's files on a computer that runs work", () => {
     // before that computer answers again, its last answer still counts its kept files.
     elsewhere = elsewhereAt();
     expect(elsewhere.heldBy().get(at.deviceId)).toEqual([
+      { task: "t-kept", key: closed.key, closedAt, bytes: expect.any(Number) },
+    ]);
+    // INF-8667's review: a start while the home's list of devices is unreadable (it holds no
+    // device yet loses none) keeps every saved answer for when the list reads again.
+    await elsewhereAt(() => null).sweep();
+    expect(settings.getKeptFilesThere()[at.deviceId]).toEqual([
       { task: "t-kept", key: closed.key, closedAt, bytes: expect.any(Number) },
     ]);
     // Once it ends on the home's clock, the next pass deletes them there and says so here.

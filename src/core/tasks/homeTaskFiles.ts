@@ -53,6 +53,7 @@ export function startHomeTaskFiles({
   settings,
   outsideReads,
   devices,
+  devicesReadable,
   homeName,
 }: {
   paths: ClosedTaskFilesOptions["paths"] & KeptWorkingFilesOptions["paths"];
@@ -74,6 +75,8 @@ export function startHomeTaskFiles({
   outsideReads: Pick<OutsideReads, "filesOf" | "removed">;
   /** The home's list of devices, for the computers that run work and their names. */
   devices: () => readonly Pick<DeviceView, "id" | "kind" | "name">[];
+  /** Whether the home's list of devices could be read (`Pairing.readable`). */
+  devicesReadable: () => boolean;
   homeName: () => string;
 }): KeptFilesControl {
   const removals = {
@@ -99,9 +102,11 @@ export function startHomeTaskFiles({
   const elsewhere = new KeptFilesElsewhere({
     work: workDevices,
     computers: () =>
-      devices()
-        .filter((device) => deviceRunsWork(device.kind))
-        .map((device) => device.id),
+      devicesReadable()
+        ? devices()
+            .filter((device) => deviceRunsWork(device.kind))
+            .map((device) => device.id)
+        : null,
     length: () => settings.getKeptFilesLength(),
     removals,
     saved: {

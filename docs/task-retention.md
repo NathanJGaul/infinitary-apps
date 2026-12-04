@@ -174,6 +174,7 @@ At start-up, once an hour, at each renewed contact, after a new choice and after
 The home records that Remove, and a purge, in the settings table (`kept-files-removed-at`), so a computer out of reach at the time deletes them at its next contact.
 The computer answers what it keeps and what went; the home notes each removal on the task's timeline (`keptRemoved`) and keeps each computer's last answer for the Settings row, which then names each computer with its size and tasks.
 It saves those answers in the settings table (`kept-files-there`), so after a restart a computer not yet heard from still counts in the row and in what a shorter choice says goes before it asks.
+While the home's list of devices is unreadable it drops no saved answer, since that list holds no device yet loses none.
 The counts a shorter choice asks with include the files kept on other computers as their last answers said.
 
 A computer without the change gets no `keep` and keeps no files apart.
