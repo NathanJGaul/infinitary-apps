@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { Script } from "node:vm";
-import { parseOfferingKey } from "@shared/modelSlots";
+import { namesOffering, parseOfferingKey } from "@shared/modelSlots";
 import type { Router } from "../routing/router";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
@@ -102,12 +102,10 @@ export function programCaptainModel(
 }
 
 /**
- * Whether two names reach one model as R0 reads a name: a name holding a
- * slash is the whole provider/model key, a bare one matches any provider's
- * model of that id.
+ * Whether two names reach one model as R0 reads a name (`namesOffering`):
+ * the same text, or one is a whole provider/model key whose own id is the
+ * other, which may itself hold a slash.
  */
 function sameNamedModel(a: string, b: string): boolean {
-  if (a.includes("/") === b.includes("/")) return a === b;
-  const [keyed, bare] = a.includes("/") ? [a, b] : [b, a];
-  return parseOfferingKey(keyed).id === bare;
+  return a === b || namesOffering(b, parseOfferingKey(a)) || namesOffering(a, parseOfferingKey(b));
 }

@@ -1,4 +1,4 @@
-import { type Slot, slotSchema } from "@shared/modelSlots";
+import { findNamedOffering, type Slot, slotSchema } from "@shared/modelSlots";
 import { providerFencesReaders } from "@shared/providers";
 import {
   type CatalogModelView,
@@ -383,13 +383,7 @@ export class Router {
       levels && only ? { ...levels, models: levels.models.filter((model) => only(model)) } : levels;
     const tier = tierFor(shape);
     const modelId = tier.pin;
-    const askPin = modelId
-      ? available.find((model) =>
-          modelId.includes("/")
-            ? `${model.provider}/${model.id}` === modelId
-            : model.id === modelId,
-        )
-      : undefined;
+    const askPin = modelId ? findNamedOffering(modelId, available) : undefined;
     // R0's tier is whichever slot the named model sits in; a model in no
     // slot (off, but still pinnable) leaves the engine's medium default.
     const bucket = tier.bucket ?? (askPin ? this.slotOf(askPin) : undefined);

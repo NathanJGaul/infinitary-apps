@@ -1,4 +1,5 @@
 import { type ModelReason, modelReasonSchema } from "@shared/modelReason";
+import { namesOffering } from "@shared/modelSlots";
 import { type ModelPin, servedModelKey } from "@shared/quota";
 import type { DecisionStore, RoutingDecision } from "../storage/decisionStore";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -60,7 +61,7 @@ export function modelReasonOf(
     ...(builderProvider && builderProvider !== decision.provider ? { elsewhere: true } : {}),
     ...(decision.rule === "R0" &&
     override &&
-    (override.includes("/") ? override === served : override === decision.model)
+    namesOffering(override, { provider: decision.provider, id: decision.model })
       ? { named: true }
       : {}),
     ...(sources.pins().some((pin) => servedModelKey(pin) === served) ? { pinned: true } : {}),

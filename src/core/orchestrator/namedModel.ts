@@ -1,3 +1,4 @@
+import { namesOffering, parseOfferingKey } from "@shared/modelSlots";
 import type { TaskRecord } from "../storage/taskRecords";
 
 /**
@@ -18,12 +19,11 @@ export function namedModelOf(record: Pick<TaskRecord, "model" | "shape">): Named
 
 /**
  * Whether the model that took it is the one named, matched the way the
- * router matches a pin: a `provider/model` key whole, a bare id against the
- * model's own id (which may itself hold a slash).
+ * router matches a pin (`namesOffering`): its whole `provider/model` key or
+ * its own id, which may itself hold a slash.
  */
 function servedNamed({ named, took }: NamedModel): boolean {
-  if (!took) return false;
-  return named.includes("/") ? took === named : took.slice(took.indexOf("/") + 1) === named;
+  return took ? namesOffering(named, parseOfferingKey(took)) : false;
 }
 
 /**

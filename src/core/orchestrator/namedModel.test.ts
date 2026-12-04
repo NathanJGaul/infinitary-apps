@@ -17,15 +17,20 @@ describe("the model that took a task its user named one for", () => {
         took: "anthropic-claude/claude-fable-5-1",
       }),
     ).toBe("on anthropic-claude/claude-fable-5-1");
-    // A model whose own id holds a slash matches by that whole id.
+    // Outside issue #227: a model whose own id holds a slash matches by that
+    // whole id, as the router now serves it.
     expect(
       namedModelWords({
         named: "anthropic/claude-fable-5-1",
         took: "openrouter/anthropic/claude-fable-5-1",
       }),
-    ).toBe(
-      "on openrouter/anthropic/claude-fable-5-1: anthropic/claude-fable-5-1 was not available",
-    );
+    ).toBe("on openrouter/anthropic/claude-fable-5-1");
+    expect(
+      namedModelWords({
+        named: "claude/claude-haiku-5-5",
+        took: "fm-custom-0123456789abcdef/claude/claude-haiku-5-5",
+      }),
+    ).toBe("on fm-custom-0123456789abcdef/claude/claude-haiku-5-5");
   });
 
   it("says the named one was not available when another model took it", () => {

@@ -5,7 +5,7 @@ import { preparedPublicationRemote } from "@shared/contributions";
 import { isCustomApiProvider } from "@shared/customApi";
 import { HERE } from "@shared/deviceNames";
 import { englishOf, type SaidPart, said } from "@shared/i18n/said";
-import { offeringKey, parseOfferingKey, type Slot } from "@shared/modelSlots";
+import { namesOffering, offeringKey, parseOfferingKey, type Slot } from "@shared/modelSlots";
 import { AUTOMATIC_COMPUTER, type ComputerMove } from "@shared/placement";
 import { PROVIDER_CATALOG } from "@shared/providers";
 import { agoWords, leftBehindLine, moveOutOfReach } from "@shared/recordBar";
@@ -377,12 +377,7 @@ export class TaskMoves {
     if (!preview)
       return { refused: "Automatic model choice is off, so the app cannot pick another model." };
     const choice = preview.result.choice;
-    const named =
-      choice && model
-        ? model.includes("/")
-          ? offeringKey(choice) === model
-          : choice.id === model
-        : true;
+    const named = choice && model ? namesOffering(model, choice) : true;
     if (!choice || !named)
       return {
         refused: model

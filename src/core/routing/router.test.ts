@@ -605,6 +605,54 @@ describe("Router", () => {
     expect(router.preview("build it", UNCLEAR, placed)?.named).toBeUndefined();
   });
 
+  // Outside issue #227: a custom connection keeps its server's ids, so a model
+  // named by its own id may hold a slash and must still start.
+  it("serves a named model by its own id even when that id holds a slash", () => {
+    const db = openInMemoryDatabase();
+    const router = new Router({
+      decisions: new DecisionStore(db),
+      settings: new SettingsStore(db),
+      quota: fakeQuota({ generatedAt: "now", models: [] }),
+      availableModels: () => [
+        { provider: "fm-custom-0123456789abcdef", id: "claude/claude-haiku-5-5" },
+        { provider: "anthropic-claude", id: "claude-fable-5" },
+      ],
+    });
+    const placed = { placed: { work: [], samples: [], charges: {} } };
+    for (const name of [
+      "claude/claude-haiku-5-5",
+      "fm-custom-0123456789abcdef/claude/claude-haiku-5-5",
+    ]) {
+      const preview = router.preview("build it", override(name), placed);
+      expect(preview?.named).toEqual({ model: name, served: true });
+      expect(preview?.result.choice).toMatchObject({
+        provider: "fm-custom-0123456789abcdef",
+        id: "claude/claude-haiku-5-5",
+      });
+    }
+  });
+
+  // A custom connection's server may name its models provider-first
+  // (anthropic-claude/claude-fable-5): a whole key still names the provider
+  // it spells, as it did before own ids with a slash matched.
+  it("picks a whole provider/model key over a model whose own id is that same text", () => {
+    const db = openInMemoryDatabase();
+    const router = new Router({
+      decisions: new DecisionStore(db),
+      settings: new SettingsStore(db),
+      quota: fakeQuota({ generatedAt: "now", models: [] }),
+      availableModels: () => [
+        { provider: "fm-custom-0123456789abcdef", id: "anthropic-claude/claude-fable-5" },
+        { provider: "anthropic-claude", id: "claude-fable-5" },
+      ],
+    });
+    const placed = { placed: { work: [], samples: [], charges: {} } };
+    expect(
+      router.preview("build it", override("anthropic-claude/claude-fable-5"), placed)?.result
+        .choice,
+    ).toMatchObject({ provider: "anthropic-claude", id: "claude-fable-5" });
+  });
+
   it("records a capability skip with the def's own numbers", () => {
     const db = openInMemoryDatabase();
     const settings = new SettingsStore(db);

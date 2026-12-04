@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "named-model-id-with-slash",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "Work you name a custom provider's model for starts on it",
+      "body": "A custom provider can name its models with a slash, such as claude/claude-haiku-5-5. Naming one of those models for a task left the task waiting for a computer that serves it, even when your own computer did. The task now starts on that model, whether you give its name alone or with its provider in front.",
+      "noPicture": "This changes which model a task starts on, not how any view looks.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}
