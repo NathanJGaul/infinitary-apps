@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 import type {
   Options,
   Query,
@@ -48,7 +48,24 @@ export type IdleClaudeQueryOptions<Q extends Pick<Query, "close">> = {
    * folders.
    */
   env?: NodeJS.ProcessEnv;
+  /**
+   * Hands this run's error and debug output to the caller as it arrives.
+   * The client then writes its debug lines to stderr (`--debug-to-stderr`)
+   * rather than to a debug file in the account's folder. Without it the
+   * client's stderr is not read.
+   */
+  output?: (text: string) => void;
 };
+
+/** The time limit ended the session before `ask` settled. */
+export class IdleClaudeQueryTimeout extends Error {}
+
+/** No Claude client is installed here; its message is `CLAUDE_CLIENT_MISSING_TEXT`. */
+export class ClaudeClientMissing extends Error {
+  constructor() {
+    super(CLAUDE_CLIENT_MISSING_TEXT);
+  }
+}
 
 export async function withIdleClaudeQuery<Q extends Pick<Query, "close">, T>(
   options: IdleClaudeQueryOptions<Q>,
@@ -56,7 +73,7 @@ export async function withIdleClaudeQuery<Q extends Pick<Query, "close">, T>(
 ): Promise<T> {
   const executable = resolveClaudeExecutable();
   if (!options.factory && !executable) {
-    throw new Error(CLAUDE_CLIENT_MISSING_TEXT);
+    throw new ClaudeClientMissing();
   }
   // Loaded when first asked for: loading the library sets a process-wide
   // environment variable, which a module that only imports the Claude
@@ -68,6 +85,7 @@ export async function withIdleClaudeQuery<Q extends Pick<Query, "close">, T>(
     ((await import("@anthropic-ai/claude-agent-sdk"))
       .query as unknown as IdleClaudeQueryFactory<Q>);
   const input = idleInput();
+  const output = options.output ? stderrReader(options.output) : undefined;
   const query = factory({
     prompt: input,
     options: {
@@ -85,7 +103,13 @@ export async function withIdleClaudeQuery<Q extends Pick<Query, "close">, T>(
       // connectors, plugins and project `.mcp.json` never mount.
       strictMcpConfig: true,
       ...(executable ? { pathToClaudeCodeExecutable: executable } : {}),
-      ...(options.utilityQos ? { spawnClaudeCodeProcess: spawnAtUtilityQos } : {}),
+      ...(options.output ? { extraArgs: { "debug-to-stderr": null } } : {}),
+      ...(options.utilityQos || output
+        ? {
+            spawnClaudeCodeProcess: (spawned) =>
+              spawnClient(spawned, options.utilityQos === true, output),
+          }
+        : {}),
     },
   });
   let timer: NodeJS.Timeout | undefined;
@@ -93,14 +117,54 @@ export async function withIdleClaudeQuery<Q extends Pick<Query, "close">, T>(
     return await Promise.race([
       ask(query),
       new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new Error(options.timeoutText)), options.timeoutMs);
+        timer = setTimeout(
+          () => reject(new IdleClaudeQueryTimeout(options.timeoutText)),
+          options.timeoutMs,
+        );
       }),
     ]);
   } finally {
     if (timer) clearTimeout(timer);
     input.end();
     query.close();
+    // The client's last lines can still be in the pipe when the answer
+    // settles; the caller reads them right after, so wait for the end.
+    await output?.ended();
   }
+}
+
+/**
+ * How long a closed session's stderr may take to end before its remaining
+ * lines are left unread: a child the client started can hold the pipe open
+ * after the client itself exits.
+ */
+export const CLIENT_STDERR_DRAIN_MS = 2_000;
+
+/** Forwards a spawned client's stderr to `write`, and says when it ended. */
+function stderrReader(write: (text: string) => void) {
+  let done: Promise<void> | undefined;
+  return {
+    write,
+    follow(child: ChildProcess) {
+      child.stderr?.setEncoding("utf8");
+      child.stderr?.on("data", (text: string) => write(text));
+      done = new Promise<void>((resolve) => {
+        child.stderr?.once("close", resolve);
+        child.once("error", () => resolve());
+      });
+    },
+    ended: async () => {
+      if (!done) return;
+      let timer: NodeJS.Timeout | undefined;
+      await Promise.race([
+        done,
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, CLIENT_STDERR_DRAIN_MS);
+        }),
+      ]);
+      clearTimeout(timer);
+    },
+  };
 }
 
 /**
@@ -123,16 +187,36 @@ function idleInput(): AsyncIterable<SDKUserMessage> & { end: () => void } {
 }
 
 /**
- * The SDK's spawn, at utility QoS (`atUtilityQos`, the same treatment git
- * and pnpm get): a background read must never compete with the
- * character's frame. stderr is not read, so it is not piped.
+ * The SDK's spawn, at utility QoS when asked (`atUtilityQos`, the same
+ * treatment git and pnpm get): a background read must never compete with
+ * the character's frame. The SDK reads no stderr from a custom spawn such as
+ * this one, so this spawn pipes stderr to `output` itself, and only when
+ * `output` is given; owning the child lets the session wait for its stderr
+ * to end.
  */
-function spawnAtUtilityQos(options: SpawnOptions): SpawnedProcess {
-  const command = atUtilityQos(options.command, options.args);
-  return spawn(command.file, command.args, {
+function spawnClient(
+  options: SpawnOptions,
+  utilityQos: boolean,
+  output?: ReturnType<typeof stderrReader>,
+): SpawnedProcess {
+  const command = utilityQos
+    ? atUtilityQos(options.command, options.args)
+    : { file: options.command, args: [...options.args] };
+  const spawnOptions = {
     ...(options.cwd ? { cwd: options.cwd } : {}),
     env: options.env,
     signal: options.signal,
-    stdio: ["pipe", "pipe", "ignore"],
+  };
+  if (!output) {
+    return spawn(command.file, command.args, {
+      ...spawnOptions,
+      stdio: ["pipe", "pipe", "ignore"],
+    });
+  }
+  const child = spawn(command.file, command.args, {
+    ...spawnOptions,
+    stdio: ["pipe", "pipe", "pipe"],
   });
+  output.follow(child);
+  return child;
 }

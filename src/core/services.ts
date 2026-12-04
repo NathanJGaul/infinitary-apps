@@ -208,7 +208,8 @@ export async function createServices(
   // on the person's own search path once it is known, so the Claude chip
   // and the first health read never wait on it.
   void loginPath.then(() => primeClaudeExecutable());
-  const claudeBackend = new ClaudeAuthBackend({ keychain: host.keychain });
+  const renewalRecord = paths.claudeRenewalRecordPath;
+  const claudeBackend = new ClaudeAuthBackend({ keychain: host.keychain, renewalRecord });
   const antigravity = new AntigravityHome({}, { clientVersion: host.app.version });
   // A sign-in or sign-out first holds the Firstmate's seat off the account
   // it rewrites (W1 S9); late-bound because the agent is built below.
