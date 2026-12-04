@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { clusterFixture } from "./clusterFixture";
+import { crewSummary } from "./crew";
 import { launchApp } from "./launch";
 import { resizeWindow } from "./layout";
-import { expandDock, recordCard } from "./rails";
+import { expandDock, hideRecord, recordCard } from "./rails";
 import { pressWindowKey } from "./windowKeys";
 
 test("the approved crew camera pans, zooms at the pointer and returns to fit", async () => {
@@ -73,6 +74,45 @@ test("the approved crew camera pans, zooms at the pointer and returns to fit", a
       0,
     );
 
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.mouse.move(pointer, 300);
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, -150);
+    await page.keyboard.up("Control");
+    await expect.poll(async () => (await center()).scale).toBe(1);
+
+    // The approved still press must also work on painted glyphs with no DOM hit target.
+    const targets = page.locator("[data-crew-model-name]:visible");
+    const glyph = await targets.evaluateAll((buttons) => {
+      const left = document.querySelector('[data-rail="left"]')?.getBoundingClientRect().right ?? 0;
+      const right =
+        document.querySelector('[data-rail="right"]')?.getBoundingClientRect().left ?? innerWidth;
+      return buttons
+        .map((button) => {
+          const box = button.getBoundingClientRect();
+          return {
+            id: button.getAttribute("data-crew-model-name"),
+            x: box.x + box.width / 2,
+            y: box.y + box.height / 2,
+          };
+        })
+        .find(
+          ({ x, y }) => x > left && x < right && y > innerHeight / 5 && y < (innerHeight * 4) / 5,
+        );
+    });
+    if (!glyph?.id) throw new Error("No painted crewmate is in the zoomed room");
+    const mask = await page.addStyleTag({
+      content: "[data-crew-model-name] { pointer-events: none !important; }",
+    });
+    await page.mouse.move(glyph.x, glyph.y);
+    await expect(crewSummary(page)).toHaveAttribute("data-crew-summary", glyph.id);
+    await pressWindowKey(app.app, "Escape");
+    await expect(crewSummary(page)).toHaveCount(0);
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(recordCard(page)).toHaveAttribute("data-task-record", glyph.id);
+    await mask.evaluate((element) => element.remove());
+    await hideRecord(page).click();
     const crewmate = page.locator('[data-crew-model-name="sample-0-0"]');
     await crewmate.click();
     await expect(recordCard(page)).toHaveAttribute("data-task-record", "sample-0-0");
