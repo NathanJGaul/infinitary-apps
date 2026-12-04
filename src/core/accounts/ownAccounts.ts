@@ -210,9 +210,10 @@ export function ownAllowance(
             (vault.refreshLapsed(accountId)
               ? { status: "auth_required", windows: [], reason: REFRESH_TOKEN_LAPSED }
               : undefined),
-          // The reactive 401 path, and the only one: renewal runs on the
-          // computer whose store holds the account (spec §11.2.5). It returns
-          // no secret; the credential is resolved again after a rotation.
+          // The reactive 401 path. Only the computer whose store holds the
+          // account renews it, here or ahead of time through `health` (spec
+          // §11.2.5). It returns no secret; the credential is resolved again
+          // after a rotation.
           renew: async (accountId) => {
             const outcome = await vault.renew(accountId, "vendor_rejected");
             if (outcome.outcome !== "renewed") return { outcome: outcome.outcome };
@@ -304,7 +305,7 @@ export type OwnRefusal = {
  * store, by the one rule (`recordCutOff`). `sensedLeft` and `sensedRoom`
  * read the sensor's own latest reading before any refusal is laid over it.
  */
-export function recordOwnCutOff(
+function recordOwnCutOff(
   seams: {
     vault: Pick<AccountVault, "get" | "noteCutOff" | "cutOff">;
     sensedLeft: (accountId: string) => number | undefined;

@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import type { CutOff } from "@shared/authFailure";
 import type { CrewSpeed } from "@shared/crewSpeed";
 import type { ProviderView } from "@shared/providers";
 import type { QuotaSnapshotView } from "@shared/quota";
@@ -73,6 +74,11 @@ export type ComputerAccounts = {
    * reading.
    */
   setKeepGoingOnCredits: (accountId: string, on: boolean) => void;
+  /**
+   * Records a typed cut-off a turn here met on its account
+   * (`OwnAllowance.noteCutOff`), against this computer's latest reading.
+   */
+  noteCutOff: (accountId: string, cutOff: CutOff) => void;
   /**
    * The ids an account's own list named at its last successful read here,
    * which the home narrows this computer's list by behind its own rail
@@ -222,6 +228,7 @@ export async function startComputerAccounts(
     readModels: readAccount,
     setKeepGoingOnCredits: (accountId, on) =>
       sensor.setKeepGoingOnCredits(accountId, on, stamped()),
+    noteCutOff: (accountId, cutOff) => sensor.noteCutOff(accountId, cutOff, stamped()),
     ...servedLists(served),
     providers,
     allowance: stamped,
