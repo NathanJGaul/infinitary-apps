@@ -136,8 +136,10 @@ export function jobEnd(row: JobRow): JobExit {
 /**
  * How telling an owner a job's end went: its home kept it, or will never
  * take it (nobody waits on it any more, or it was refused), so its row
- * goes; or it is not told yet (the home is out of reach, this computer is
- * stopping), so its row stays for the next try.
+ * goes; or it went unanswered (this computer is stopping, or the request
+ * gave up waiting), so its row stays for the next start. A link that only
+ * dropped asks again by itself on each new connection, so it is never
+ * unanswered for that alone.
  */
 export type Told = "kept" | "refused" | "later";
 
@@ -152,10 +154,6 @@ export type Told = "kept" | "refused" | "later";
 export class JobEnds {
   /** The client background tasks each owner's open conversation runs, by their rows. */
   private readonly client = new Map<string, Map<string, JobRow>>();
-  /** The jobs whose end is being told now, so a retry does not tell it twice at once. */
-  private readonly telling = new Set<string>();
-  /** The rows the last run left, each an ended job whatever it says. */
-  private readonly left = new Set<string>();
 
   constructor(
     private readonly options: {
@@ -169,22 +167,7 @@ export class JobEnds {
 
   /** At a start, before anything of this run: each row the last run left, told once. */
   recover(): void {
-    for (const row of this.options.store.rows()) {
-      this.left.add(row.id);
-      this.settle(row);
-    }
-  }
-
-  /**
-   * The owner's home is in reach again: each end kept but not told yet (its
-   * answer did not come) goes again. A row with neither an exit nor a stop
-   * is a job that still runs, unless the last run left it.
-   */
-  retry(): void {
-    for (const row of this.options.store.rows()) {
-      const ended = row.exit || row.stoppedAt !== undefined || this.left.has(row.id);
-      if (ended && !this.telling.has(row.id)) this.settle(row);
-    }
+    for (const row of this.options.store.rows()) this.settle(row);
   }
 
   /** A shell job exited on its own: its end is kept on its row, then told. */
@@ -289,20 +272,17 @@ export class JobEnds {
     };
     const told = store.atomically ? store.atomically(run) : run();
     if (typeof told === "string") return;
-    this.telling.add(row.id);
-    void told
-      .then(
-        (outcome) => {
-          if (outcome !== "later") store.forget(row.id, row.ownerId);
-        },
-        (error: unknown) => {
-          // Its row stays, so a retry or the next start tells it again.
-          // i18n-exempt: a line in the app's own log, for a developer.
-          this.options.log?.(
-            `the end of job ${row.id} was not told: ${error instanceof Error ? error.message : String(error)}`,
-          );
-        },
-      )
-      .finally(() => this.telling.delete(row.id));
+    void told.then(
+      (outcome) => {
+        if (outcome !== "later") store.forget(row.id, row.ownerId);
+      },
+      (error: unknown) => {
+        // Its row stays, so the next start tells it again.
+        // i18n-exempt: a line in the app's own log, for a developer.
+        this.options.log?.(
+          `the end of job ${row.id} was not told: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      },
+    );
   }
 }

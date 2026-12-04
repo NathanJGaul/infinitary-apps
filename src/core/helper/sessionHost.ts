@@ -29,7 +29,11 @@ import {
 import { WORK_RELEASE_ORDER, WORK_SAVE_ORDER } from "@shared/workUpdate";
 import type { CrewmateBrowser } from "../browser/taskBrowsers";
 import { contractChange, listsChange } from "../connection/contractChanges";
-import { HomeLinkStoppedError, WorkRequestAbortedError } from "../devices/homeLink";
+import {
+  HomeLinkStoppedError,
+  HomeRefusalError,
+  WorkRequestAbortedError,
+} from "../devices/homeLink";
 import type { TaskFiles } from "../files/taskFiles";
 import { hostEnv } from "../hostEnv";
 import {
@@ -453,7 +457,6 @@ export class SessionHost {
       held.through = Math.min(held.through, held.state.kept);
       this.pump(held);
     }
-    this.jobEnds.retry();
   }
 
   jobsChanged(): void {
@@ -507,15 +510,11 @@ export class SessionHost {
     }).then(
       (): Told => "kept",
       (error: unknown): Told => {
-        // Unanswered - this computer stops, the link closed, or the wait
-        // ended - its row stays for a retry once the home is in reach, or
-        // the next start. Only the home's own refusal lets it go.
-        if (
-          this.stopped ||
-          error instanceof HomeLinkStoppedError ||
-          error instanceof WorkRequestAbortedError
-        )
-          return "later";
+        // Only the home's own refusal lets the row go. Anything else is
+        // unanswered - this computer stops, or the request's deadline
+        // withdrew it (`withDeadline` rewraps both) - and its row stays for
+        // the next start.
+        if (this.stopped || !(error instanceof HomeRefusalError)) return "later";
         this.log(`a job's end was refused: ${messageOf(error)}`);
         return "refused";
       },

@@ -442,3 +442,11 @@ export function jobExitWake(exit: JobExit, to: WakeLane): TypedWake {
     },
   };
 }
+
+/**
+ * A job's end on its crewmate's lane, which keeps it once by its job's id
+ * however often the computer running it tells it (`JobEnds`).
+ */
+export function crewmateJobEndWake(end: JobExit): TypedWake & { once: string } {
+  return { ...jobExitWake(end, "crewmate"), once: `job-end:${end.jobId}` };
+}

@@ -103,6 +103,39 @@ describe("the durable inbox (design A)", () => {
     await fresh.disposeAll();
   });
 
+  // INF-8738: a computer that runs work tells a job's end again whenever
+  // the home's answer did not reach it; its crewmate hears it once.
+  it("wakes a crewmate once for a job's end its computer told twice", async () => {
+    const crewmate = fakeCrewmate();
+    const { supervisor, db } = clockedSetup(crewmate);
+    const { taskId } = await supervisor.intake.commission({
+      title: "Suite",
+      intent: intentOf("Start"),
+    });
+    await settle();
+    crewmate.finishPrompt();
+    await settle();
+    const end = {
+      jobId: "j7",
+      ownerId: taskId,
+      command: "pnpm test",
+      exitCode: 0,
+      durationMs: 90_000,
+      tail: "all passed",
+    };
+
+    expect(supervisor.watch.deliverJobEnd(end)).toBe("kept");
+    await settle();
+    crewmate.finishPrompt();
+    await settle();
+    expect(supervisor.watch.deliverJobEnd(end)).toBe("kept");
+    await settle();
+
+    expect(crewmate.promptCalls.filter((prompt) => prompt.includes("j7"))).toHaveLength(1);
+    expect(new InboxStore(db).allFor(taskId)).toEqual([]);
+    await supervisor.disposeAll();
+  });
+
   // INF-721 friction 9: an update of this Mac quits it under a Claude
   // client's own continuation, which no lane row carried, and the next
   // launch carries the crewmate on with no message from the captain.

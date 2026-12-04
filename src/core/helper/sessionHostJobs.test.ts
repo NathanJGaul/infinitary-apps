@@ -1,6 +1,6 @@
 import type { PlacedSpec } from "@shared/work";
 import { Type } from "typebox";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { scriptedClaudeWorld } from "../../../tests/helpers/scriptedClaudeContract";
 import {
   api,
@@ -13,6 +13,7 @@ import type { ClientBackgroundTask } from "../session/session";
 import { crewmateTool } from "../session/tools";
 import { PlacedTasks } from "./placedTasks";
 import type { SessionHost } from "./sessionHost";
+import { PLACED_REQUEST_WAIT_MS } from "./toolWait";
 
 sessionHostHooks();
 
@@ -171,6 +172,34 @@ describe("a conversation held on a computer that runs work", () => {
       progress.open();
       told.open();
     }
+  });
+
+  // INF-8738: only the home's own refusal lets a job's row go; an end the
+  // request's deadline withdrew unanswered keeps its row for the next start.
+  it("keeps a job's row when the request's deadline withdraws its end unanswered", async () => {
+    const at = await placed();
+    await at.open();
+    const told = at.home.hold("inf:work:job-exit");
+    const tasks = new PlacedTasks(at.dataDir);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
+    try {
+      at.host().jobExit({
+        jobId: "job2",
+        ownerId: TASK,
+        command: "pnpm build",
+        exitCode: 0,
+        durationMs: 4000,
+        tail: "built",
+      });
+      await told.reached;
+      await vi.advanceTimersByTimeAsync(PLACED_REQUEST_WAIT_MS);
+    } finally {
+      vi.useRealTimers();
+    }
+    // A forgotten row would be gone by the time the withdrawn request settles.
+    await new Promise((go) => setImmediate(go));
+    expect(tasks.jobs(TASK)).toMatchObject([{ id: "job2", exit: { exitCode: 0, tail: "built" } }]);
+    told.open();
   });
 
   // INF-367: a restart here tells the home of each background job's end it

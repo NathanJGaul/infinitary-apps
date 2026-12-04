@@ -2,7 +2,7 @@ import { rmSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { PlacedTasks } from "../helper/placedTasks";
-import { type JobExit, jobExitWake } from "../jobs/jobManager";
+import { crewmateJobEndWake, type JobExit } from "../jobs/jobManager";
 import { type AppDatabase, openInMemoryDatabase } from "../storage/db";
 import { InboxStore } from "../storage/inboxStore";
 import { JobStore } from "../storage/jobStore";
@@ -14,7 +14,11 @@ import { JobEnds, type JobRowStore, type Told } from "./conversationRules";
  * computer. Checked by a seeded property test over the real stores - the
  * home's `jobs` table and inbox, a computer's `jobs.json` - through the
  * real `JobEnds` on both sides, with the link between them, the clocks and
- * the stops and crashes generated.
+ * the stops and crashes generated. The link behaves as `HomeLink` does: a
+ * request waits while the home is out of reach and is asked again on each
+ * new connection until the home answers it, so an answer lost on the way
+ * back means the home hears the request again; only this computer's own
+ * stop, or a request's deadline, leaves it unanswered.
  */
 
 const SEED = 0x8738;
@@ -36,9 +40,13 @@ function seeded(seed: number): () => number {
 const HOME_TASKS = ["h1", "h2"];
 const WORK_TASKS = ["t1", "t2"];
 
-/** A job's end as the home keeps it on its crewmate's lane: once by the job's id. */
+/**
+ * A job's end as the home keeps it on its crewmate's lane, by the wake the
+ * home's crew delivers (`CrewWatch.deliverJobEnd`; its own test,
+ * crewSteer.inbox.test.ts, shows a live task's lane keeps it once).
+ */
 function hear(inbox: InboxStore, end: JobExit): Told {
-  inbox.enqueueOnce(end.ownerId, { ...jobExitWake(end, "crewmate"), once: `job-end:${end.jobId}` });
+  inbox.enqueueOnce(end.ownerId, crewmateJobEndWake(end));
   return "kept";
 }
 
@@ -55,8 +63,6 @@ function heard(db: AppDatabase): Map<string, number> {
 
 type Call = {
   end: JobExit;
-  /** The run of the computer that asked; an answer to a run that ended goes nowhere. */
-  run: number;
   answer: (told: Told) => void;
 };
 
@@ -75,11 +81,12 @@ class World {
   homeRunning = new Map<string, string>();
 
   workUp = true;
-  workRun = 0;
   work: ReturnType<World["startWork"]>;
   workRunning = new Map<string, string>();
-  /** Calls on the wire to the home: a computer's crash does not take back one already sent. */
+  /** Requests waiting on the home's answer, each asked again on every new connection. */
   wire: Call[] = [];
+  /** Requests a stopped run had already sent: the home may still hear each, and its answer goes nowhere. */
+  inFlight: JobExit[] = [];
 
   constructor(
     readonly db: AppDatabase,
@@ -102,7 +109,6 @@ class World {
   }
 
   private startWork(): { ends: JobEnds; store: JobRowStore } {
-    const run = ++this.workRun;
     const tasks = new PlacedTasks(this.dir);
     // A task's folder exists while it is held there.
     for (const task of WORK_TASKS) tasks.writeState(task, tasks.state(task));
@@ -110,7 +116,7 @@ class World {
       store: tasks.jobRowStore,
       tell: (end) =>
         new Promise<Told>((answer) => {
-          this.wire.push({ end, run, answer });
+          this.wire.push({ end, answer });
         }),
       now: () => this.clock,
     });
@@ -183,12 +189,10 @@ class World {
       if (!side.up) return;
       this.trace.push(`${owner}'s client ends`);
       side.ends.clientEnded(owner);
-    } else if (roll < 0.72) {
+    } else if (roll < 0.74) {
       this.deliver();
-    } else if (roll < 0.78) {
-      if (!this.workUp || !this.homeUp) return;
-      this.trace.push("retry");
-      this.work.ends.retry();
+    } else if (roll < 0.76) {
+      this.expire();
     } else if (roll < 0.86) {
       this.stop(work, this.random() < 0.5);
     } else {
@@ -196,16 +200,34 @@ class World {
     }
   }
 
-  /** The home takes one call off the wire, if it runs; its answer may be lost on the way back. */
+  /**
+   * The home hears one waiting request, if it runs. Its answer may be lost
+   * as the connection drops: the request stays waiting, and the link asks
+   * it again on the next connection.
+   */
   deliver(lose = this.random() < 0.3): void {
+    if (this.homeUp && this.inFlight.length > 0 && this.random() < 0.3) {
+      const end = this.inFlight.shift() as JobExit;
+      this.trace.push(`home hears ${end.jobId}, sent before a stop`);
+      hear(this.home.inbox, end);
+      return;
+    }
     const call = this.pick(this.wire);
-    if (!this.homeUp || !call) return;
-    this.wire.splice(this.wire.indexOf(call), 1);
+    if (!this.homeUp || !this.workUp || !call) return;
     this.trace.push(`home hears ${call.end.jobId}${lose ? ", answer lost" : ""}`);
     const told = hear(this.home.inbox, call.end);
-    if (call.run !== this.workRun || !this.workUp) return;
-    // A lost answer reads as unanswered (`SessionHost.tellJobEnd`).
-    call.answer(lose ? "later" : told);
+    if (lose) return;
+    this.wire.splice(this.wire.indexOf(call), 1);
+    call.answer(told);
+  }
+
+  /** A request's deadline withdraws it unanswered (`SessionHost.withDeadline`). */
+  expire(): void {
+    const call = this.pick(this.wire);
+    if (!this.workUp || !call) return;
+    this.trace.push(`${call.end.jobId} withdrawn by its deadline`);
+    this.wire.splice(this.wire.indexOf(call), 1);
+    call.answer("later");
   }
 
   /** A computer stops: by its own stop (`clean`), which marks what it kills, or by a crash. */
@@ -220,11 +242,11 @@ class World {
     side.running.clear();
     if (work) {
       this.workUp = false;
-      for (const call of this.wire.filter((sent) => sent.run === this.workRun)) {
-        // A call still waiting may not have left the computer yet: then the
-        // stop takes it with it, and the home never hears it.
-        if (this.random() < 0.5) this.wire.splice(this.wire.indexOf(call), 1);
-        // Its own stop answers every call still waiting as unanswered.
+      // Every waiting request ends with its run: its own stop answers each
+      // as unanswered, and a crash answers nothing. One already sent may
+      // still reach the home.
+      for (const call of this.wire.splice(0)) {
+        if (this.random() < 0.5) this.inFlight.push(call.end);
         if (clean) call.answer("later");
       }
     } else this.homeUp = false;
@@ -264,10 +286,15 @@ class World {
       }
       for (const owner of work ? WORK_TASKS : HOME_TASKS) side.ends.clientEnded(owner);
     }
+    // What its deadline left unanswered goes at the work computer's next start.
     for (let round = 0; round < 50 && (this.wire.length > 0 || this.workRows() > 0); round++) {
+      for (const end of this.inFlight.splice(0)) hear(this.home.inbox, end);
       while (this.wire.length > 0) this.deliver(false);
       await new Promise((go) => setImmediate(go));
-      this.work.ends.retry();
+      if (this.wire.length === 0 && this.workRows() > 0) {
+        this.stop(true, false);
+        this.start(true);
+      }
     }
   }
 

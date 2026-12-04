@@ -6,7 +6,7 @@ import { cutText } from "@shared/textCut";
 import { interruptedJobNote } from "../bootRecovery";
 import { OrderTooLongError } from "../connection/orderFrame";
 import { unstepped } from "../freeze/passSteps";
-import { type JobExit, jobExitWake } from "../jobs/jobManager";
+import { crewmateJobEndWake, type JobExit } from "../jobs/jobManager";
 import { capWithOverflow } from "../overflow";
 import { errorText } from "../personal/errorText";
 import { NotOpenThere } from "../placed/crewMachines";
@@ -290,11 +290,7 @@ export class CrewWatch {
       end.interrupted === "quit" || end.interrupted === "crash"
         ? interruptedJobNote(end, (id) => this.core.options.tasks.get(id)?.title)
         : undefined;
-    return this.deliverJobResult(
-      end.ownerId,
-      { ...jobExitWake(end, "crewmate"), once: `job-end:${end.jobId}` },
-      ended,
-    );
+    return this.deliverJobResult(end.ownerId, crewmateJobEndWake(end), ended);
   }
 
   /**
