@@ -16,6 +16,7 @@ import {
 } from "../../../tests/helpers/crewHarness";
 import { idleLadderHarness, settle } from "../../../tests/helpers/idleLadderHarness";
 import { INBOX_ATTEMPT_MAX, InboxStore } from "../storage/inboxStore";
+import { JobStore } from "../storage/jobStore";
 import { RESTART_REPLAY_NOTE, renderWake, type WakeFacts } from "./wakes";
 
 fakeCrewTimersEachTest();
@@ -133,6 +134,35 @@ describe("the durable inbox (design A)", () => {
 
     expect(crewmate.promptCalls.filter((prompt) => prompt.includes("j7"))).toHaveLength(1);
     expect(new InboxStore(db).allFor(taskId)).toEqual([]);
+    await supervisor.disposeAll();
+  });
+
+  // INF-8738: a task closed while its Claude client listed a background
+  // task leaves no row, so no later start tells a closed task of it.
+  it("keeps no row of a Claude client's background task once its task closes", async () => {
+    const crewmate = fakeCrewmate();
+    const { supervisor, db } = clockedSetup(crewmate);
+    const { taskId } = await supervisor.intake.commission({
+      title: "Suite",
+      intent: intentOf("Start"),
+    });
+    await settle();
+    crewmate.finishPrompt();
+    await settle();
+    crewmate.emit({
+      type: "background_work_changed",
+      count: 1,
+      tasks: [{ id: "bybac1mss", description: "Run the long suite" }],
+    });
+    expect(new JobStore(db).rows().map((row) => row.id)).toEqual(["bybac1mss"]);
+
+    await supervisor.settling.closing.closeTask(taskId, {
+      status: "done",
+      reason: "answered",
+      actor: "captain",
+    });
+    // The next start tells only the rows it finds (`JobEnds.recover`).
+    expect(new JobStore(db).rows()).toEqual([]);
     await supervisor.disposeAll();
   });
 

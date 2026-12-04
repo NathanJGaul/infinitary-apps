@@ -1554,6 +1554,12 @@ export class CrewSessions {
     }
     const following = runtime.unsubscribe?.();
     runtime.unsubscribe = undefined;
+    // Its follower is gone, so the client's own end is never heard: the
+    // home lets go of a client only once its background tasks ended
+    // (`keepsClient`, the move's eligibility) or when its task stops or
+    // closes, when nobody waits on them, so their rows go (`JobEnds`). A
+    // quit marked them first (`CrewSupervisor.disposeAll`).
+    this.core.jobEnds.clientClosed(runtime.id);
     if (following) {
       const released = following.finally(() => this.releasing.delete(released));
       this.releasing.add(released);
