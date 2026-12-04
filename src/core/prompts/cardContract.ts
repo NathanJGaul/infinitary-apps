@@ -114,6 +114,8 @@ const CARD_AUTHORING_PARTS: readonly InstructionPart[] = [
     "An inline <script> (no src) may add behavior, including inf.action(id, value) for a declared action, and loads nothing.",
   ),
   'A <button data-inf-draft="words"> starts the captain\'s message with its words on their press.',
+  // Issue #501: text the captain sends on, such as an email, copies in one press.
+  "Text the captain will copy and send, such as an email, sits in one element marked data-inf-copy, which the app gives a Copy button.",
   crewOnly(
     "A figure plays only when a press shows what one still drawing cannot hold - the same thing in two places or more states than panels would fit - and a figure with one value the reader would vary takes one control that redraws it. Every other figure stays still, a timeline, a chart, numbered steps and a flow among them; a cursor or highlight sweeping a drawing that already shows every state adds nothing. Previews are exempt: they draw something that does not exist yet. Motion runs on the captain's press or drag, one pass, never on arrival and never in a loop; a moving figure's script sits inside its <figure>; the resting markup is the whole explanation without the script, its labels in the markup where the size check reads them, and when the duration tokens (--dur-med, --dur-slow) read zero every move is a cut.",
   ),

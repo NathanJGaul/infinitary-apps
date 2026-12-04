@@ -12,6 +12,7 @@ import {
 import { TASK_KEY_IN_TEXT } from "../taskKeys";
 import { FRAME_BRIDGE_VERSION, FRAME_LOG_NAME_MAX } from "./bridge";
 import { FRAME_ANNOTATION_SCRIPT } from "./frameAnnotationScript";
+import { FRAME_COPY_SCRIPT } from "./frameCopyScript";
 import { FRAME_EXPAND_SCRIPT } from "./frameExpandScript";
 import { FRAME_FIND_SCRIPT } from "./frameFindScript";
 import { FRAME_FORM_SCRIPT } from "./frameFormScript";
@@ -123,7 +124,12 @@ import { READ_VALUE_DECODER } from "./readTransfer";
  * `data-inf-log` control - or Enter or Space on it, since it is a button -
  * posts the log's served name, the control's words and the size the host
  * wrote, so the host opens it in its log reader over the card; the body never
- * holds the log's text. `draft` is the link's sibling for
+ * holds the log's text. `copy` is the log's sibling for a block marked
+ * `data-inf-copy` (docs/card-authoring.md "Text to copy and send"): the
+ * bridge draws its Copy button with the words the host handed on `keys`, and
+ * a press selects the block's words and posts `copy`, so the host copies
+ * them with the window's own copy command and answers `copied`
+ * (`FRAME_COPY_SCRIPT`, ./frameCopyScript.ts). `draft` is the link's sibling for
  * the app's own message box (FI3-1164): a click on a `data-inf-draft`
  * control - a starter on the welcome - posts its words, one line, which the
  * host puts at the start of the message box, caret after them, sending
@@ -229,7 +235,7 @@ export const FRAME_BRIDGE_SCRIPT = `(function () {
   var keys = { known: null, rested: null, quiet: null, lit: null };
   var entries = { known: null };
   var addresses = { on: false };
-  var caps = { pictures: false, escape: false, expand: false, sound: false };
+  var caps = { pictures: false, escape: false, expand: false, sound: false, copy: null };
   var held = { element: null, start: null, end: null, direction: null };
   var listen = EventTarget.prototype.addEventListener;
   // A hook in another spelling of the app's code names - Firstmate 3000's
@@ -333,7 +339,7 @@ ${FRAME_HOLD_SCRIPT}
     next.innerHTML = html;
     morphChildren(document.body, next.content);
   }
-${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
+${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}${FRAME_COPY_SCRIPT}
   document.addEventListener("DOMContentLoaded", function () {
     if (pendingMarkup === undefined) return;
     var html = pendingMarkup;
@@ -505,6 +511,9 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       caps.escape = data.escape === true;
       caps.expand = data.expand === true;
       caps.sound = data.sound === true;
+      caps.copy = data.copy && typeof data.copy.label === "string" && typeof data.copy.copied === "string"
+        ? { label: data.copy.label, copied: data.copy.copied }
+        : null;
       addresses.on = data.addresses === true;
       if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", tagPictures, { once: true });
@@ -518,6 +527,8 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       var detail;
       try { detail = back && JSON.parse(data.state); } catch (e) { return; }
       if (back) back.dispatchEvent(new CustomEvent("inf-expanded", { detail: detail }));
+    } else if (data.type === "copied") {
+      if (data.document === documentId) copied();
     } else if (data.type === "focus") {
       returnFocus();
     } else if (data.type === "move") {
@@ -936,4 +947,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-Tf67BbYFbM6y472yAOOIWNwIpyjeFBXP89wOddmRpUE=";
+export const FRAME_BRIDGE_SHA256 = "sha256-hYkmBjB+q/nnJ6gZRkKUra/b8GC4Fh0nxYmXNOooDhI=";

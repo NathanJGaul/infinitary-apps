@@ -1,5 +1,5 @@
 ---
-source: 5fbd8dd54ddf21ae
+source: 87b6074e95abb75b
 title: Tarjetas y decisiones
 description: Cómo tu primer oficial y tu tripulación te traen respuestas y decisiones como tarjetas, y cómo responderlas.
 ---
@@ -146,6 +146,13 @@ Eso incluye una dirección que un tripulante escribió como texto normal, como u
 Se aplica a las direcciones que empiezan por https:// y a las direcciones http:// de tu propia computadora.
 Una dirección larga se ajusta dentro de la tarjeta.
 Una dirección en el hilo de una tarjeta, en tus respuestas y en las de la tripulación, se abre de la misma manera.
+
+## Copiar texto para enviar {#copying-text-to-send}
+
+Cuando una tarjeta tiene palabras para que las envíes, como un correo o un mensaje, un botón **Copiar** aparece en la esquina superior de esas palabras.
+Haz clic en él, o pulsa Intro sobre él, y las palabras quedan en tu portapapeles, listas para pegar.
+El botón dice **Copiado** durante un momento, y las palabras siguen seleccionadas, para que veas qué se copió.
+En tu iPhone o iPad, las mismas palabras aparecen sin el botón.
 
 ## Tarjetas de fusión {#merge-cards}
 

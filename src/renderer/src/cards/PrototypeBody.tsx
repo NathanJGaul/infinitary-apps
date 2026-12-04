@@ -667,6 +667,30 @@ function cardFrameSpec(
           },
         }
       : {}),
+    // Text to copy and send (docs/card-authoring.md): the window's own copy
+    // command copies the words the bridge selected in this frame, as the
+    // captain's copy key would, only on the captain's own press - the
+    // window's own gesture (`windowGesture`), which a body's script cannot give.
+    copy: {
+      words: { label: m.cardNoteCopy(), copied: m.cardNoteCopied() },
+      onCopy: () =>
+        new Promise<boolean>((resolve) => {
+          if (!windowGesture() || !admitted()) {
+            resolve(false);
+            return;
+          }
+          whenFrameHoldsFocus(
+            () => frameRef.current,
+            () =>
+              window.infinitary.app.copy().then(
+                () => resolve(true),
+                () => resolve(false),
+              ),
+            GESTURE_FOCUS_FRAMES,
+            () => resolve(false),
+          );
+        }),
+    },
     // A proof log opens in the log reader over the card, as a picture opens
     // in the viewer: only a log this card's body names (INF-3887).
     onLog: (log) => {

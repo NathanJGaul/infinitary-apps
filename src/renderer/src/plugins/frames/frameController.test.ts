@@ -824,6 +824,55 @@ describe("FrameController", () => {
     }
     expect(onSound).not.toHaveBeenCalled();
   });
+
+  // Issue #501: text a card marks to be copied and sent gets a Copy button, in the window's words.
+  it("tells a document it may draw Copy buttons only when its mount copies, and says Copied only after the window copied", async () => {
+    const silent = harness({ onImage: vi.fn() });
+    silent.controller.receive({ fm: 2, type: "ready", document: "shown" });
+    expect(silent.posted.find((message) => message.type === "keys")).not.toHaveProperty("copy");
+
+    let copies = true;
+    const onCopy = vi.fn(async () => copies);
+    const { controller, posted } = harness({
+      copy: { words: { label: "Kopieren", copied: "Kopiert" }, onCopy },
+    });
+    controller.receive({ fm: 2, type: "ready", document: "shown" });
+    expect(posted.find((message) => message.type === "keys")).toMatchObject({
+      copy: { label: "Kopieren", copied: "Kopiert" },
+    });
+    const answers = () => posted.filter((message) => message.type === "copied");
+
+    controller.receive({ fm: 2, type: "copy", document: "old" });
+    controller.receive({ fm: 2, type: "copy" });
+    await flush();
+    expect(onCopy).not.toHaveBeenCalled();
+
+    controller.receive({ fm: 2, type: "copy", document: "shown" });
+    await flush();
+    expect(onCopy).toHaveBeenCalledTimes(1);
+    expect(answers()).toEqual([{ fm: 2, type: "copied", document: "shown" }]);
+
+    copies = false;
+    controller.receive({ fm: 2, type: "copy", document: "shown" });
+    await flush();
+    expect(onCopy).toHaveBeenCalledTimes(2);
+    expect(answers()).toHaveLength(1);
+  });
+
+  it("never tells a document that replaced the one that asked that the window copied", async () => {
+    let finish: (done: boolean) => void = () => {};
+    const onCopy = vi.fn(() => new Promise<boolean>((resolve) => (finish = resolve)));
+    const { controller, posted } = harness({
+      copy: { words: { label: "Copy", copied: "Copied" }, onCopy },
+    });
+    controller.receive({ fm: 2, type: "ready", document: "shown" });
+    controller.receive({ fm: 2, type: "copy", document: "shown" });
+    controller.receive({ fm: 2, type: "ready", document: "next" });
+    finish(true);
+    await flush();
+    expect(onCopy).toHaveBeenCalledTimes(1);
+    expect(posted.filter((message) => message.type === "copied")).toEqual([]);
+  });
 });
 
 // The captain, on the architecture map too large for a card: "the actual

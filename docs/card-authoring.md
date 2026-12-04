@@ -647,6 +647,17 @@ Words already typed stay after them, and a second such press replaces the first 
 The bridge posts the press as its `draft` message, and the window takes it only as it opens a link: from the card on screen, its frame holding the window's focus, so a script that clicks the button or posts the message while focus is elsewhere moves nothing.
 While the message box is held - a recording, the dictation key's pick, the first-launch gate - a press does nothing, as Go to the main message does.
 
+### Text to copy and send
+
+Text the captain will copy and send on, such as an email, a message or a passage to paste into a document, sits in one element marked `data-inf-copy`, such as `<blockquote data-inf-copy>` (issue #501).
+On a surface that copies, a card in the app's window on a computer, the bridge draws a small Copy button at the start of each marked element, in the window's words (`src/shared/plugins/frameCopyScript.ts`); a surface that copies nothing, such as the phone, draws no button and shows the words alone.
+The button sits in the element's top corner at its inline end, the words flowing beside it, and never sits in an element that cannot hold one: a form field, a link, a button, a picture, a drawing or a media element.
+A press, by pointer or by Enter or Space on the focused button, selects the element's words after the button and posts the bridge's `copy` message; the window runs its own copy command on that selection, as the captain's copy key would, with the button's own word left out.
+The bridge shapes that copy: the clipboard holds the words as plain text and as their bare markup - paragraphs, line breaks, links, emphasis - without the card's colors or fonts, so words pasted into an email take the email's look.
+The window copies only on the captain's own press while the frame holds the window's focus, as it opens a link, so a script that clicks the button or posts the message copies nothing.
+After the copy the host answers `copied`, and the button says Copied for `FRAME_COPIED_MS` before it says Copy again; the words stay selected, showing what was copied.
+An element the body adds later, by its own script, gets its button too.
+
 ### Scripting
 
 A body may carry inline `<script>` elements, in any card.

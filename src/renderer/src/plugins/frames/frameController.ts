@@ -22,6 +22,7 @@ import {
   FRAME_MAX_IN_FLIGHT,
   type FrameAnswers,
   type FrameBox,
+  type FrameCopyWords,
   type FrameDemo,
   type FrameEntryRef,
   type FrameError,
@@ -152,6 +153,15 @@ export type FrameMountSpec = {
    * no Listen button.
    */
   onSound?: (sound: FrameSound) => void;
+  /**
+   * Text to copy and send (docs/card-authoring.md "Text to copy and send"):
+   * the Copy button's words for the bridge to draw on each block marked
+   * `data-inf-copy`, and the press on one, after the bridge selected the
+   * block's words. Whether and how the window copies them is the caller's
+   * call; it answers whether it did, never failing, and the button then says
+   * so. A mount without it draws no Copy button.
+   */
+  copy?: { words: FrameCopyWords; onCopy: () => Promise<boolean> };
   /**
    * The task keys a card body or a task's record writes that name recorded
    * tasks (FI3-594, FI3-1271): pushed to every document after its `ready`
@@ -668,6 +678,7 @@ export class FrameController {
           this.spec.onEscape ||
           this.spec.onExpand ||
           this.spec.onSound ||
+          this.spec.copy ||
           this.spec.addresses
         ) {
           this.port.post({
@@ -678,6 +689,7 @@ export class FrameController {
             ...(this.spec.onExpand ? { expand: true as const } : {}),
             ...(this.spec.onSound ? { sound: true as const } : {}),
             ...(this.spec.addresses ? { addresses: true as const } : {}),
+            ...(this.spec.copy ? { copy: { ...this.spec.copy.words } } : {}),
           });
         }
         if (this.spec.taskKeys) {
@@ -816,6 +828,16 @@ export class FrameController {
       case "draft":
         this.spec.onDraft?.(message.text);
         return;
+      case "copy": {
+        const copy = this.spec.copy;
+        const asker = message.document;
+        if (!copy || asker !== this.documentId) return;
+        void copy.onCopy().then((done) => {
+          if (done && this.ready && this.documentId === asker)
+            this.port.post({ fm: V, type: "copied", document: asker });
+        });
+        return;
+      }
       case "task":
         if (message.document !== this.documentId) return;
         if (!this.spec.taskKeys?.includes(message.key)) return;

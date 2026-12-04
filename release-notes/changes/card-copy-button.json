@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "card-copy-button",
+      "kind": "feature",
+      "title": "Copy an email on a card in one click",
+      "body": "When the first mate or a crewmate writes something for you to send on, such as an email to a customer, a Copy button sits in the corner of those words. Click it, or press Enter on it, and the words are on your clipboard, ready to paste.",
+      "area": "cards",
+      "picture": {
+        "dark": "card-copy-button-dark.webp",
+        "light": "card-copy-button-light.webp",
+        "alt": "A note holding an email to a customer, with a Copy button in the top corner of the email"
+      },
+      "docsSite": ["cards-and-decisions"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

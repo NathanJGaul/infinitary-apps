@@ -177,6 +177,19 @@ export const FRAME_BASE_STYLE = `
     border-style: solid; border-width: 5px 0 5px 8px;
     border-color: transparent transparent transparent currentColor;
   }
+  /* Text to copy and send (docs/card-authoring.md): the bridge draws a small
+     Copy button at the start of a block marked data-inf-copy, floated to its
+     end so the block's words flow beside it. Both of its words share one
+     grid cell, the one not shown hidden, so its width never moves them. */
+  [data-inf-copy-button] {
+    float: inline-end; display: inline-grid;
+    margin-block: 0 var(--space-1); margin-inline: var(--space-2) 0;
+    padding: 1px var(--space-2); font-size: var(--text-xs); color: var(--fg-2);
+    background: var(--bg-2); user-select: none;
+  }
+  [data-inf-copy-button] > span { grid-area: 1 / 1; text-align: center; }
+  [data-inf-copy-button][data-inf-copied] > [data-inf-copy-label],
+  [data-inf-copy-button]:not([data-inf-copied]) > [data-inf-copy-done] { visibility: hidden; }
   /* Something new (card pictures, contract v4.69): a figure marked
      data-inf-new carries a mono New tag over its first corner, so a picture
      with no before reads as new, never as an omission. */

@@ -808,9 +808,10 @@ it("keeps the full authoring and handoff sources word for word", () => {
   // INF-6614's approved plan names tradeoff headings positively so high is better (save cost), the suggestions examples only.
   // INF-6639 (the captain's yes) moves a preview's rules to an answer's brief and restores its app's-look sentence.
   // INF-7783's approved plan drops the say-instead and coined-term rules, keeping file or start and keys in mono.
+  // Issue #501 has every author mark text the captain will copy and send, which the app gives a Copy button.
   const hash = (text: string) => createHash("sha256").update(text).digest("hex");
   expect(hash(CARD_AUTHORING)).toBe(
-    "fa9576fcdddbd35a386ec47bfe0772039b8a3f03279a55e75705d67a4bb18b93",
+    "f1dfec10c22f0e635df62eda013290d57c73ab569c458db4beb17280d921fb59",
   );
   // INF-416 piece H drops HANDOFF's restatement of reading the saved plan by key; the core still says it.
   // INF-976 widens the first mate's check before a start to filing, read off the built-on work.

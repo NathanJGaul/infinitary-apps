@@ -271,6 +271,9 @@ export type FrameSound = { src: string; caption: string; durationMs: number };
 /** What a `log` message carries to the host: a kept proof log the log reader opens. */
 export type FrameLog = { src: string; name: string; bytes: number };
 
+/** A Copy button's words, before and after its press, which the host hands the bridge on `keys`. */
+export type FrameCopyWords = { label: string; copied: string };
+
 const answerCount = z.number().int().nonnegative().max(CARD_MAX_ANSWERS);
 
 /**
@@ -500,6 +503,11 @@ export const frameMessageSchema = z.discriminatedUnion("type", [
     /** The size the host wrote on the line; the reader shows what it reads. */
     bytes: z.number().int().nonnegative(),
   }),
+  /**
+   * A press on a block's Copy button (docs/card-authoring.md, "Text to copy and send"): the bridge
+   * selected the block's words, which the window's own copy command copies.
+   */
+  z.object({ fm: fmMarker, type: z.literal("copy"), document: z.string() }),
   z.object({ fm: fmMarker, type: z.literal("interaction"), document: z.string() }),
   /** The frame's own window gained or lost the window's focus. */
   z.object({
@@ -704,6 +712,8 @@ export type HostMessage =
    * `expand`: the host opens a part full screen when the part asks (`inf.expand`).
    * `sound`: the host plays a sound clip in the card's strip, so the bridge draws its Listen button.
    * `addresses`: the document is a card's body, whose addresses written as words the bridge links (INF-7045).
+   * `copy`: the host copies a block marked `data-inf-copy`, so the bridge draws its Copy button with
+   * these words, in the window's language, since the bridge carries none of its own.
    */
   | {
       fm: typeof FRAME_BRIDGE_VERSION;
@@ -713,7 +723,10 @@ export type HostMessage =
       expand?: true;
       sound?: true;
       addresses?: true;
+      copy?: FrameCopyWords;
     }
+  /** The window copied the words a `copy` message selected: the button that asked says so. */
+  | { fm: typeof FRAME_BRIDGE_VERSION; type: "copied"; document: string }
   /** A part that opened full screen is back: its state as the full-screen copy left it, as JSON. */
   | { fm: typeof FRAME_BRIDGE_VERSION; type: "expanded"; index: number; state: string }
   /** The host just gave the frame focus back: the element that last had it takes it again. */

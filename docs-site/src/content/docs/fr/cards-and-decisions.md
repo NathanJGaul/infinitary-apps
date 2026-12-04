@@ -1,5 +1,5 @@
 ---
-source: 5fbd8dd54ddf21ae
+source: 87b6074e95abb75b
 title: Cartes et décisions
 description: Comment votre second et votre équipage vous apportent réponses et décisions sous forme de cartes, et comment y répondre.
 ---
@@ -146,6 +146,13 @@ Cela vaut aussi pour une adresse qu’un membre d’équipage a écrite en texte
 Cela concerne les adresses qui commencent par https://, et les adresses http:// de votre propre ordinateur.
 Une longue adresse passe à la ligne dans la carte.
 Une adresse dans le fil d’une carte, dans vos réponses comme dans celles de l’équipage, s’ouvre de la même façon.
+
+## Copier un texte à envoyer {#copying-text-to-send}
+
+Quand une carte contient des mots à envoyer, comme un e-mail ou un message, un bouton **Copier** se trouve dans le coin supérieur de ces mots.
+Cliquez dessus, ou appuyez sur Entrée quand il est sélectionné, et les mots sont dans votre presse-papiers, prêts à être collés.
+Le bouton affiche **Copié** un instant, et les mots restent sélectionnés, pour que vous voyiez ce qui a été copié.
+Sur votre iPhone ou iPad, les mêmes mots s’affichent sans le bouton.
 
 ## Cartes de fusion {#merge-cards}
 

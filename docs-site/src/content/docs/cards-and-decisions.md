@@ -146,6 +146,13 @@ It takes addresses that start with https://, and http:// addresses on your own c
 A long address wraps inside the card.
 An address in a card's thread, in your replies and in the crew's, opens the same way.
 
+## Copying text to send
+
+When a card holds words for you to send on, such as an email or a message, a **Copy** button sits in the top corner of those words.
+Click it, or press Enter on it, and the words are on your clipboard, ready to paste.
+The button says **Copied** for a moment, and the words stay selected, so you can see what was copied.
+On your iPhone or iPad the same words show without the button.
+
 ## Merge cards
 
 When a change is ready, its crewmate brings a merge card.

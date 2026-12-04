@@ -155677,6 +155677,11 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       /** The size the host wrote on the line; the reader shows what it reads. */
       bytes: number().int().nonnegative()
     }),
+    /**
+     * A press on a block's Copy button (docs/card-authoring.md, "Text to copy and send"): the bridge
+     * selected the block's words, which the window's own copy command copies.
+     */
+    object({ fm: fmMarker, type: literal("copy"), document: string() }),
     object({ fm: fmMarker, type: literal("interaction"), document: string() }),
     /** The frame's own window gained or lost the window's focus. */
     object({
@@ -155850,6 +155855,68 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
   var annotationStyle = document.createElement('style');
   annotationStyle.textContent = 'body:has([data-inf-target]){padding-block:var(--space-1)}[data-inf-point-lit]{background:var(--accent-dim)!important;border-radius:var(--radius-xs);box-shadow:0 0 0 3px var(--accent-dim),0 0 0 4px var(--line-2)}[data-inf-point-queued]{position:relative}[data-inf-point-queued]::before{content:"";position:absolute;left:calc(-1 * var(--space-1));top:2px;bottom:2px;width:2px;border-radius:2px;background:var(--accent);pointer-events:none}img[data-inf-point-queued]{box-shadow:-4px 0 0 -2px var(--accent)}::highlight(inf-point),::highlight(inf-point-reveal){background:var(--accent-dim);text-decoration:underline;text-decoration-color:var(--accent)}::highlight(inf-point-queued){text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px}';
   document.head.appendChild(annotationStyle);
+`;
+  const FRAME_COPIED_MS = 1500;
+  const NO_COPY_BUTTON = "input,textarea,select,option,button,a,img,svg,video,audio,canvas,iframe,object,embed,picture,br,hr";
+  const FRAME_COPY_SCRIPT = `  var copying = { button: null, timer: null };
+  var copyWord = function (button, done) {
+    if (done) button.setAttribute("data-inf-copied", "");
+    else button.removeAttribute("data-inf-copied");
+  };
+  var decorateCopies = function () {
+    if (!caps.copy || !document.body) return;
+    var blocks = document.querySelectorAll("[data-inf-copy]:not([data-inf-copy-ready])");
+    for (var i = 0; i < blocks.length; i++) {
+      var block = blocks[i];
+      if (block.matches(${JSON.stringify(NO_COPY_BUTTON)})) continue;
+      block.setAttribute("data-inf-copy-ready", "");
+      var button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("data-inf-copy-button", "");
+      var label = document.createElement("span");
+      label.setAttribute("data-inf-copy-label", "");
+      label.textContent = caps.copy.label;
+      var done = document.createElement("span");
+      done.setAttribute("data-inf-copy-done", "");
+      done.textContent = caps.copy.copied;
+      button.appendChild(label);
+      button.appendChild(done);
+      listen.call(button, "click", function (event) {
+        var pressed = event.currentTarget;
+        var at = pressed.parentElement;
+        if (!at || !at.hasAttribute("data-inf-copy")) return;
+        // The block's words after its button: the button's own word stays off the clipboard.
+        var words = document.createRange();
+        words.setStartAfter(pressed);
+        words.setEnd(at, at.childNodes.length);
+        var selection = getSelection();
+        selection.removeAllRanges();
+        selection.addRange(words);
+        if (copying.button && copying.button !== pressed) copyWord(copying.button, false);
+        clearTimeout(copying.timer);
+        copying.button = pressed;
+        post({ type: "copy" });
+      });
+      block.insertBefore(button, block.firstChild);
+    }
+  };
+  listen.call(document, "copy", function (event) {
+    if (!copying.button || document.activeElement !== copying.button || !event.clipboardData) return;
+    var selection = getSelection();
+    if (!selection || !selection.rangeCount) return;
+    var markup = document.createElement("div");
+    markup.appendChild(selection.getRangeAt(0).cloneContents());
+    event.clipboardData.setData("text/plain", selection.toString());
+    event.clipboardData.setData("text/html", markup.innerHTML);
+    event.preventDefault();
+  });
+  var copied = function () {
+    var button = copying.button;
+    if (!button || !button.isConnected) return;
+    copyWord(button, true);
+    clearTimeout(copying.timer);
+    copying.timer = setTimeout(function () { copyWord(button, false); }, ${FRAME_COPIED_MS});
+  };
 `;
   const FRAME_EXPAND_SCRIPT = `  var expandable = function () { return Array.prototype.slice.call(document.querySelectorAll("[data-inf-expand]")); };
   // inf.expand: false when the host opens none or the state is too large.
@@ -157686,6 +157753,7 @@ ${FRAME_TAG_SCRIPT}
   }
   function tagPictures() {
     decorateSounds();
+    decorateCopies();
     if (!caps.pictures || !document.body) return;
     var pictures = document.querySelectorAll("img:not([data-inf-picture]):not([tabindex])");
     var tagged = false;
@@ -157925,7 +157993,7 @@ ${FRAME_TAG_SCRIPT}
   var keys = { known: null, rested: null, quiet: null, lit: null };
   var entries = { known: null };
   var addresses = { on: false };
-  var caps = { pictures: false, escape: false, expand: false, sound: false };
+  var caps = { pictures: false, escape: false, expand: false, sound: false, copy: null };
   var held = { element: null, start: null, end: null, direction: null };
   var listen = EventTarget.prototype.addEventListener;
   // A hook in another spelling of the app's code names - Firstmate 3000's
@@ -158029,7 +158097,7 @@ ${FRAME_HOLD_SCRIPT}
     next.innerHTML = html;
     morphChildren(document.body, next.content);
   }
-${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
+${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}${FRAME_COPY_SCRIPT}
   document.addEventListener("DOMContentLoaded", function () {
     if (pendingMarkup === undefined) return;
     var html = pendingMarkup;
@@ -158201,6 +158269,9 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       caps.escape = data.escape === true;
       caps.expand = data.expand === true;
       caps.sound = data.sound === true;
+      caps.copy = data.copy && typeof data.copy.label === "string" && typeof data.copy.copied === "string"
+        ? { label: data.copy.label, copied: data.copy.copied }
+        : null;
       addresses.on = data.addresses === true;
       if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", tagPictures, { once: true });
@@ -158214,6 +158285,8 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       var detail;
       try { detail = back && JSON.parse(data.state); } catch (e) { return; }
       if (back) back.dispatchEvent(new CustomEvent("inf-expanded", { detail: detail }));
+    } else if (data.type === "copied") {
+      if (data.document === documentId) copied();
     } else if (data.type === "focus") {
       returnFocus();
     } else if (data.type === "move") {
@@ -158625,7 +158698,7 @@ ${FRAME_KEYBOARD_SCRIPT}
   }, true);
   post({ type: "ready", reuseReads: true });
 })();`;
-  const FRAME_BRIDGE_SHA256 = "sha256-Tf67BbYFbM6y472yAOOIWNwIpyjeFBXP89wOddmRpUE=";
+  const FRAME_BRIDGE_SHA256 = "sha256-hYkmBjB+q/nnJ6gZRkKUra/b8GC4Fh0nxYmXNOooDhI=";
   const APP_FRAME_SCHEME = "app-frame";
   const CARD_PICTURE_HOST = "images";
   const CARD_MEDIA_HOST = "media";
@@ -164422,6 +164495,19 @@ a:hover {
     border-style: solid; border-width: 5px 0 5px 8px;
     border-color: transparent transparent transparent currentColor;
   }
+  /* Text to copy and send (docs/card-authoring.md): the bridge draws a small
+     Copy button at the start of a block marked data-inf-copy, floated to its
+     end so the block's words flow beside it. Both of its words share one
+     grid cell, the one not shown hidden, so its width never moves them. */
+  [data-inf-copy-button] {
+    float: inline-end; display: inline-grid;
+    margin-block: 0 var(--space-1); margin-inline: var(--space-2) 0;
+    padding: 1px var(--space-2); font-size: var(--text-xs); color: var(--fg-2);
+    background: var(--bg-2); user-select: none;
+  }
+  [data-inf-copy-button] > span { grid-area: 1 / 1; text-align: center; }
+  [data-inf-copy-button][data-inf-copied] > [data-inf-copy-label],
+  [data-inf-copy-button]:not([data-inf-copied]) > [data-inf-copy-done] { visibility: hidden; }
   /* Something new (card pictures, contract v4.69): a figure marked
      data-inf-new carries a mono New tag over its first corner, so a picture
      with no before reads as new, never as an omission. */

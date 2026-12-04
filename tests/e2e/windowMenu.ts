@@ -119,6 +119,17 @@ export function clipboardWords(app: ElectronApplication): Promise<string> {
   );
 }
 
+/**
+ * The formatted words (HTML) the window's copy command last put on the system clipboard, read only
+ * on `DISPOSABLE_DESKTOP`: anywhere else the copy goes to the private clipboard `watchWindowMenus`
+ * keeps, which holds plain words alone.
+ */
+export function clipboardMarkup(app: ElectronApplication): Promise<string> {
+  if (!DISPOSABLE_DESKTOP)
+    throw new Error("only the disposable Linux CI desktop has a clipboard to read");
+  return readInMain(() => app.evaluate(({ clipboard }) => clipboard.readHTML()));
+}
+
 /** Puts `words` on the clipboard, so a later copy that copied nothing cannot pass for one that did. */
 export async function holdOnClipboard(app: ElectronApplication, words: string): Promise<void> {
   await app.evaluate((_, words) => {

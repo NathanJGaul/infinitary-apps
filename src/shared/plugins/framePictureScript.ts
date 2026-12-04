@@ -314,6 +314,7 @@ export const FRAME_PICTURE_SCRIPT = `  var STRIP_SHOWN = ${PICTURE_STRIP_SHOWN};
   }
   function tagPictures() {
     decorateSounds();
+    decorateCopies();
     if (!caps.pictures || !document.body) return;
     var pictures = document.querySelectorAll("img:not([data-inf-picture]):not([tabindex])");
     var tagged = false;

@@ -1,5 +1,5 @@
 ---
-source: 5fbd8dd54ddf21ae
+source: 87b6074e95abb75b
 title: Karten und Entscheidungen
 description: Wie dein erster Offizier und deine Crew dir Antworten und Entscheidungen als Karten bringen und wie du sie beantwortest.
 ---
@@ -146,6 +146,13 @@ Das gilt auch für eine Adresse, die ein Crewmitglied als einfachen Text geschri
 Das betrifft Adressen, die mit https:// beginnen, und http://-Adressen auf deinem eigenen Computer.
 Eine lange Adresse bricht innerhalb der Karte um.
 Eine Adresse im Verlauf einer Karte, in deinen Antworten und in denen der Crew, öffnet sich genauso.
+
+## Text zum Weitersenden kopieren {#copying-text-to-send}
+
+Enthält eine Karte Worte, die du weiterschicken sollst, etwa eine E-Mail oder eine Nachricht, steht in der oberen Ecke dieser Worte eine Schaltfläche **Kopieren**.
+Klicke darauf oder drücke auf ihr Enter, und die Worte liegen in deiner Zwischenablage, bereit zum Einfügen.
+Die Schaltfläche zeigt kurz **Kopiert**, und die Worte bleiben markiert, sodass du siehst, was kopiert wurde.
+Auf deinem iPhone oder iPad erscheinen dieselben Worte ohne die Schaltfläche.
 
 ## Karten zum Zusammenführen {#merge-cards}
 
