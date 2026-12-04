@@ -4,10 +4,10 @@ import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { type AccountBackend, statusFromHealth } from "../accounts/accountBackend";
+import { createOwnAccounts } from "../accounts/ownAccounts";
 import { CLAUDE_HAIKU_CATALOG_VERSION, type ClaudeModelRow } from "../claude/claudeModelCatalog";
 import { acquireSessionLease, resetStoreLeasesForTest } from "../claude/claudeStoreLease";
 import { absentKeychain } from "../host";
-import { createAccountStore } from "../models/accountStore";
 import { openInMemoryDatabase } from "../storage/db";
 import { CLAUDE_ASK_INTERVAL_MS } from "./fetchQuota";
 import { startHomeQuota } from "./homeQuota";
@@ -67,9 +67,9 @@ async function heldHome(options: { held?: boolean; plan?: string } = {}) {
   const reads: string[] = [];
   let pushes = 0;
   let onSettled = () => {};
-  const store = createAccountStore(
-    { accountsDir: join(dir, "accounts") },
-    {
+  const store = createOwnAccounts({
+    paths: { accountsDir: join(dir, "accounts") },
+    store: {
       backends: [claude],
       packaged: false,
       claudeConfigDir: () => join(dir, "default"),
@@ -83,7 +83,13 @@ async function heldHome(options: { held?: boolean; plan?: string } = {}) {
       rail: { protectedIds: () => [] },
       onSettled: () => onSettled(),
     },
-  );
+    claude: {
+      access: async () => undefined,
+      configDir: () => join(dir, "default"),
+      keychain: absentKeychain,
+      mayAsk: true,
+    },
+  });
   const first = await store.vault.add(CLAUDE_PROVIDER_ID, "oauth", bridge);
   const second = await store.vault.add(CLAUDE_PROVIDER_ID, "oauth", bridge);
   const ids = [first.id, second.id];
@@ -110,13 +116,10 @@ async function heldHome(options: { held?: boolean; plan?: string } = {}) {
           await acquireSessionLease(join(dir, second.id)),
         ];
   const home = startHomeQuota({
-    host: { keychain: absentKeychain },
     standIns: {},
     db: openInMemoryDatabase(),
-    vault: store.vault,
-    served: store.served,
+    own: store,
     auth: { catalogModels: () => [] } as never,
-    planChanged: (accountId) => void store.readAccount(accountId),
     broadcast: () => {
       pushes += 1;
     },

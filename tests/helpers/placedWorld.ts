@@ -334,6 +334,8 @@ export function signedInTo(
     // What its accounts' allowance reads there; absent, nothing is read yet.
     allowance,
     readAllowance: async () => allowance(),
+    // Keep going is saved in a vault this stand-in does not keep.
+    setKeepGoingOnCredits: () => {},
     close: () => {},
   } satisfies ComputerAccounts;
   const forges = {

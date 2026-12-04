@@ -553,6 +553,7 @@ async function world(options: { api?: boolean } = {}) {
     providers: () => [],
     allowance: () => null,
     readAllowance: async () => null,
+    setKeepGoingOnCredits: () => {},
     close: () => {},
   };
   // Its minute's health read, as `startComputerAccounts` composes it.

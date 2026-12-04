@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import type { WorkInvokeChannel } from "@shared/ipc";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import type { PlacedSpec } from "@shared/work";
+import { recordOwnCutOff } from "../accounts/ownAccounts";
 import {
   accessFlagSettings,
   readClaudeAccess,
@@ -21,12 +22,7 @@ import { Ticker } from "../orchestrator/ticker";
 import type { MediaProbe, TypefaceProbe } from "../pi/cardImages";
 import { createPiSessionFactory } from "../pi/sessionFactory";
 import { diskPausesAt } from "../placed/diskPauses";
-import {
-  heldAgainst,
-  sensedLeftOf,
-  sensedRoomOf,
-  spentAllowanceHold,
-} from "../quota/spentAllowance";
+import { sensedLeftOf, sensedRoomOf } from "../quota/spentAllowance";
 import type { SessionBinding } from "../session/session";
 import { placedLeftovers } from "../tasks/leftoverPrograms";
 import { resolveCommitName } from "../workspace/commitName";
@@ -131,34 +127,43 @@ export function ownAccounts(
       binding.backend === "claude" && binding.accountId === CLAUDE_LOGIN_HERE
         ? undefined
         : binding.accountId,
-    noteCutOff: (accountId, cutOff) => {
-      void accounts()
-        .then((loaded) => {
-          if (!loaded) return;
-          // A spent allowance with no reset of its own (xAI's 402) takes the
-          // limiting window of this computer's latest reading of the account;
-          // either kind keeps what that reading showed, which lays no refusal
-          // over it here.
-          const reading = loaded.allowance?.();
-          const spent = heldAgainst(
-            cutOff,
-            loaded.vault.get(accountId)?.providerId,
-            reading,
-            accountId,
-            Date.now(),
-          );
-          const held = spentAllowanceHold(
-            cutOff,
-            spent,
-            sensedLeftOf(reading, accountId),
-            sensedRoomOf(reading, accountId),
-          );
-          loaded.vault.noteCutOff(accountId, held.cutOff, held.seen);
-        })
-        .catch((error: unknown) =>
-          log(`a cut-off on ${accountId} was not recorded: ${messageOf(error)}`),
+    noteCutOff: recordedWhenLoaded(accounts, log),
+  };
+}
+
+/**
+ * A typed cut-off a turn met, recorded on its account here by the rule every
+ * computer records one by (`OwnAllowance.noteCutOff`), once this computer's
+ * sign-ins have loaded. A spent allowance with no reset of its own (xAI's
+ * 402) takes the limiting window of this computer's latest reading of the
+ * account; a computer that runs work has no meter of its own to lay a
+ * refusal over.
+ */
+function recordedWhenLoaded(
+  accounts: () => Promise<
+    (Pick<ComputerAccounts, "vault"> & Partial<Pick<ComputerAccounts, "allowance">>) | undefined
+  >,
+  log: (line: string) => void,
+): OwnAccounts["noteCutOff"] {
+  return (accountId, cutOff) => {
+    void accounts()
+      .then((loaded) => {
+        if (!loaded) return;
+        const reading = loaded.allowance?.();
+        recordOwnCutOff(
+          {
+            vault: loaded.vault,
+            sensedLeft: (id) => sensedLeftOf(reading, id),
+            sensedRoom: (id) => sensedRoomOf(reading, id),
+          },
+          accountId,
+          cutOff,
+          reading,
         );
-    },
+      })
+      .catch((error: unknown) =>
+        log(`a cut-off on ${accountId} was not recorded: ${messageOf(error)}`),
+      );
   };
 }
 
