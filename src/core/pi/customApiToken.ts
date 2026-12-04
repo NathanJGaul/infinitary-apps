@@ -1,8 +1,5 @@
-import { spawn } from "node:child_process";
-import { homedir } from "node:os";
 import { CUSTOM_TOKEN_FAILURE } from "@shared/customApi";
-import { hostEnv } from "../hostEnv";
-import { hostPlatform } from "../platform";
+import { runBoundedCommand } from "../jobs/boundedCommand";
 import { assertLiteralBearerKey, CustomApiError } from "./customApiPolicy";
 
 export class CustomApiTokenError extends CustomApiError {
@@ -152,53 +149,18 @@ export function customApiToken(settings: CustomTokenCommand) {
   };
 }
 
-function runTokenCommand(command: string, signal: AbortSignal): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const windows = hostPlatform() === "win32";
-    const child = spawn(command, [], {
-      shell: true,
-      cwd: homedir(),
-      env: hostEnv(),
-      detached: !windows,
-      stdio: ["ignore", "pipe", "ignore"],
-    });
-    let output = "";
-    let bytes = 0;
-    let failed = false;
-    const stop = () => {
-      failed = true;
-      try {
-        if (!windows && child.pid !== undefined) process.kill(-child.pid, "SIGKILL");
-        else child.kill("SIGKILL");
-      } catch {
-        /* The child may already have exited. */
-      }
-    };
-    const timer = setTimeout(stop, 10 * 60_000);
-    signal.addEventListener("abort", stop, { once: true });
-    if (signal.aborted) stop();
-    child.stdout.on("data", (chunk: Buffer) => {
-      bytes += chunk.length;
-      if (bytes > 8192 + 2) {
-        output = "";
-        stop();
-      } else if (!failed) output += chunk.toString("utf8");
-    });
-    child.once("error", () => {
-      failed = true;
-    });
-    child.once("close", (code) => {
-      clearTimeout(timer);
-      signal.removeEventListener("abort", stop);
-      try {
-        if (failed || code !== 0 || signal.aborted) throw new CustomApiTokenError();
-        const token = output.trim();
-        assertLiteralBearerKey(token);
-        resolve(token);
-      } catch {
-        reject(new CustomApiTokenError());
-      }
-      output = "";
-    });
+async function runTokenCommand(command: string, signal: AbortSignal): Promise<string> {
+  const ran = await runBoundedCommand(command, {
+    timeLimitMs: 10 * 60_000,
+    outputLimit: 8192 + 2,
+    signal,
   });
+  if (ran.kind !== "exited" || ran.code !== 0 || signal.aborted) throw new CustomApiTokenError();
+  const token = ran.output.trim();
+  try {
+    assertLiteralBearerKey(token);
+  } catch {
+    throw new CustomApiTokenError();
+  }
+  return token;
 }

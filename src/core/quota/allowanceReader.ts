@@ -1,13 +1,10 @@
-import { spawn } from "node:child_process";
-import { homedir } from "node:os";
 import {
   ALLOWANCE_READER_OUTPUT_LIMIT,
   ALLOWANCE_READER_TIME_LIMIT_MS,
   type AllowanceReaderCheck,
 } from "@shared/allowanceReader";
 import type { QuotaWindowView } from "@shared/quota";
-import { hostEnv } from "../hostEnv";
-import { hostPlatform } from "../platform";
+import { runBoundedCommand } from "../jobs/boundedCommand";
 import { buildWindow, SESSION_WINDOW_SECONDS, WEEKLY_WINDOW_SECONDS } from "./pace";
 import { claudeWindowLabel } from "./providers/claude";
 
@@ -127,70 +124,17 @@ export type AllowanceReaderRun = (command: string) => Promise<AllowanceReaderChe
  * `reader_timeout`, and output past the limit or in any other shape is
  * `reader_unreadable`.
  */
-export function runAllowanceReader(
+export async function runAllowanceReader(
   command: string,
   options: { timeLimitMs?: number; now?: () => number } = {},
 ): Promise<AllowanceReaderCheck> {
-  const timeLimit = options.timeLimitMs ?? ALLOWANCE_READER_TIME_LIMIT_MS;
-  const now = options.now ?? Date.now;
-  return new Promise((settle) => {
-    let settled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const resolve = (check: AllowanceReaderCheck) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      settle(check);
-    };
-    const windows = hostPlatform() === "win32";
-    let child: ReturnType<typeof spawn>;
-    try {
-      child = spawn(command, [], {
-        shell: true,
-        cwd: homedir(),
-        env: hostEnv(),
-        // Its own process group, so a timeout stops what the shell started too.
-        detached: !windows,
-        stdio: ["ignore", "pipe", "ignore"],
-      });
-    } catch {
-      resolve({ ok: false, reason: "reader_failed" });
-      return;
-    }
-    const chunks: Buffer[] = [];
-    let bytes = 0;
-    let ended: "timeout" | "too-much" | undefined;
-    const stop = (why: "timeout" | "too-much") => {
-      ended ??= why;
-      try {
-        if (!windows && child.pid !== undefined) process.kill(-child.pid, "SIGKILL");
-        else child.kill("SIGKILL");
-      } catch {
-        // It may have exited already.
-      }
-      // A program that left the group may still hold the output open; the
-      // run ends now all the same.
-      child.stdout?.destroy();
-      if (why === "timeout") resolve({ ok: false, reason: "reader_timeout" });
-      else resolve({ ok: false, reason: "reader_unreadable" });
-    };
-    timer = setTimeout(() => stop("timeout"), timeLimit);
-    child.stdout?.on("data", (chunk: Buffer) => {
-      if (ended) return;
-      bytes += chunk.length;
-      if (bytes > ALLOWANCE_READER_OUTPUT_LIMIT) {
-        chunks.length = 0;
-        stop("too-much");
-      } else chunks.push(chunk);
-    });
-    child.once("error", () => resolve({ ok: false, reason: "reader_failed" }));
-    child.once("close", (code) => {
-      const output = Buffer.concat(chunks).toString("utf8");
-      chunks.length = 0;
-      if (ended) return;
-      if (code !== 0) return resolve({ ok: false, reason: "reader_failed" });
-      const reading = parseAllowanceReading(output, now());
-      resolve(reading ? { ok: true, ...reading } : { ok: false, reason: "reader_unreadable" });
-    });
+  const ran = await runBoundedCommand(command, {
+    timeLimitMs: options.timeLimitMs ?? ALLOWANCE_READER_TIME_LIMIT_MS,
+    outputLimit: ALLOWANCE_READER_OUTPUT_LIMIT,
   });
+  if (ran.kind === "timeout") return { ok: false, reason: "reader_timeout" };
+  if (ran.kind === "too-much") return { ok: false, reason: "reader_unreadable" };
+  if (ran.kind !== "exited" || ran.code !== 0) return { ok: false, reason: "reader_failed" };
+  const reading = parseAllowanceReading(ran.output, (options.now ?? Date.now)());
+  return reading ? { ok: true, ...reading } : { ok: false, reason: "reader_unreadable" };
 }

@@ -221,7 +221,8 @@ The command may run for ten minutes, as Claude Code’s helper does; stdout is b
 It receives no input, so an expired corporate sign-in must be renewed outside Infinitary.
 A 401 before a successful response runs it again and retries that identical request once; a second 401 fails safely, and a 403 never triggers renewal.
 Simultaneous requests share renewal and do not renew a token another request already replaced after a refusal.
-A caller’s cancellation stops its wait, and Disconnect closes the transport, kills the command’s process group on Unix and clears tokens.
+A caller’s cancellation stops its wait, and Disconnect closes the transport, stops everything the command started (its process group on macOS and Linux, its whole tree through taskkill on Windows, `runBoundedCommand`) and clears tokens.
+It runs with no console window on Windows.
 A command’s detached children are not contained by this lifecycle.
 No failed command falls back to a saved key or another account.
 
