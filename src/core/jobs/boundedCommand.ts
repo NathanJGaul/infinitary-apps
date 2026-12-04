@@ -33,6 +33,9 @@ export function runBoundedCommand(
   return new Promise((settle) => {
     let settled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // Declared before `done`, which removes it, since a spawn that throws
+    // settles before anything else here runs.
+    let aborted = () => {};
     const done = (outcome: BoundedOutcome) => {
       if (settled) return;
       settled = true;
@@ -64,7 +67,7 @@ export function runBoundedCommand(
       child.stdout?.destroy();
       done(outcome);
     };
-    const aborted = () => stop({ kind: "aborted" });
+    aborted = () => stop({ kind: "aborted" });
     timer = setTimeout(() => stop({ kind: "timeout" }), limits.timeLimitMs);
     limits.signal?.addEventListener("abort", aborted, { once: true });
     if (limits.signal?.aborted) aborted();
