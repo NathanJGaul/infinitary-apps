@@ -1,0 +1,108 @@
+import { join } from "node:path";
+import { CLAUDE_PROVIDER_ID } from "@shared/providers";
+import type { QuotaSnapshotView } from "@shared/quota";
+import { afterEach, describe, expect, it } from "vitest";
+import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { type AccountBackend, statusFromHealth } from "../accounts/accountBackend";
+import type { CredentialHealth } from "../accounts/credentialHealth";
+import { claudeAvailableModels } from "../claude/claudeModels";
+import { resetStoreLeasesForTest } from "../claude/claudeStoreLease";
+import { AccountVault } from "../pi/accountVault";
+import { bindHere, CLAUDE_LOGIN_HERE } from "./conversations";
+
+/**
+ * The binding a computer that runs work makes when the account the home
+ * named no longer serves there (INF-8661 part 3, docs/helper.md "A task's
+ * model"): the home's one account rule picks among this computer's own,
+ * by the reading this computer took, passing over a spent pin; when the
+ * rule picks nothing, the work still runs on an account of its own, never
+ * on the login with no account.
+ */
+
+const NOW = Date.parse("2026-12-03T13:00:00Z");
+const OPUS = { provider: CLAUDE_PROVIDER_ID, id: "claude-opus-5-5" };
+
+afterEach(() => resetStoreLeasesForTest());
+
+const healthy: CredentialHealth = { state: "healthy", authType: "oauth" };
+
+/** A Claude credential that is always signed in, with no keychain. */
+const claudeCredential: AccountBackend = {
+  id: "claude",
+  authTypes: () => ["oauth"],
+  login: async () => {},
+  logout: async () => undefined,
+  health: async () => healthy,
+  renew: async () => ({ outcome: "renewed" }),
+  status: async () => statusFromHealth(healthy),
+  binding: () => ({ via: "default-login" }),
+};
+
+const bridge = { prompt: async () => "answer", notify: () => {}, openExternal: async () => {} };
+
+function reading(accountId: string, percentRemaining: number) {
+  return {
+    provider: "claude",
+    label: "Claude",
+    accountId,
+    status: "ok" as const,
+    stale: false,
+    windows: [
+      {
+        id: "five_hour",
+        label: "5h",
+        percentRemaining,
+        resetsAtMs: NOW + 3_600_000,
+        windowSeconds: 5 * 3600,
+      },
+    ],
+  };
+}
+
+/** This computer's vault with one Claude account per entry of `left`, read at that percent. */
+async function here(left: number[], pinned?: number) {
+  const vault = AccountVault.create(
+    { accountsDir: join(scratchDir("bind-here-"), "accounts") },
+    {
+      backends: [claudeCredential],
+      modelsForAccount: ({ providerId }) =>
+        providerId === CLAUDE_PROVIDER_ID ? claudeAvailableModels() : [],
+      now: () => NOW,
+    },
+  );
+  const ids: string[] = [];
+  for (const _ of left) ids.push((await vault.add(CLAUDE_PROVIDER_ID, "oauth", bridge)).id);
+  for (const id of ids) await vault.status(id, { refresh: true });
+  if (pinned !== undefined) vault.setPin(CLAUDE_PROVIDER_ID, ids[pinned] ?? null);
+  const allowance: QuotaSnapshotView = {
+    generatedAt: new Date(NOW).toISOString(),
+    fetchedAt: NOW,
+    providers: left.map((percent, index) => reading(ids[index] as string, percent)),
+  } as QuotaSnapshotView;
+  return { ids, accounts: { vault, allowance: () => allowance } };
+}
+
+describe("binding Claude work on a computer that runs work", () => {
+  it("passes over a spent first account there when the account the home named is gone", async () => {
+    const { ids, accounts } = await here([0, 60]);
+    const binding = await bindHere(
+      { backend: "claude", accountId: "acct_removed_there" },
+      accounts,
+      OPUS,
+    );
+    expect(binding).toEqual({ backend: "claude", accountId: ids[1] });
+  });
+
+  it("passes over a pin whose allowance there is spent", async () => {
+    const { ids, accounts } = await here([0, 60], 0);
+    const binding = await bindHere({ backend: "claude" }, accounts, OPUS);
+    expect(binding).toEqual({ backend: "claude", accountId: ids[1] });
+  });
+
+  it("still runs on its own pin when every account there is spent, never on the login with no account", async () => {
+    const { ids, accounts } = await here([0, 0], 1);
+    const binding = await bindHere({ backend: "claude" }, accounts, OPUS);
+    expect(binding).toEqual({ backend: "claude", accountId: ids[1] });
+    expect(binding.accountId).not.toBe(CLAUDE_LOGIN_HERE);
+  });
+});

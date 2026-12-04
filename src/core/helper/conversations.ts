@@ -74,10 +74,11 @@ export const CLAUDE_LOGIN_HERE = "claude";
  * computer's own the home named when it is here and can serve - the home
  * chose it by the same rule over what this computer said - else the one the
  * same rule picks here now (`selectAccount`, through `AccountSelector` over
- * this computer's vault and allowance reading), as on the home. Claude runs
- * on one of this computer's own Claude accounts (`claudeFoldersHere` says
- * which login), else on the login with no account (`CLAUDE_LOGIN_HERE`); a
- * Pi binding with no account here that serves is refused.
+ * this computer's vault and allowance reading), as on the home, else its
+ * pin or first account that serves. Claude runs on one of this computer's
+ * own Claude accounts (`claudeFoldersHere` says which login), else on the
+ * login with no account (`CLAUDE_LOGIN_HERE`); a Pi binding with no
+ * account here that serves is refused.
  */
 export async function bindHere(
   binding: PlacedSpec["binding"],
@@ -99,8 +100,17 @@ export async function bindHere(
       : vault?.backendIdOf(accountId) === "pi" && vault.connectedSync(accountId) !== false;
   };
   const named = binding.accountId && serves(binding.accountId) ? binding.accountId : undefined;
+  // When the rule picks nothing, as when every account here is spent or
+  // withheld, the work still runs on an account of this computer's own -
+  // its pin, else the first that serves - so its turn meets that account's
+  // own cut-off; the login with no account is only for a computer with no
+  // Claude account of its own.
+  const pinned = provider ? vault?.pinnedAccount(provider) : undefined;
   const own =
-    named ?? (vault && provider ? await pickHere(vault, accounts, provider, model) : undefined);
+    named ??
+    (vault && provider ? await pickHere(vault, accounts, provider, model) : undefined) ??
+    (pinned && serves(pinned) ? pinned : undefined) ??
+    (provider ? vault?.list(provider).find((account) => serves(account.id))?.id : undefined);
   if (binding.backend === "claude")
     return { backend: "claude", accountId: own ?? CLAUDE_LOGIN_HERE };
   if (!vault || !own) throw new Error(noSignInHere(binding.provider));
