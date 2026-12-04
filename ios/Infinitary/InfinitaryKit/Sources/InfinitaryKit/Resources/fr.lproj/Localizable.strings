@@ -1775,6 +1775,10 @@
 "keptQueueOwn" = "En attente de la vérification groupée : cette version est fusionnée avec vos autres modifications approuvées, en une seule demande de tirage groupée. Votre fusion est conservée. L’app fusionne le lot une fois ses vérifications réussies.";
 "keptRefused" = "Fusion impossible pour l’instant : %1$@ l’a refusée. Votre fusion est conservée et s’exécutera de nouveau dès que son équipier aura corrigé la cause.";
 "keptRepair" = "Fusion impossible pour l’instant : elle a changé après la carte que vous avez approuvée. Votre fusion est conservée et s’exécutera dès que son équipier aura montré que le travail est toujours celui que vous avez approuvé.";
+"keptReview" = "En attente de revue : la fusion attend l’approbation de %1$@. Votre fusion est conservée et s’exécutera une fois approuvée.";
+"keptReviewChanges" = "Modifications demandées : %1$@ a demandé des modifications, et la fusion attend sa revue. Votre fusion est conservée et s’exécutera une fois approuvée.";
+"keptReviewChangesUnnamed" = "Modifications demandées : un relecteur a demandé des modifications, et la fusion attend sa revue. Votre fusion est conservée et s’exécutera une fois approuvée.";
+"keptReviewUnnamed" = "En attente de revue : %1$@ retient la fusion pour une approbation requise. Votre fusion est conservée et s’exécutera une fois approuvée.";
 "keptSignIn" = "Fusion impossible pour l’instant : la connexion %1$@ de l’app est nécessaire. Votre fusion est conservée et s’exécutera dès que vous vous reconnecterez.";
 "keptUnclear" = "Fusion impossible pour l’instant : %1$@ n’a pas donné de réponse claire. Votre fusion est conservée et l’app réessaie sous peu.";
 "knowledgePanelAbout" = "Concerne";
@@ -2008,6 +2012,7 @@
 "mergeButtonAfterFixing" = "Fusionner après correction des erreurs";
 "mergeButtonBatch" = "Fusionner dans le prochain lot";
 "mergeButtonBranch" = "Fusionner la branche";
+"mergeButtonOnceApproved" = "Fusionner une fois approuvée";
 "mergeButtonPullRequest" = "Fusionner la demande de tirage";
 "mergeButtonWhenChecksPass" = "Fusionner une fois les vérifications réussies";
 "mergeContinues" = "La tâche se poursuit après cette fusion.";
@@ -2017,6 +2022,8 @@
 "mergeHeldUnpushed" = "La branche de cette tâche a des commits plus récents qui n’ont pas été poussés. Fusionner revient quand l’équipier les pousse et affiche à nouveau cette carte.";
 "mergeRefusedEarlier" = "Une version antérieure d’Infinitary a affiché cette carte, donc je n’ai pas fusionné. Fusionner revient quand la carte est affichée à nouveau.";
 "mergeRefusedUnpushed" = "La branche de cette tâche a des commits plus récents qui n’ont pas été poussés, donc je n’ai pas fusionné. L’équipier doit les pousser et afficher à nouveau la carte.";
+"mergeReviewChangesRunbook" = "%1$@ a demandé des modifications sur la demande de tirage. Votre équipage attend votre consigne. Pour qu’il réponde seul aux commentaires de revue, activez Commentaires de demande de tirage dans Réglages, Procédures.";
+"mergeReviewChangesRunbookUnnamed" = "Un relecteur a demandé des modifications sur la demande de tirage. Votre équipage attend votre consigne. Pour qu’il réponde seul aux commentaires de revue, activez Commentaires de demande de tirage dans Réglages, Procédures.";
 "mergeSetByFirstMate" = "Défini par votre second pour cette tâche.";
 "mergeSetInProject" = "Défini dans les réglages de ce projet.";
 "mergeWaitsForReview" = "Cette fusion attend que vous répondiez à la revue :";
@@ -2024,6 +2031,8 @@
 "mergedChangeNewerOn" = "%1$@ fusionnée sur %2$@, avec un envoi fait après la version approuvée";
 "mergedChangeOn" = "%1$@ fusionnée sur %2$@";
 "mergedChangeOnHost" = "%1$@ fusionnée chez l’hébergeur du projet";
+"mergedChangeSkippedReview" = "%1$@ fusionnée sur %2$@. %2$@ a laissé votre connexion passer outre la revue demandée à %3$@";
+"mergedChangeSkippedReviewUnnamed" = "%1$@ fusionnée sur %2$@. %2$@ a laissé votre connexion passer outre la revue qu'il exige";
 "mergedChangeWhereItLives" = "%1$@ fusionnée là où le projet est hébergé";
 "mergedInCommit" = "Fusionnée dans le commit %1$@";
 "mergedInPull" = "Fusionnée dans la demande de tirage %1$@";
@@ -5180,6 +5189,14 @@
 "settingsWebsiteSignInsSavedYesterday" = "connecté hier";
 "settingsWebsiteSignInsStorage" = "Ils restent dans le profil de navigateur de cet ordinateur, et non dans le stockage protégé.";
 "settingsWebsiteSignInsUnreachable" = "Impossible de demander ses sites à %1$@ pour l’instant.";
+"settleApprovalChanges" = "modifications demandées";
+"settleApprovalChangesBy" = "modifications demandées par %1$@";
+"settleApprovalLabel" = "Approbation";
+"settleApprovalNoOne" = "requise, personne n’est encore sollicité";
+"settleApprovalSignInMaySkip" = "%1$@ ; votre connexion peut fusionner sans elle";
+"settleApprovalWaitsOn" = "attend %1$@";
+"settleApprovalWaitsOnOwners" = "attend %1$@ (propriétaires du code)";
+"settleApprovalWaitsOnSomeOwners" = "attend %2$@ (propriétaires du code : %1$@)";
 "settleBranchOpenElsewhere" = "la branche dans laquelle il fusionne est ouverte dans un autre dossier – passez d'abord ce dossier sur une autre branche";
 "settleCannotMerge" = "Fusion impossible : %1$@";
 "settleCouldNotDiscard" = "Abandon impossible : %1$@";
@@ -5383,10 +5400,14 @@
 "taskOverrideDirectionVersion" = "Votre consigne d:%1$@ lève %2$@ pour cette version, jusqu’à ce qu’elle soit révisée ou retirée : « %3$@ »";
 "taskPinPin" = "Épingler";
 "taskPinUnpin" = "Désépingler";
+"taskPostureChangesRequested" = "Modifications demandées par %1$@";
+"taskPostureChangesRequestedUnnamed" = "Modifications demandées";
 "taskPostureMaintainers" = "Attend les mainteneurs";
 "taskPosturePutOffDate" = "Reporté à une heure fixée";
 "taskPosturePutOffEvent" = "Reporté jusqu'à un événement de %1$@";
 "taskPosturePutOffWord" = "Reporté jusqu'à votre signal";
+"taskPostureReview" = "Attend la revue de %1$@";
+"taskPostureReviewUnnamed" = "Attend une revue requise";
 "taskPostureWaitingFor" = "Attend %1$@";
 "taskQueueWaitEvent" = "Attend %1$@";
 "taskQueueWaitPlanParts" = "Attend la création des parties du plan";

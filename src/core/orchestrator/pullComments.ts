@@ -11,6 +11,7 @@ import { currentChange } from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
 import { TaskService } from "../tasks/taskService";
 import { type ChangeContext, numberLabel } from "./changeContext";
+import { observePullReview } from "./pullReviews";
 
 /**
  * Comments on a pull request (docs/forge.md, "Comments on a pull request"):
@@ -43,6 +44,7 @@ export class PullComments {
     const number = currentChange(record.delivery, located.branch).number;
     if (number === undefined || !forge.pull || !forge.pullComments) return;
     const pull = await forge.pull(number);
+    observePullReview(this.options.tasks, taskId, pull, this.context.now(), true);
     if (pull.merged || pull.state !== "open") return;
     const before = record.delivery?.commentCursor;
     const cursor = before?.number === number ? before : undefined;

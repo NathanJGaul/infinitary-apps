@@ -42,6 +42,7 @@ import {
   dataCenterProjectKey,
   dataCenterRepositoryPath,
 } from "./dataCenterProjects";
+import { type DataCenterReviewerJson, dataCenterReview } from "./reviews";
 
 /**
  * Bitbucket Data Center 8.19 or newer over its REST API (`docs/forge.md`,
@@ -92,7 +93,7 @@ type PullRequestJson = {
   draft?: boolean;
   fromRef?: RefJson;
   toRef?: RefJson;
-  reviewers?: { user?: { name?: unknown } | null }[];
+  reviewers?: DataCenterReviewerJson[];
   links?: { self?: { href?: unknown }[] };
   properties?: { mergeCommit?: { id?: unknown } | null } | null;
 };
@@ -618,6 +619,8 @@ export class DataCenterForge implements Forge {
     const mergedSha = request.properties?.mergeCommit?.id;
     const from = request.fromRef?.repository;
     const readiness = open ? await this.readiness(request) : "computing";
+    // A veto is held by a review only as the reviewers' own statuses say.
+    const review = readiness === "blocked" ? dataCenterReview(request.reviewers) : undefined;
     const change = this.changeOf(request);
     return {
       number: request.id,
@@ -636,6 +639,7 @@ export class DataCenterForge implements Forge {
         : {}),
       ...(typeof from?.id === "number" ? { headRepoId: from.id } : {}),
       readiness,
+      ...(review ? { review } : {}),
       mergeable: null,
       mergeableState: readiness,
     };

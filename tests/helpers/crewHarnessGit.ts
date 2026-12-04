@@ -110,6 +110,8 @@ export class KeptForge implements Forge {
     });
   }
   readiness: ForgeReadiness = "clean";
+  /** The review the host reads with the pull request while it holds it (`ForgePull.review`). */
+  review: ForgePull["review"];
   /** The merge request's answer when it refuses; undefined merges. */
   refuse: ForgeError | undefined;
   merged = false;
@@ -206,6 +208,7 @@ export class KeptForge implements Forge {
       headSha: this.headSha,
       base: "main",
       readiness: this.readiness,
+      ...(this.review ? { review: this.review } : {}),
       ...(this.mergeNamesNoVersion ? { mergeNamesNoVersion: true as const } : {}),
       ...(this.referencedBranch
         ? { branch: this.referencedBranch, headRepo: "o/r", title: "fix: ship the meter" }

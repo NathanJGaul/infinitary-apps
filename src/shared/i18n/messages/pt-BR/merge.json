@@ -2,6 +2,7 @@
   "mergeButtonAfterFixing": "Mesclar depois de corrigir os erros",
   "mergeButtonBatch": "Mesclar no próximo lote",
   "mergeButtonBranch": "Mesclar o branch",
+  "mergeButtonOnceApproved": "Mesclar quando for aprovada",
   "mergeButtonPullRequest": "Mesclar a solicitação de pull",
   "mergeButtonWhenChecksPass": "Mesclar quando as verificações passarem",
   "mergeContinues": "A tarefa continua depois desta mesclagem.",
@@ -11,6 +12,8 @@
   "mergeHeldUnpushed": "O branch desta tarefa tem commits mais recentes que não receberam push. Mesclar volta quando o tripulante fizer push deles e mostrar este cartão de novo.",
   "mergeRefusedEarlier": "Uma versão anterior do Infinitary mostrou este cartão, então não mesclei. Mesclar volta quando o cartão for mostrado de novo.",
   "mergeRefusedUnpushed": "O branch desta tarefa tem commits mais recentes que não receberam push, então não mesclei. O tripulante precisa fazer push deles e mostrar o cartão de novo.",
+  "mergeReviewChangesRunbook": "{who} pediu mudanças na solicitação de pull. Sua tripulação espera sua palavra. Para que ela responda sozinha aos comentários de revisão, ative Comentários de solicitações de pull em Ajustes, Manuais.",
+  "mergeReviewChangesRunbookUnnamed": "Um revisor pediu mudanças na solicitação de pull. Sua tripulação espera sua palavra. Para que ela responda sozinha aos comentários de revisão, ative Comentários de solicitações de pull em Ajustes, Manuais.",
   "mergeSetByFirstMate": "Definido pelo seu imediato para esta tarefa.",
   "mergeSetInProject": "Definido nos ajustes deste projeto.",
   "mergeWaitsForReview": "Esta mesclagem espera você responder à revisão:"

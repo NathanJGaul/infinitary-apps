@@ -32,7 +32,7 @@ import {
 } from "@shared/checksSpan";
 import { type FactDotState, factDotSvg } from "@shared/factDot";
 import { overrideCellWords, overrideWords, standingOverride } from "@shared/holds";
-import { said, saidMark, saidWords } from "@shared/i18n/said";
+import { said, saidMark, saidPart, saidWords } from "@shared/i18n/said";
 import { HELD_LINE, heldMerges, mergeActionsOf } from "@shared/mergeHeld";
 import {
   type ProjectFileChange,
@@ -40,6 +40,7 @@ import {
   projectFileReach,
   projectSettingSaid,
 } from "@shared/projectFiles";
+import { codeOwnerHandles, reviewWho } from "@shared/pullReview";
 import { opensPullRequest, type RepoDelivery } from "@shared/repos";
 import {
   BATCH_CHECK_WORDS,
@@ -65,6 +66,7 @@ import { TaskService } from "../tasks/taskService";
 import { escapeCardText } from "./cardText";
 import { checkVerdicts } from "./checkVerdicts";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
+import { offeredPullReview } from "./pullReviews";
 import { reviewCoversHead, reviewPassesUnpushed, reviewSameFilesAt } from "./reviewCarry";
 
 /**
@@ -527,6 +529,36 @@ export class SettleFacts {
       } else if (this.host.reviewOpen(record.id)) {
         state("review", "running", "Review", "open");
       }
+    }
+    // A review the host requires of the pull request on offer (docs/forge.md,
+    // "A review the host requires"): who it waits on or who asked for
+    // changes. Its own fact, beside the crew's Review above.
+    const approval = offeredPullReview(record.delivery);
+    if (approval) {
+      const who = reviewWho(approval);
+      // Each reviewer asked as a code owner is marked; all of them in one word.
+      const owners = codeOwnerHandles(approval);
+      const held =
+        approval.state === "changes-requested"
+          ? who
+            ? saidPart("settleApprovalChangesBy", { who })
+            : saidPart("settleApprovalChanges")
+          : who
+            ? !owners
+              ? saidPart("settleApprovalWaitsOn", { who })
+              : owners === who
+                ? saidPart("settleApprovalWaitsOnOwners", { who })
+                : saidPart("settleApprovalWaitsOnSomeOwners", { who, owners })
+            : saidPart("settleApprovalNoOne");
+      state(
+        "approval",
+        approval.state === "changes-requested" ? "warn" : "idle",
+        saidMark(said("settleApprovalLabel")),
+        // The button then merges at once, so the strip promises no wait.
+        saidMark(
+          approval.signInMaySkip ? said("settleApprovalSignInMaySkip", { state: held }) : held,
+        ),
+      );
     }
     // The captain's standing override (docs/delivery-rigor.md, "The
     // holds"): what his words passed, with his words and how long on rest.

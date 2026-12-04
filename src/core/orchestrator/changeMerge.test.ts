@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fixedHoldWords } from "@shared/holds";
+import type { PullReview } from "@shared/pullReview";
 import { describe, expect, it, vi } from "vitest";
 import {
   FakeForge,
@@ -48,6 +49,7 @@ class NumberedForge extends FakeForge {
   /** What the pull request reads as after a merge request went out. */
   afterPutIn?: Partial<ForgePull>;
   pullFails?: Error;
+  review?: PullReview;
   sent = false;
   async pull(number: number): Promise<ForgePull> {
     if (this.pullFails && this.sent) throw this.pullFails;
@@ -61,6 +63,7 @@ class NumberedForge extends FakeForge {
       headRepo: "x/y",
       title: this.change?.title,
       readiness: this.readiness,
+      ...(this.review ? { review: this.review } : {}),
       ...(this.sent ? this.afterPutIn : {}),
     };
   }
@@ -238,6 +241,68 @@ describe("ChangeMerge", () => {
       "checks feedbeef",
       "putIn fm/task-ab12cd34 feedbeef",
     ]);
+  });
+
+  // INF-8780 f1, the captain's answer: a sign-in GitHub lets skip the review
+  // merges at once, and its Activity line says the review was skipped - only
+  // when the merge's own read of the pull request still finds it holding (f18).
+  describe("a merge past the review the host lets this sign-in skip", () => {
+    const kept = { state: "required", number: 23, head: "feedbeef", at: 0 } as const;
+    const alice: PullReview = {
+      state: "required",
+      waitsOn: [{ name: "alice" }],
+      signInMaySkip: true,
+    };
+    const offered = async (review: PullReview) => {
+      const forge = new NumberedForge();
+      const harness = setup({ forge });
+      await insertDirectPrTask(harness.tasks, harness.repos);
+      harness.tasks.delivery.recordChangeEvidence("ab12cd34", {
+        pullReview: { ...kept, ...review },
+      });
+      forge.readiness = "blocked";
+      forge.review = review;
+      return { ...harness, forge };
+    };
+    const putIns = (forge: NumberedForge) => forge.calls.filter((call) => call.startsWith("putIn"));
+
+    it("names the review it skipped when the host still holds it", async () => {
+      const { service, forge } = await offered(alice);
+      await expect(service.merges.merge("ab12cd34")).resolves.toMatchObject({
+        ok: true,
+        line: "Merged #23 on GitHub. GitHub let your sign-in skip the review @alice was asked for",
+      });
+      expect(putIns(forge)).toHaveLength(1);
+    });
+
+    it("claims no skip when the review was approved after the card's read", async () => {
+      const { service, forge, tasks } = await offered(alice);
+      forge.review = { state: "approved", signInMaySkip: true };
+      forge.readiness = "clean";
+      await expect(service.merges.merge("ab12cd34")).resolves.toMatchObject({
+        ok: true,
+        line: "Merged #23 on GitHub",
+      });
+      expect(putIns(forge)).toHaveLength(1);
+      expect(tasks.get("ab12cd34")?.delivery?.pullReview?.state).toBe("approved");
+    });
+
+    it("merges with the plain line when the host cannot say whether the review holds", async () => {
+      const { service, forge } = await offered(alice);
+      forge.review = { state: "unknown" };
+      await expect(service.merges.merge("ab12cd34")).resolves.toMatchObject({
+        ok: true,
+        line: "Merged #23 on GitHub",
+      });
+      expect(putIns(forge)).toHaveLength(1);
+    });
+
+    it("claims no skip for a review the sign-in may not skip", async () => {
+      const { service } = await offered({ state: "required", waitsOn: [{ name: "alice" }] });
+      await expect(service.merges.merge("ab12cd34")).resolves.toMatchObject({
+        line: "Merged #23 on GitHub",
+      });
+    });
   });
 
   // Captain INF-1555 F12: the offer carries readiness; legacy verdicts add no check hold.

@@ -1307,6 +1307,7 @@ export class SettleService {
           kept.wait,
           placeOf(this.host.repos, this.host.tasks.get(taskId), ""),
           currentCheckStatus(this.host.tasks.get(taskId)?.delivery),
+          this.host.tasks.get(taskId)?.delivery?.pullReview,
         ),
       );
     return result;
@@ -1452,6 +1453,7 @@ export class SettleService {
           kept,
           placeOf(this.host.repos, record, ""),
           currentCheckStatus(record?.delivery),
+          record?.delivery?.pullReview,
         ),
       );
     // Contention settled nothing: the attempt that owns the task says what became of it.

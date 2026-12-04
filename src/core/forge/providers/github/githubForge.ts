@@ -45,6 +45,7 @@ import { GitHubDownloads } from "./downloads";
 import { failureOf } from "./failures";
 import { checksReadRecord } from "./recordChecks";
 import { GitHubReleaseUploads, githubUploadOrigin } from "./releaseUploads";
+import { REVIEW_QUERY, reviewOfAnswer } from "./reviews";
 import { GitHubWorkflows } from "./workflows";
 
 /**
@@ -781,6 +782,30 @@ export class GitHubForge implements Forge {
     return queued;
   }
 
+  /**
+   * The pull request's review fact (`./reviews.ts`); a read that fails, but
+   * for a refused sign-in, is unknown, never none.
+   */
+  private async review(number: number): Promise<NonNullable<ForgePull["review"]>> {
+    try {
+      const answer = await this.request(
+        "POST",
+        "",
+        {
+          query: REVIEW_QUERY,
+          variables: { owner: this.owner(), name: this.location.name as string, number },
+        },
+        API_VERSION,
+        undefined,
+        githubGraphqlUrl(this.base),
+      );
+      return reviewOfAnswer(answer, this.place, number);
+    } catch (caught) {
+      if (isSignInForgeFailure(caught)) throw caught;
+      return { state: "unknown" };
+    }
+  }
+
   async markReady(change: ForgeChange, beforeSend: () => void): Promise<ForgeChange> {
     const pull = (await this.request(
       "GET",
@@ -828,6 +853,15 @@ export class GitHubForge implements Forge {
     const pull = (await this.request("GET", `${this.repoPath()}/pulls/${number}`)) as PullStateJson;
     const merged = pull.merged === true;
     const headRepo = pull.head.repo?.full_name;
+    const readiness = readinessOf(pull);
+    const open = pull.state === "open" && !merged;
+    // Only a pull request GitHub holds by its rules may be held by a review;
+    // one behind keeps it for when it is brought up to date. Other states
+    // (clean, a conflict, a draft, still computing) cost no second read.
+    const review =
+      open && (readiness === "blocked" || readiness === "behind")
+        ? await this.review(number)
+        : undefined;
     return {
       number: pull.number,
       url: pull.html_url,
@@ -841,7 +875,8 @@ export class GitHubForge implements Forge {
       ...(pull.title ? { title: pull.title } : {}),
       ...(headRepo ? { headRepo } : {}),
       ...(pull.head.repo?.id !== undefined ? { headRepoId: pull.head.repo.id } : {}),
-      readiness: readinessOf(pull),
+      readiness,
+      ...(review ? { review } : {}),
       mergeable: pull.mergeable ?? null,
       ...(pull.mergeable_state ? { mergeableState: pull.mergeable_state } : {}),
       ...(pull.maintainer_can_modify === true ? { maintainerCanModify: true } : {}),

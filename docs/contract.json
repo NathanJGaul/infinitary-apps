@@ -58782,6 +58782,25 @@
                     },
                     "outside": {
                       "type": "string"
+                    },
+                    "review": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "required",
+                            "changes"
+                          ]
+                        },
+                        "who": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "state"
+                      ]
                     }
                   },
                   "required": [
@@ -60732,6 +60751,25 @@
               },
               "outside": {
                 "type": "string"
+              },
+              "review": {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "required",
+                      "changes"
+                    ]
+                  },
+                  "who": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "state"
+                ]
               }
             },
             "required": [
@@ -62598,6 +62636,25 @@
                     },
                     "outside": {
                       "type": "string"
+                    },
+                    "review": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "required",
+                            "changes"
+                          ]
+                        },
+                        "who": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "state"
+                      ]
                     }
                   },
                   "required": [
@@ -68451,6 +68508,25 @@
                 },
                 "outside": {
                   "type": "string"
+                },
+                "review": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "required",
+                        "changes"
+                      ]
+                    },
+                    "who": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "state"
+                  ]
                 }
               },
               "required": [
@@ -70315,6 +70391,25 @@
                 },
                 "outside": {
                   "type": "string"
+                },
+                "review": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "required",
+                        "changes"
+                      ]
+                    },
+                    "who": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "state"
+                  ]
                 }
               },
               "required": [
@@ -114104,6 +114199,25 @@
                                     },
                                     "outside": {
                                       "type": "string"
+                                    },
+                                    "review": {
+                                      "type": "object",
+                                      "properties": {
+                                        "state": {
+                                          "type": "string",
+                                          "enum": [
+                                            "required",
+                                            "changes"
+                                          ]
+                                        },
+                                        "who": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "state"
+                                      ]
                                     }
                                   },
                                   "required": [
@@ -119862,6 +119976,25 @@
                   },
                   "outside": {
                     "type": "string"
+                  },
+                  "review": {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "required",
+                          "changes"
+                        ]
+                      },
+                      "who": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "state"
+                    ]
                   }
                 },
                 "required": [
@@ -123047,6 +123180,25 @@
                     },
                     "outside": {
                       "type": "string"
+                    },
+                    "review": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "required",
+                            "changes"
+                          ]
+                        },
+                        "who": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "state"
+                      ]
                     }
                   },
                   "required": [
@@ -124960,6 +125112,25 @@
                     },
                     "outside": {
                       "type": "string"
+                    },
+                    "review": {
+                      "type": "object",
+                      "properties": {
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "required",
+                            "changes"
+                          ]
+                        },
+                        "who": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "state"
+                      ]
                     }
                   },
                   "required": [

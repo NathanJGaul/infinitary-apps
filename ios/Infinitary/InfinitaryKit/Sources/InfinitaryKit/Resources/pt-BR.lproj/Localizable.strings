@@ -1775,6 +1775,10 @@
 "keptQueueOwn" = "Aguardando a verificação em lote: esta versão é mesclada com suas outras alterações aprovadas, como uma única solicitação de pull em lote. Sua mesclagem está guardada. O app mescla o lote depois que as verificações passarem.";
 "keptRefused" = "Ainda não é possível mesclar: o %1$@ recusou. Sua mesclagem está guardada e acontece de novo assim que o tripulante corrigir a causa.";
 "keptRepair" = "Ainda não é possível mesclar: ela mudou depois do cartão que você aprovou. Sua mesclagem está guardada e acontece assim que o tripulante mostrar que o trabalho continua sendo o que você aprovou.";
+"keptReview" = "Aguardando revisão: a mesclagem espera %1$@ aprovar. Sua mesclagem está guardada e acontece assim que aprovarem.";
+"keptReviewChanges" = "Mudanças solicitadas: %1$@ pediu mudanças, e a mesclagem espera a revisão. Sua mesclagem está guardada e acontece assim que aprovarem.";
+"keptReviewChangesUnnamed" = "Mudanças solicitadas: um revisor pediu mudanças, e a mesclagem espera a revisão. Sua mesclagem está guardada e acontece assim que for aprovada.";
+"keptReviewUnnamed" = "Aguardando revisão: o %1$@ retém a mesclagem por uma aprovação obrigatória. Sua mesclagem está guardada e acontece assim que for aprovada.";
 "keptSignIn" = "Ainda não é possível mesclar: o app precisa do login no %1$@. Sua mesclagem está guardada e acontece assim que você fizer login de novo.";
 "keptUnclear" = "Ainda não é possível mesclar: o %1$@ não deu uma resposta clara. Sua mesclagem está guardada e o app tenta de novo em breve.";
 "knowledgePanelAbout" = "Sobre";
@@ -2008,6 +2012,7 @@
 "mergeButtonAfterFixing" = "Mesclar depois de corrigir os erros";
 "mergeButtonBatch" = "Mesclar no próximo lote";
 "mergeButtonBranch" = "Mesclar o branch";
+"mergeButtonOnceApproved" = "Mesclar quando for aprovada";
 "mergeButtonPullRequest" = "Mesclar a solicitação de pull";
 "mergeButtonWhenChecksPass" = "Mesclar quando as verificações passarem";
 "mergeContinues" = "A tarefa continua depois desta mesclagem.";
@@ -2017,6 +2022,8 @@
 "mergeHeldUnpushed" = "O branch desta tarefa tem commits mais recentes que não receberam push. Mesclar volta quando o tripulante fizer push deles e mostrar este cartão de novo.";
 "mergeRefusedEarlier" = "Uma versão anterior do Infinitary mostrou este cartão, então não mesclei. Mesclar volta quando o cartão for mostrado de novo.";
 "mergeRefusedUnpushed" = "O branch desta tarefa tem commits mais recentes que não receberam push, então não mesclei. O tripulante precisa fazer push deles e mostrar o cartão de novo.";
+"mergeReviewChangesRunbook" = "%1$@ pediu mudanças na solicitação de pull. Sua tripulação espera sua palavra. Para que ela responda sozinha aos comentários de revisão, ative Comentários de solicitações de pull em Ajustes, Manuais.";
+"mergeReviewChangesRunbookUnnamed" = "Um revisor pediu mudanças na solicitação de pull. Sua tripulação espera sua palavra. Para que ela responda sozinha aos comentários de revisão, ative Comentários de solicitações de pull em Ajustes, Manuais.";
 "mergeSetByFirstMate" = "Definido pelo seu imediato para esta tarefa.";
 "mergeSetInProject" = "Definido nos ajustes deste projeto.";
 "mergeWaitsForReview" = "Esta mesclagem espera você responder à revisão:";
@@ -2024,6 +2031,8 @@
 "mergedChangeNewerOn" = "%1$@ mesclada no %2$@, com um envio feito depois da versão aprovada";
 "mergedChangeOn" = "%1$@ mesclada no %2$@";
 "mergedChangeOnHost" = "%1$@ mesclada no host do projeto";
+"mergedChangeSkippedReview" = "%1$@ mesclada no %2$@. O %2$@ deixou sua conta conectada pular a revisão pedida a %3$@";
+"mergedChangeSkippedReviewUnnamed" = "%1$@ mesclada no %2$@. O %2$@ deixou sua conta conectada pular a revisão que exige";
 "mergedChangeWhereItLives" = "%1$@ mesclada onde o projeto fica";
 "mergedInCommit" = "Mesclada no commit %1$@";
 "mergedInPull" = "Mesclada na solicitação de pull %1$@";
@@ -5180,6 +5189,14 @@
 "settingsWebsiteSignInsSavedYesterday" = "login ontem";
 "settingsWebsiteSignInsStorage" = "Eles ficam no perfil de navegador desse computador, não no armazenamento protegido.";
 "settingsWebsiteSignInsUnreachable" = "Não foi possível perguntar a %1$@ quais são os sites dele agora.";
+"settleApprovalChanges" = "mudanças solicitadas";
+"settleApprovalChangesBy" = "mudanças pedidas por %1$@";
+"settleApprovalLabel" = "Aprovação";
+"settleApprovalNoOne" = "obrigatória, ninguém foi chamado ainda";
+"settleApprovalSignInMaySkip" = "%1$@; sua conta conectada pode mesclar sem ela";
+"settleApprovalWaitsOn" = "aguarda %1$@";
+"settleApprovalWaitsOnOwners" = "aguarda %1$@ (donos do código)";
+"settleApprovalWaitsOnSomeOwners" = "aguarda %2$@ (donos do código: %1$@)";
 "settleBranchOpenElsewhere" = "o branch em que ele é mesclado está aberto em outra pasta - mude essa pasta para outro branch primeiro";
 "settleCannotMerge" = "Não é possível mesclar: %1$@";
 "settleCouldNotDiscard" = "Não foi possível descartar: %1$@";
@@ -5383,10 +5400,14 @@
 "taskOverrideDirectionVersion" = "Sua diretriz d:%1$@ libera %2$@ para a mudança como está agora, até ganhar uma nova versão ou ser desativada: “%3$@”";
 "taskPinPin" = "Fixar";
 "taskPinUnpin" = "Desafixar";
+"taskPostureChangesRequested" = "Mudanças pedidas por %1$@";
+"taskPostureChangesRequestedUnnamed" = "Mudanças solicitadas";
 "taskPostureMaintainers" = "Aguardando os mantenedores";
 "taskPosturePutOffDate" = "Adiado até um horário definido";
 "taskPosturePutOffEvent" = "Adiado até um evento de %1$@";
 "taskPosturePutOffWord" = "Adiado até você dizer";
+"taskPostureReview" = "Aguardando a revisão de %1$@";
+"taskPostureReviewUnnamed" = "Aguardando uma revisão obrigatória";
 "taskPostureWaitingFor" = "Aguardando %1$@";
 "taskQueueWaitEvent" = "Aguardando %1$@";
 "taskQueueWaitPlanParts" = "Aguardando a criação das partes do plano";

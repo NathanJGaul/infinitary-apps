@@ -110,6 +110,7 @@ export class KeptMerge {
               kept.wait,
               placeOf(this.host.repos, record, ""),
               currentCheckStatus(this.host.tasks.get(taskId)?.delivery),
+              this.host.tasks.get(taskId)?.delivery?.pullReview,
             ),
           );
         }
@@ -205,6 +206,7 @@ export class KeptMerge {
               checked.wait,
               placeOf(this.host.repos, record),
               currentCheckStatus(this.host.tasks.get(taskId)?.delivery),
+              this.host.tasks.get(taskId)?.delivery?.pullReview,
             ),
           },
           checked.wait,
@@ -286,6 +288,7 @@ export class KeptMerge {
         wait,
         placeOf(this.host.repos, record, ""),
         currentCheckStatus(record?.delivery),
+        record?.delivery?.pullReview,
       ),
     );
     this.settle.wakeOnSettle(

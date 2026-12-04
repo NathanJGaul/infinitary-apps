@@ -1775,6 +1775,10 @@
 "keptQueueOwn" = "Esperando la comprobación del lote: esta versión se fusiona con tus otros cambios aprobados, como una sola solicitud de incorporación de cambios por lotes. Tu fusión queda pendiente. La app fusionará el lote cuando se superen sus comprobaciones.";
 "keptRefused" = "Todavía no se puede fusionar: %1$@ lo rechazó. Tu fusión queda pendiente y se vuelve a intentar cuando su tripulante haya corregido la causa.";
 "keptRepair" = "Todavía no se puede fusionar: cambió después de la tarjeta que aprobaste. Tu fusión queda pendiente y se hace cuando su tripulante demuestre que el trabajo sigue siendo el que aprobaste.";
+"keptReview" = "Esperando revisión: la fusión espera a que %1$@ la apruebe. Tu fusión queda pendiente y se hace cuando la aprueben.";
+"keptReviewChanges" = "Cambios solicitados: %1$@ pidió cambios y la fusión espera su revisión. Tu fusión queda pendiente y se hace cuando la aprueben.";
+"keptReviewChangesUnnamed" = "Cambios solicitados: un revisor pidió cambios y la fusión espera su revisión. Tu fusión queda pendiente y se hace cuando se apruebe.";
+"keptReviewUnnamed" = "Esperando revisión: %1$@ retiene la fusión por una aprobación obligatoria. Tu fusión queda pendiente y se hace cuando se apruebe.";
 "keptSignIn" = "Todavía no se puede fusionar: hace falta el inicio de sesión de la app en %1$@. Tu fusión queda pendiente y se hace cuando vuelvas a iniciar sesión.";
 "keptUnclear" = "Todavía no se puede fusionar: %1$@ no dio una respuesta clara. Tu fusión queda pendiente y la app lo vuelve a intentar en breve.";
 "knowledgePanelAbout" = "Sobre";
@@ -2008,6 +2012,7 @@
 "mergeButtonAfterFixing" = "Fusionar tras corregir los errores";
 "mergeButtonBatch" = "Fusionar en el próximo lote";
 "mergeButtonBranch" = "Fusionar la rama";
+"mergeButtonOnceApproved" = "Fusionar cuando se apruebe";
 "mergeButtonPullRequest" = "Fusionar la solicitud de incorporación de cambios";
 "mergeButtonWhenChecksPass" = "Fusionar cuando se superen las comprobaciones";
 "mergeContinues" = "La tarea continúa después de esta fusión.";
@@ -2017,6 +2022,8 @@
 "mergeHeldUnpushed" = "La rama de esta tarea tiene commits más recientes que no se insertaron. Fusionar vuelve cuando el tripulante los inserte y muestre esta tarjeta de nuevo.";
 "mergeRefusedEarlier" = "Una versión anterior de Infinitary mostró esta tarjeta, así que no fusioné. Fusionar vuelve cuando la tarjeta se muestre de nuevo.";
 "mergeRefusedUnpushed" = "La rama de esta tarea tiene commits más recientes que no se insertaron, así que no fusioné. El tripulante debe insertarlos y mostrar la tarjeta de nuevo.";
+"mergeReviewChangesRunbook" = "%1$@ pidió cambios en la solicitud de incorporación de cambios. Tu tripulación espera tu indicación. Para que responda sola a los comentarios de revisión, activa Comentarios de solicitudes de incorporación de cambios en Configuración, Manuales.";
+"mergeReviewChangesRunbookUnnamed" = "Un revisor pidió cambios en la solicitud de incorporación de cambios. Tu tripulación espera tu indicación. Para que responda sola a los comentarios de revisión, activa Comentarios de solicitudes de incorporación de cambios en Configuración, Manuales.";
 "mergeSetByFirstMate" = "Lo configuró tu primer oficial para esta tarea.";
 "mergeSetInProject" = "Se configura en los ajustes de este proyecto.";
 "mergeWaitsForReview" = "Esta fusión espera a que respondas a la revisión:";
@@ -2024,6 +2031,8 @@
 "mergedChangeNewerOn" = "Se fusionó %1$@ en %2$@, con un envío posterior a la versión aprobada";
 "mergedChangeOn" = "Se fusionó %1$@ en %2$@";
 "mergedChangeOnHost" = "Se fusionó %1$@ en el sitio que aloja el proyecto";
+"mergedChangeSkippedReview" = "Se fusionó %1$@ en %2$@. %2$@ permitió a tu sesión omitir la revisión que se pidió a %3$@";
+"mergedChangeSkippedReviewUnnamed" = "Se fusionó %1$@ en %2$@. %2$@ permitió a tu sesión omitir la revisión que exige";
 "mergedChangeWhereItLives" = "Se fusionó %1$@ donde se aloja el proyecto";
 "mergedInCommit" = "Se fusionó en la confirmación %1$@";
 "mergedInPull" = "Se fusionó en la solicitud de incorporación de cambios %1$@";
@@ -5180,6 +5189,14 @@
 "settingsWebsiteSignInsSavedYesterday" = "sesión iniciada ayer";
 "settingsWebsiteSignInsStorage" = "Se quedan en el perfil de navegador de esa computadora, no en el almacenamiento protegido.";
 "settingsWebsiteSignInsUnreachable" = "No se pudo preguntar a %1$@ por sus sitios en este momento.";
+"settleApprovalChanges" = "cambios solicitados";
+"settleApprovalChangesBy" = "%1$@ pidió cambios";
+"settleApprovalLabel" = "Aprobación";
+"settleApprovalNoOne" = "obligatoria, aún no se pidió a nadie";
+"settleApprovalSignInMaySkip" = "%1$@; tu sesión puede fusionar sin ella";
+"settleApprovalWaitsOn" = "espera a %1$@";
+"settleApprovalWaitsOnOwners" = "espera a %1$@ (propietarios del código)";
+"settleApprovalWaitsOnSomeOwners" = "espera a %2$@ (propietarios del código: %1$@)";
 "settleBranchOpenElsewhere" = "la rama en la que se fusiona está abierta en otra carpeta: cambia esa carpeta a otra rama primero";
 "settleCannotMerge" = "No se puede fusionar: %1$@";
 "settleCouldNotDiscard" = "No se pudo descartar: %1$@";
@@ -5383,10 +5400,14 @@
 "taskOverrideDirectionVersion" = "Tu directriz d:%1$@ supera %2$@ para el cambio tal como está ahora, hasta que tenga una nueva versión o se retire: «%3$@»";
 "taskPinPin" = "Fijar";
 "taskPinUnpin" = "Desfijar";
+"taskPostureChangesRequested" = "%1$@ pidió cambios";
+"taskPostureChangesRequestedUnnamed" = "Cambios solicitados";
 "taskPostureMaintainers" = "Esperando a los mantenedores";
 "taskPosturePutOffDate" = "Pospuesto hasta una hora fijada";
 "taskPosturePutOffEvent" = "Pospuesto hasta un evento de %1$@";
 "taskPosturePutOffWord" = "Pospuesto hasta que tú lo digas";
+"taskPostureReview" = "Esperando la revisión de %1$@";
+"taskPostureReviewUnnamed" = "Esperando una revisión obligatoria";
 "taskPostureWaitingFor" = "Esperando a %1$@";
 "taskQueueWaitEvent" = "Esperando %1$@";
 "taskQueueWaitPlanParts" = "Esperando a que se creen las partes del plan";

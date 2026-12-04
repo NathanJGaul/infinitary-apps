@@ -72,6 +72,10 @@ export const MERGE_WORDS = {
   get afterFixing() {
     return m.mergeButtonAfterFixing();
   },
+  /** A review the host requires still holds the pull request; the click waits for it. */
+  get onceApproved() {
+    return m.mergeButtonOnceApproved();
+  },
 };
 
 /**

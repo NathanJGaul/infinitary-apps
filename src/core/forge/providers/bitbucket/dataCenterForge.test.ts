@@ -412,6 +412,41 @@ describe("Bitbucket Data Center pull requests", () => {
     }
   });
 
+  // INF-8759: a vetoed merge names the reviewers it waits on by their typed
+  // status, never the veto's words.
+  it("reads who a vetoed pull request waits on from its reviewers' statuses", async () => {
+    const vetoed = {
+      canMerge: false,
+      conflicted: false,
+      outcome: "CLEAN",
+      vetoes: [{ summaryMessage: "Not all required reviewers have approved yet" }],
+    };
+    const reviewer = (slug: string, status: string) => ({
+      user: { name: slug, slug, displayName: slug },
+      role: "REVIEWER",
+      approved: status === "APPROVED",
+      status,
+    });
+    const review = async (reviewers: unknown[]) => {
+      const { fetcher } = server({
+        [`GET ${REPO}/pull-requests/7`]: () => Response.json(pullRequest({ reviewers })),
+        [`GET ${REPO}/pull-requests/7/merge`]: () => Response.json(vetoed),
+      });
+      return (await forgeWith(fetcher).pull(7)).review;
+    };
+    expect(await review([reviewer("alice", "UNAPPROVED"), reviewer("bob", "APPROVED")])).toEqual({
+      state: "required",
+      waitsOn: [{ name: "alice" }],
+    });
+    expect(await review([reviewer("bob", "NEEDS_WORK"), reviewer("alice", "UNAPPROVED")])).toEqual({
+      state: "changes-requested",
+      changesBy: [{ name: "bob" }],
+    });
+    // A veto with every reviewer approved, or none named, is not known to be a review.
+    expect(await review([reviewer("bob", "APPROVED")])).toEqual({ state: "unknown" });
+    expect(await review([])).toEqual({ state: "unknown" });
+  });
+
   it("replaces the description at the version read and keeps the reviewers", async () => {
     const { fetcher, calls } = server({
       [`GET ${REPO}/pull-requests/7`]: () => Response.json(pullRequest()),

@@ -19284,7 +19284,14 @@ ${events}` : prompt;
      * Who outside the captain and crew holds its next move, in their own words:
      * an event put-off's integration, or the owner its crewmate declared outside.
      */
-    outside: string().optional()
+    outside: string().optional(),
+    /**
+     * A kept merge waits for a review the host requires (docs/forge.md, "A
+     * review the host requires"): `required` an approval, `changes` a changes
+     * request; `who` names the reviewers, absent when the host names no one.
+     * `outside` names them too, or the host, for views that read only it.
+     */
+    review: object({ state: _enum(["required", "changes"]), who: string().min(1).optional() }).optional()
   });
   const usageCostSourceSchema = _enum(["listed-prices", "claude", "reported"]);
   const usageCountsSchema = object({

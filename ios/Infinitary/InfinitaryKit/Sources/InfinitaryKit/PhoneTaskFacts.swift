@@ -103,6 +103,13 @@ public struct PhoneTaskFacts: Sendable {
         if posture.putOff == "event", let source = posture.outside { return PhoneMessages.taskPosturePutOffEvent(source: source) }
         if posture.putOff == "date" { return PhoneMessages.taskPosturePutOffDate() }
         if posture.putOff == "word" { return PhoneMessages.taskPosturePutOffWord() }
+        if let review = posture.review {
+            if review.state == "changes" {
+                return review.who.map { PhoneMessages.taskPostureChangesRequested(who: $0) }
+                    ?? PhoneMessages.taskPostureChangesRequestedUnnamed()
+            }
+            return review.who.map { PhoneMessages.taskPostureReview(who: $0) } ?? PhoneMessages.taskPostureReviewUnnamed()
+        }
         if let who = posture.outside { return PhoneMessages.taskPostureWaitingFor(who: who) }
         return nil
     }

@@ -6,6 +6,7 @@ import { changeRequestKind } from "@shared/forgeKinds";
 import { notSignedInText } from "@shared/forges";
 import { acceptedValidation } from "@shared/liveValidation";
 import { MERGE_REVIEW_CAP, type MergeReview } from "@shared/mergeReview";
+import type { PullReview } from "@shared/pullReview";
 import { deliveryForRecord, opensPullRequest, type RepoView } from "@shared/repos";
 import type { CheckedOut, Unpushed } from "@shared/workCopies";
 import type { NamingRule } from "../../shared/runbooks";
@@ -123,7 +124,13 @@ export type SignInFact = { host: string; name: string; repoId?: string };
  * checks"); absent where the change lives in a project the app does not
  * manage, such as an upstream contribution's.
  */
-export type CheckedChange = { change: ForgeChange; forge: Forge; project?: string };
+export type CheckedChange = {
+  change: ForgeChange;
+  forge: Forge;
+  project?: string;
+  /** The review the pull request read with these checks carried, when it carried one. */
+  review?: PullReview;
+};
 
 /** The managed project a located change is in, as `CheckedChange.project` names it. */
 export function projectOf(located: Located): { project?: string } {

@@ -57733,6 +57733,117 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Cannot merge yet: it changed after the card you approved. Your merge is kept and runs once its crewmate shows the work is still what you approved.`;
   }
+  function keptReview(input2) {
+    const who = input2.who;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بانتظار المراجعة: ينتظر الدمج موافقة ${who}. قرار الدمج محفوظ، ويُنفَّذ بعد الموافقة.`;
+      case "de":
+        return `Wartet auf Review: Das Zusammenführen wartet auf die Genehmigung von ${who}. Dein Zusammenführen bleibt vorgemerkt und läuft nach der Genehmigung.`;
+      case "es":
+        return `Esperando revisión: la fusión espera a que ${who} la apruebe. Tu fusión queda pendiente y se hace cuando la aprueben.`;
+      case "fr":
+        return `En attente de revue : la fusion attend l’approbation de ${who}. Votre fusion est conservée et s’exécutera une fois approuvée.`;
+      case "ja":
+        return `レビュー待ち：マージは ${who} の承認を待っています。マージの承認はそのまま残り、承認されたら実行されます。`;
+      case "ko":
+        return `검토를 기다려요: 병합은 ${who}님의 승인을 기다려요. 병합 승인은 유지되며, 승인되면 병합해요.`;
+      case "pt-BR":
+        return `Aguardando revisão: a mesclagem espera ${who} aprovar. Sua mesclagem está guardada e acontece assim que aprovarem.`;
+      case "zh-Hans":
+        return `正在等待审查：合并要等 ${who} 批准。你的合并已保留，批准后就会执行。`;
+      case "zh-Hant":
+        return `正在等待審查：合併要等 ${who} 核准。你的合併會保留，核准後就會執行。`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ ŕéṽîéŵ: ţĥé ɱéŕĝé ŵáîţš ƒöŕ ${who} ţö áþþŕöṽé îţ. Ýöûŕ ɱéŕĝé îš ķéþţ áñð ŕûñš öñçé ţĥéý áþþŕöṽé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for review: the merge waits for ‬${who}‮ to approve it. Your merge is kept and runs once they approve.‬`;
+    }
+    return `Waiting for review: the merge waits for ${who} to approve it. Your merge is kept and runs once they approve.`;
+  }
+  function keptReviewChanges(input2) {
+    const who = input2.who;
+    switch (currentLanguage()) {
+      case "ar":
+        return `طُلبت تغييرات: طلب ${who} تغييرات، وينتظر الدمج مراجعته. قرار الدمج محفوظ، ويُنفَّذ بعد الموافقة.`;
+      case "de":
+        return `Änderungen angefordert: ${who} hat Änderungen angefordert, und das Zusammenführen wartet auf das Review. Dein Zusammenführen bleibt vorgemerkt und läuft nach der Genehmigung.`;
+      case "es":
+        return `Cambios solicitados: ${who} pidió cambios y la fusión espera su revisión. Tu fusión queda pendiente y se hace cuando la aprueben.`;
+      case "fr":
+        return `Modifications demandées : ${who} a demandé des modifications, et la fusion attend sa revue. Votre fusion est conservée et s’exécutera une fois approuvée.`;
+      case "ja":
+        return `変更が求められています：${who} が変更を求めたため、マージはそのレビューを待っています。マージの承認はそのまま残り、承認されたら実行されます。`;
+      case "ko":
+        return `변경 요청됨: ${who}님이 변경을 요청해서 병합은 검토를 기다려요. 병합 승인은 유지되며, 승인되면 병합해요.`;
+      case "pt-BR":
+        return `Mudanças solicitadas: ${who} pediu mudanças, e a mesclagem espera a revisão. Sua mesclagem está guardada e acontece assim que aprovarem.`;
+      case "zh-Hans":
+        return `已要求修改：${who} 要求修改，合并要等他们的审查。你的合并已保留，批准后就会执行。`;
+      case "zh-Hant":
+        return `已要求修改：${who} 要求修改，合併要等他們的審查。你的合併會保留，核准後就會執行。`;
+      case "en-XA":
+        return `[Çĥáñĝéš ŕéǫûéšţéð: ${who} ášķéð ƒöŕ çĥáñĝéš, áñð ţĥé ɱéŕĝé ŵáîţš ƒöŕ ţĥéîŕ ŕéṽîéŵ. Ýöûŕ ɱéŕĝé îš ķéþţ áñð ŕûñš öñçé ţĥéý áþþŕöṽé. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Changes requested: ‬${who}‮ asked for changes, and the merge waits for their review. Your merge is kept and runs once they approve.‬`;
+    }
+    return `Changes requested: ${who} asked for changes, and the merge waits for their review. Your merge is kept and runs once they approve.`;
+  }
+  function keptReviewChangesUnnamed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `طُلبت تغييرات: طلب أحد المراجعين تغييرات، وينتظر الدمج مراجعته. قرار الدمج محفوظ، ويُنفَّذ بعد الموافقة.`;
+      case "de":
+        return `Änderungen angefordert: Im Review wurden Änderungen angefordert, und das Zusammenführen wartet darauf. Dein Zusammenführen bleibt vorgemerkt und läuft nach der Genehmigung.`;
+      case "es":
+        return `Cambios solicitados: un revisor pidió cambios y la fusión espera su revisión. Tu fusión queda pendiente y se hace cuando se apruebe.`;
+      case "fr":
+        return `Modifications demandées : un relecteur a demandé des modifications, et la fusion attend sa revue. Votre fusion est conservée et s’exécutera une fois approuvée.`;
+      case "ja":
+        return `変更が求められています：レビュアーが変更を求めたため、マージはレビューを待っています。マージの承認はそのまま残り、承認されたら実行されます。`;
+      case "ko":
+        return `변경 요청됨: 검토자가 변경을 요청해서 병합은 검토를 기다려요. 병합 승인은 유지되며, 승인되면 병합해요.`;
+      case "pt-BR":
+        return `Mudanças solicitadas: um revisor pediu mudanças, e a mesclagem espera a revisão. Sua mesclagem está guardada e acontece assim que for aprovada.`;
+      case "zh-Hans":
+        return `已要求修改：一位审查者要求修改，合并要等审查。你的合并已保留，批准后就会执行。`;
+      case "zh-Hant":
+        return `已要求修改：一位審查者要求修改，合併要等審查。你的合併會保留，核准後就會執行。`;
+      case "en-XA":
+        return `[Çĥáñĝéš ŕéǫûéšţéð: á ŕéṽîéŵéŕ ášķéð ƒöŕ çĥáñĝéš, áñð ţĥé ɱéŕĝé ŵáîţš ƒöŕ ţĥéîŕ ŕéṽîéŵ. Ýöûŕ ɱéŕĝé îš ķéþţ áñð ŕûñš öñçé îţ îš áþþŕöṽéð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Changes requested: a reviewer asked for changes, and the merge waits for their review. Your merge is kept and runs once it is approved.‬`;
+    }
+    return `Changes requested: a reviewer asked for changes, and the merge waits for their review. Your merge is kept and runs once it is approved.`;
+  }
+  function keptReviewUnnamed(input2) {
+    const place = input2.place;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بانتظار المراجعة: يوقف ${place} الدمج لموافقة مطلوبة. قرار الدمج محفوظ، ويُنفَّذ بعد الموافقة.`;
+      case "de":
+        return `Wartet auf Review: ${place} hält das Zusammenführen für eine erforderliche Genehmigung zurück. Dein Zusammenführen bleibt vorgemerkt und läuft nach der Genehmigung.`;
+      case "es":
+        return `Esperando revisión: ${place} retiene la fusión por una aprobación obligatoria. Tu fusión queda pendiente y se hace cuando se apruebe.`;
+      case "fr":
+        return `En attente de revue : ${place} retient la fusion pour une approbation requise. Votre fusion est conservée et s’exécutera une fois approuvée.`;
+      case "ja":
+        return `レビュー待ち：必須の承認のため、${place} がマージを保留しています。マージの承認はそのまま残り、承認されたら実行されます。`;
+      case "ko":
+        return `검토를 기다려요: 필수 승인 때문에 ${place}에서 병합을 막고 있어요. 병합 승인은 유지되며, 승인되면 병합해요.`;
+      case "pt-BR":
+        return `Aguardando revisão: o ${place} retém a mesclagem por uma aprovação obrigatória. Sua mesclagem está guardada e acontece assim que for aprovada.`;
+      case "zh-Hans":
+        return `正在等待审查：${place} 因必需的批准而暂缓了合并。你的合并已保留，批准后就会执行。`;
+      case "zh-Hant":
+        return `正在等待審查：${place} 因為必要的核准而擋下合併。你的合併會保留，核准後就會執行。`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ ŕéṽîéŵ: ${place} ĥöļðš ţĥé ɱéŕĝé ƒöŕ á ŕéǫûîŕéð áþþŕöṽáļ. Ýöûŕ ɱéŕĝé îš ķéþţ áñð ŕûñš öñçé îţ îš áþþŕöṽéð. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for review: ‬${place}‮ holds the merge for a required approval. Your merge is kept and runs once it is approved.‬`;
+    }
+    return `Waiting for review: ${place} holds the merge for a required approval. Your merge is kept and runs once it is approved.`;
+  }
   function keptSignIn(input2) {
     const place = input2.place;
     switch (currentLanguage()) {
@@ -58167,6 +58278,33 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Merge the branch`;
   }
+  function mergeButtonOnceApproved() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الدمج بعد الموافقة`;
+      case "de":
+        return `Zusammenführen, sobald genehmigt`;
+      case "es":
+        return `Fusionar cuando se apruebe`;
+      case "fr":
+        return `Fusionner une fois approuvée`;
+      case "ja":
+        return `承認されたらマージ`;
+      case "ko":
+        return `승인되면 병합`;
+      case "pt-BR":
+        return `Mesclar quando for aprovada`;
+      case "zh-Hans":
+        return `批准后合并`;
+      case "zh-Hant":
+        return `核准後合併`;
+      case "en-XA":
+        return `[Ṁéŕĝé öñçé áþþŕöṽéð ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Merge once approved‬`;
+    }
+    return `Merge once approved`;
+  }
   function mergeButtonPullRequest() {
     switch (currentLanguage()) {
       case "ar":
@@ -58410,6 +58548,61 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `This task's branch has newer commits that were not pushed, so I did not merge. The crewmate must push them and show the card again.`;
   }
+  function mergeReviewChangesRunbook(input2) {
+    const who = input2.who;
+    switch (currentLanguage()) {
+      case "ar":
+        return `طلب ${who} تغييرات على طلب السحب. ينتظر طاقمك كلمتك. لكي يرد بنفسه على تعليقات المراجعة، شغّل «تعليقات طلبات السحب» من الإعدادات، أدلة التشغيل.`;
+      case "de":
+        return `${who} hat Änderungen am Pull Request angefordert. Deine Crew wartet auf dein Wort. Damit sie selbst auf Review-Kommentare eingeht, schalte Pull-Request-Kommentare unter Einstellungen, Leitfäden ein.`;
+      case "es":
+        return `${who} pidió cambios en la solicitud de incorporación de cambios. Tu tripulación espera tu indicación. Para que responda sola a los comentarios de revisión, activa Comentarios de solicitudes de incorporación de cambios en Configuración, Manuales.`;
+      case "fr":
+        return `${who} a demandé des modifications sur la demande de tirage. Votre équipage attend votre consigne. Pour qu’il réponde seul aux commentaires de revue, activez Commentaires de demande de tirage dans Réglages, Procédures.`;
+      case "ja":
+        return `${who} がプルリクエストに変更を求めました。クルーはあなたの指示を待ちます。レビューのコメントにクルーが自分で対応するようにするには、設定のランブックで「プルリクエストのコメント」をオンにしてください。`;
+      case "ko":
+        return `${who}님이 끌어오기 요청에 변경을 요청했어요. 크루는 지시를 기다려요. 검토 댓글에 크루가 직접 대응하게 하려면 설정의 런북에서 '끌어오기 요청 댓글'을 켜세요.`;
+      case "pt-BR":
+        return `${who} pediu mudanças na solicitação de pull. Sua tripulação espera sua palavra. Para que ela responda sozinha aos comentários de revisão, ative Comentários de solicitações de pull em Ajustes, Manuais.`;
+      case "zh-Hans":
+        return `${who} 要求对拉取请求进行修改。你的船员会等你的指示。要让它自行回应审查评论，请在设置的操作手册中打开“拉取请求评论”。`;
+      case "zh-Hant":
+        return `${who} 要求修改這個 pull request。你的船員會等你的指示。若要讓它自行回應審查留言，請在設定的作業手冊中開啟「pull request 留言」。`;
+      case "en-XA":
+        return `[${who} ášķéð ƒöŕ çĥáñĝéš öñ ţĥé þûļļ ŕéǫûéšţ. Ýöûŕ çŕéŵ ŵáîţš ƒöŕ ýöûŕ ŵöŕð. Ţö ļéţ îţ áñšŵéŕ ŕéṽîéŵ çöɱɱéñţš öñ îţš öŵñ, ţûŕñ öñ Þûļļ ŕéǫûéšţ çöɱɱéñţš îñ Šéţţîñĝš, Ŕûñƀööķš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${who}‮ asked for changes on the pull request. Your crew waits for your word. To let it answer review comments on its own, turn on Pull request comments in Settings, Runbooks.‬`;
+    }
+    return `${who} asked for changes on the pull request. Your crew waits for your word. To let it answer review comments on its own, turn on Pull request comments in Settings, Runbooks.`;
+  }
+  function mergeReviewChangesRunbookUnnamed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `طلب أحد المراجعين تغييرات على طلب السحب. ينتظر طاقمك كلمتك. لكي يرد بنفسه على تعليقات المراجعة، شغّل «تعليقات طلبات السحب» من الإعدادات، أدلة التشغيل.`;
+      case "de":
+        return `Jemand hat im Review Änderungen am Pull Request angefordert. Deine Crew wartet auf dein Wort. Damit sie selbst auf Review-Kommentare eingeht, schalte Pull-Request-Kommentare unter Einstellungen, Leitfäden ein.`;
+      case "es":
+        return `Un revisor pidió cambios en la solicitud de incorporación de cambios. Tu tripulación espera tu indicación. Para que responda sola a los comentarios de revisión, activa Comentarios de solicitudes de incorporación de cambios en Configuración, Manuales.`;
+      case "fr":
+        return `Un relecteur a demandé des modifications sur la demande de tirage. Votre équipage attend votre consigne. Pour qu’il réponde seul aux commentaires de revue, activez Commentaires de demande de tirage dans Réglages, Procédures.`;
+      case "ja":
+        return `レビュアーがプルリクエストに変更を求めました。クルーはあなたの指示を待ちます。レビューのコメントにクルーが自分で対応するようにするには、設定のランブックで「プルリクエストのコメント」をオンにしてください。`;
+      case "ko":
+        return `검토자가 끌어오기 요청에 변경을 요청했어요. 크루는 지시를 기다려요. 검토 댓글에 크루가 직접 대응하게 하려면 설정의 런북에서 '끌어오기 요청 댓글'을 켜세요.`;
+      case "pt-BR":
+        return `Um revisor pediu mudanças na solicitação de pull. Sua tripulação espera sua palavra. Para que ela responda sozinha aos comentários de revisão, ative Comentários de solicitações de pull em Ajustes, Manuais.`;
+      case "zh-Hans":
+        return `一位审查者要求对拉取请求进行修改。你的船员会等你的指示。要让它自行回应审查评论，请在设置的操作手册中打开“拉取请求评论”。`;
+      case "zh-Hant":
+        return `一位審查者要求修改這個 pull request。你的船員會等你的指示。若要讓它自行回應審查留言，請在設定的作業手冊中開啟「pull request 留言」。`;
+      case "en-XA":
+        return `[Å ŕéṽîéŵéŕ ášķéð ƒöŕ çĥáñĝéš öñ ţĥé þûļļ ŕéǫûéšţ. Ýöûŕ çŕéŵ ŵáîţš ƒöŕ ýöûŕ ŵöŕð. Ţö ļéţ îţ áñšŵéŕ ŕéṽîéŵ çöɱɱéñţš öñ îţš öŵñ, ţûŕñ öñ Þûļļ ŕéǫûéšţ çöɱɱéñţš îñ Šéţţîñĝš, Ŕûñƀööķš. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮A reviewer asked for changes on the pull request. Your crew waits for your word. To let it answer review comments on its own, turn on Pull request comments in Settings, Runbooks.‬`;
+    }
+    return `A reviewer asked for changes on the pull request. Your crew waits for your word. To let it answer review comments on its own, turn on Pull request comments in Settings, Runbooks.`;
+  }
   function mergeSetByFirstMate() {
     switch (currentLanguage()) {
       case "ar":
@@ -58604,6 +58797,65 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Merged ‬${change}‮ on the project's host‬`;
     }
     return `Merged ${change} on the project's host`;
+  }
+  function mergedChangeSkippedReview(input2) {
+    const change = input2.change;
+    const place = input2.place;
+    const who = input2.who;
+    switch (currentLanguage()) {
+      case "ar":
+        return `دُمج ${change} على ${place}. سمح ${place} لتسجيل دخولك بتخطي المراجعة المطلوبة من ${who}`;
+      case "de":
+        return `${change} auf ${place} zusammengeführt. ${place} ließ deine Anmeldung das Review überspringen, um das ${who} gebeten wurde`;
+      case "es":
+        return `Se fusionó ${change} en ${place}. ${place} permitió a tu sesión omitir la revisión que se pidió a ${who}`;
+      case "fr":
+        return `${change} fusionnée sur ${place}. ${place} a laissé votre connexion passer outre la revue demandée à ${who}`;
+      case "ja":
+        return `${place} で ${change} をマージしました。${place} はあなたのサインインに ${who} へ依頼したレビューの省略を許可しました`;
+      case "ko":
+        return `${place}에서 ${change} 병합됨. ${place}이(가) 내 로그인에 ${who}에게 요청한 리뷰를 건너뛰도록 허용했습니다`;
+      case "pt-BR":
+        return `${change} mesclada no ${place}. O ${place} deixou sua conta conectada pular a revisão pedida a ${who}`;
+      case "zh-Hans":
+        return `已在 ${place} 上合并 ${change}。${place} 允许你的登录账号跳过向 ${who} 请求的审查`;
+      case "zh-Hant":
+        return `已在 ${place} 合併 ${change}。${place} 允許你的登入帳號略過向 ${who} 請求的審查`;
+      case "en-XA":
+        return `[Ṁéŕĝéð ${change} öñ ${place}. ${place} ļéţ ýöûŕ šîĝñ-îñ šķîþ ţĥé ŕéṽîéŵ ${who} ŵáš ášķéð ƒöŕ ~~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Merged ‬${change}‮ on ‬${place}‮. ‬${place}‮ let your sign-in skip the review ‬${who}‮ was asked for‬`;
+    }
+    return `Merged ${change} on ${place}. ${place} let your sign-in skip the review ${who} was asked for`;
+  }
+  function mergedChangeSkippedReviewUnnamed(input2) {
+    const change = input2.change;
+    const place = input2.place;
+    switch (currentLanguage()) {
+      case "ar":
+        return `دُمج ${change} على ${place}. سمح ${place} لتسجيل دخولك بتخطي المراجعة التي يتطلبها`;
+      case "de":
+        return `${change} auf ${place} zusammengeführt. ${place} ließ deine Anmeldung das verlangte Review überspringen`;
+      case "es":
+        return `Se fusionó ${change} en ${place}. ${place} permitió a tu sesión omitir la revisión que exige`;
+      case "fr":
+        return `${change} fusionnée sur ${place}. ${place} a laissé votre connexion passer outre la revue qu'il exige`;
+      case "ja":
+        return `${place} で ${change} をマージしました。${place} はあなたのサインインに必須レビューの省略を許可しました`;
+      case "ko":
+        return `${place}에서 ${change} 병합됨. ${place}이(가) 내 로그인에 필수 리뷰를 건너뛰도록 허용했습니다`;
+      case "pt-BR":
+        return `${change} mesclada no ${place}. O ${place} deixou sua conta conectada pular a revisão que exige`;
+      case "zh-Hans":
+        return `已在 ${place} 上合并 ${change}。${place} 允许你的登录账号跳过它要求的审查`;
+      case "zh-Hant":
+        return `已在 ${place} 合併 ${change}。${place} 允許你的登入帳號略過它要求的審查`;
+      case "en-XA":
+        return `[Ṁéŕĝéð ${change} öñ ${place}. ${place} ļéţ ýöûŕ šîĝñ-îñ šķîþ ţĥé ŕéṽîéŵ îţ ŕéǫûîŕéš ~~~~~~~~~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Merged ‬${change}‮ on ‬${place}‮. ‬${place}‮ let your sign-in skip the review it requires‬`;
+    }
+    return `Merged ${change} on ${place}. ${place} let your sign-in skip the review it requires`;
   }
   function mergedChangeWhereItLives(input2) {
     const change = input2.change;
@@ -128874,6 +129126,228 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `${computer} could not be asked for its sites right now.`;
   }
+  function settleApprovalChanges() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `طُلبت تغييرات`;
+      case "de":
+        return `Änderungen angefordert`;
+      case "es":
+        return `cambios solicitados`;
+      case "fr":
+        return `modifications demandées`;
+      case "ja":
+        return `変更が要求されています`;
+      case "ko":
+        return `변경 요청됨`;
+      case "pt-BR":
+        return `mudanças solicitadas`;
+      case "zh-Hans":
+        return `已要求修改`;
+      case "zh-Hant":
+        return `已要求修改`;
+      case "en-XA":
+        return `[çĥáñĝéš ŕéǫûéšţéð ~~~~~~]`;
+      case "ar-XB":
+        return `‮changes requested‬`;
+    }
+    return `changes requested`;
+  }
+  function settleApprovalChangesBy(input2) {
+    const who = input2.who;
+    switch (currentLanguage()) {
+      case "ar":
+        return `طلب ${who} تغييرات`;
+      case "de":
+        return `Änderungen angefordert von ${who}`;
+      case "es":
+        return `${who} pidió cambios`;
+      case "fr":
+        return `modifications demandées par ${who}`;
+      case "ja":
+        return `${who} が変更を要求`;
+      case "ko":
+        return `${who}님이 변경 요청`;
+      case "pt-BR":
+        return `mudanças pedidas por ${who}`;
+      case "zh-Hans":
+        return `${who} 要求修改`;
+      case "zh-Hant":
+        return `${who} 要求修改`;
+      case "en-XA":
+        return `[çĥáñĝéš ŕéǫûéšţéð ƀý ${who} ~~~~~~~]`;
+      case "ar-XB":
+        return `‮changes requested by ‬${who}`;
+    }
+    return `changes requested by ${who}`;
+  }
+  function settleApprovalLabel() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `الموافقة`;
+      case "de":
+        return `Genehmigung`;
+      case "es":
+        return `Aprobación`;
+      case "fr":
+        return `Approbation`;
+      case "ja":
+        return `承認`;
+      case "ko":
+        return `승인`;
+      case "pt-BR":
+        return `Aprovação`;
+      case "zh-Hans":
+        return `批准`;
+      case "zh-Hant":
+        return `核准`;
+      case "en-XA":
+        return `[Åþþŕöṽáļ ~~~]`;
+      case "ar-XB":
+        return `‮Approval‬`;
+    }
+    return `Approval`;
+  }
+  function settleApprovalNoOne() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `مطلوبة، ولم يُطلب من أحد بعد`;
+      case "de":
+        return `erforderlich, noch niemand angefragt`;
+      case "es":
+        return `obligatoria, aún no se pidió a nadie`;
+      case "fr":
+        return `requise, personne n’est encore sollicité`;
+      case "ja":
+        return `必須、まだ誰にも依頼されていません`;
+      case "ko":
+        return `필수, 아직 요청받은 사람 없음`;
+      case "pt-BR":
+        return `obrigatória, ninguém foi chamado ainda`;
+      case "zh-Hans":
+        return `必需，尚未请人审查`;
+      case "zh-Hant":
+        return `必要，尚未請人審查`;
+      case "en-XA":
+        return `[ŕéǫûîŕéð, ñö öñé îš ášķéð ýéţ ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮required, no one is asked yet‬`;
+    }
+    return `required, no one is asked yet`;
+  }
+  function settleApprovalSignInMaySkip(input2) {
+    const state = input2.state;
+    switch (currentLanguage()) {
+      case "ar":
+        return `${state}؛ يمكن لتسجيل دخولك الدمج من دونها`;
+      case "de":
+        return `${state}; deine Anmeldung darf ohne sie zusammenführen`;
+      case "es":
+        return `${state}; tu sesión puede fusionar sin ella`;
+      case "fr":
+        return `${state} ; votre connexion peut fusionner sans elle`;
+      case "ja":
+        return `${state}。あなたのサインインはこれなしでマージできます`;
+      case "ko":
+        return `${state}. 내 로그인으로는 이것 없이 병합할 수 있습니다`;
+      case "pt-BR":
+        return `${state}; sua conta conectada pode mesclar sem ela`;
+      case "zh-Hans":
+        return `${state}；你的登录账号可以不经此审批直接合并`;
+      case "zh-Hant":
+        return `${state}；你的登入帳號可以不經此核准直接合併`;
+      case "en-XA":
+        return `[${state}; ýöûŕ šîĝñ-îñ ɱáý ɱéŕĝé ŵîţĥöûţ îţ ~~~~~~~~~~~~]`;
+      case "ar-XB":
+        return `${state}‮; your sign-in may merge without it‬`;
+    }
+    return `${state}; your sign-in may merge without it`;
+  }
+  function settleApprovalWaitsOn(input2) {
+    const who = input2.who;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بانتظار ${who}`;
+      case "de":
+        return `wartet auf ${who}`;
+      case "es":
+        return `espera a ${who}`;
+      case "fr":
+        return `attend ${who}`;
+      case "ja":
+        return `${who} 待ち`;
+      case "ko":
+        return `${who} 기다리는 중`;
+      case "pt-BR":
+        return `aguarda ${who}`;
+      case "zh-Hans":
+        return `等待 ${who}`;
+      case "zh-Hant":
+        return `等待 ${who}`;
+      case "en-XA":
+        return `[ŵáîţš öñ ${who} ~~~]`;
+      case "ar-XB":
+        return `‮waits on ‬${who}`;
+    }
+    return `waits on ${who}`;
+  }
+  function settleApprovalWaitsOnOwners(input2) {
+    const who = input2.who;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بانتظار ${who} (مالكو الشيفرة)`;
+      case "de":
+        return `wartet auf ${who} (Code-Verantwortliche)`;
+      case "es":
+        return `espera a ${who} (propietarios del código)`;
+      case "fr":
+        return `attend ${who} (propriétaires du code)`;
+      case "ja":
+        return `${who} 待ち（コードオーナー）`;
+      case "ko":
+        return `${who} 기다리는 중(코드 소유자)`;
+      case "pt-BR":
+        return `aguarda ${who} (donos do código)`;
+      case "zh-Hans":
+        return `等待 ${who}（代码所有者）`;
+      case "zh-Hant":
+        return `等待 ${who}（程式碼擁有者）`;
+      case "en-XA":
+        return `[ŵáîţš öñ ${who} (çöðé öŵñéŕš) ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮waits on ‬${who}‮ (code owners)‬`;
+    }
+    return `waits on ${who} (code owners)`;
+  }
+  function settleApprovalWaitsOnSomeOwners(input2) {
+    const owners = input2.owners;
+    const who = input2.who;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بانتظار ${who} (مالكو الشيفرة: ${owners})`;
+      case "de":
+        return `wartet auf ${who} (Code-Verantwortliche: ${owners})`;
+      case "es":
+        return `espera a ${who} (propietarios del código: ${owners})`;
+      case "fr":
+        return `attend ${who} (propriétaires du code : ${owners})`;
+      case "ja":
+        return `${who} 待ち（コードオーナー: ${owners}）`;
+      case "ko":
+        return `${who} 기다리는 중(코드 소유자: ${owners})`;
+      case "pt-BR":
+        return `aguarda ${who} (donos do código: ${owners})`;
+      case "zh-Hans":
+        return `等待 ${who}（代码所有者：${owners}）`;
+      case "zh-Hant":
+        return `等待 ${who}（程式碼擁有者：${owners}）`;
+      case "en-XA":
+        return `[ŵáîţš öñ ${who} (çöðé öŵñéŕš: ${owners}) ~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮waits on ‬${who}‮ (code owners: ‬${owners}‮)‬`;
+    }
+    return `waits on ${who} (code owners: ${owners})`;
+  }
   function settleBranchOpenElsewhere() {
     switch (currentLanguage()) {
       case "ar":
@@ -134785,6 +135259,61 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `Unpin`;
   }
+  function taskPostureChangesRequested(input2) {
+    const who = input2.who;
+    switch (currentLanguage()) {
+      case "ar":
+        return `طلب ${who} تغييرات`;
+      case "de":
+        return `Änderungen angefordert von ${who}`;
+      case "es":
+        return `${who} pidió cambios`;
+      case "fr":
+        return `Modifications demandées par ${who}`;
+      case "ja":
+        return `${who} が変更を要求`;
+      case "ko":
+        return `${who}님이 변경 요청`;
+      case "pt-BR":
+        return `Mudanças pedidas por ${who}`;
+      case "zh-Hans":
+        return `${who} 要求修改`;
+      case "zh-Hant":
+        return `${who} 要求修改`;
+      case "en-XA":
+        return `[Çĥáñĝéš ŕéǫûéšţéð ƀý ${who} ~~~~~~~]`;
+      case "ar-XB":
+        return `‮Changes requested by ‬${who}`;
+    }
+    return `Changes requested by ${who}`;
+  }
+  function taskPostureChangesRequestedUnnamed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `طُلبت تغييرات`;
+      case "de":
+        return `Änderungen angefordert`;
+      case "es":
+        return `Cambios solicitados`;
+      case "fr":
+        return `Modifications demandées`;
+      case "ja":
+        return `変更が要求されています`;
+      case "ko":
+        return `변경 요청됨`;
+      case "pt-BR":
+        return `Mudanças solicitadas`;
+      case "zh-Hans":
+        return `已要求修改`;
+      case "zh-Hant":
+        return `已要求修改`;
+      case "en-XA":
+        return `[Çĥáñĝéš ŕéǫûéšţéð ~~~~~~]`;
+      case "ar-XB":
+        return `‮Changes requested‬`;
+    }
+    return `Changes requested`;
+  }
   function taskPostureMaintainers() {
     switch (currentLanguage()) {
       case "ar":
@@ -134893,6 +135422,61 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         return `‮Put off until your word‬`;
     }
     return `Put off until your word`;
+  }
+  function taskPostureReview(input2) {
+    const who = input2.who;
+    switch (currentLanguage()) {
+      case "ar":
+        return `بانتظار مراجعة ${who}`;
+      case "de":
+        return `Wartet auf das Review von ${who}`;
+      case "es":
+        return `Esperando la revisión de ${who}`;
+      case "fr":
+        return `Attend la revue de ${who}`;
+      case "ja":
+        return `${who} のレビュー待ち`;
+      case "ko":
+        return `${who}님의 검토 기다리는 중`;
+      case "pt-BR":
+        return `Aguardando a revisão de ${who}`;
+      case "zh-Hans":
+        return `正在等待 ${who} 审查`;
+      case "zh-Hant":
+        return `正在等待 ${who} 審查`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ ŕéṽîéŵ ƒŕöɱ ${who} ~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for review from ‬${who}`;
+    }
+    return `Waiting for review from ${who}`;
+  }
+  function taskPostureReviewUnnamed() {
+    switch (currentLanguage()) {
+      case "ar":
+        return `بانتظار مراجعة مطلوبة`;
+      case "de":
+        return `Wartet auf ein erforderliches Review`;
+      case "es":
+        return `Esperando una revisión obligatoria`;
+      case "fr":
+        return `Attend une revue requise`;
+      case "ja":
+        return `必須のレビュー待ち`;
+      case "ko":
+        return `필수 검토 기다리는 중`;
+      case "pt-BR":
+        return `Aguardando uma revisão obrigatória`;
+      case "zh-Hans":
+        return `正在等待必需的审查`;
+      case "zh-Hant":
+        return `正在等待必要的審查`;
+      case "en-XA":
+        return `[Ŵáîţîñĝ ƒöŕ á ŕéǫûîŕéð ŕéṽîéŵ ~~~~~~~~~~]`;
+      case "ar-XB":
+        return `‮Waiting for a required review‬`;
+    }
+    return `Waiting for a required review`;
   }
   function taskPostureWaitingFor(input2) {
     const who = input2.who;
@@ -144252,6 +144836,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     keptQueueOwn,
     keptRefused,
     keptRepair,
+    keptReview,
+    keptReviewChanges,
+    keptReviewChangesUnnamed,
+    keptReviewUnnamed,
     keptSignIn,
     keptUnclear,
     menuBrowserCopy,
@@ -144268,6 +144856,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     mergeButtonAfterFixing,
     mergeButtonBatch,
     mergeButtonBranch,
+    mergeButtonOnceApproved,
     mergeButtonPullRequest,
     mergeButtonWhenChecksPass,
     mergeContinues,
@@ -144277,6 +144866,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     mergeHeldUnpushed,
     mergeRefusedEarlier,
     mergeRefusedUnpushed,
+    mergeReviewChangesRunbook,
+    mergeReviewChangesRunbookUnnamed,
     mergeSetByFirstMate,
     mergeSetInProject,
     mergeWaitsForReview,
@@ -144284,6 +144875,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     mergedChangeNewerOn,
     mergedChangeOn,
     mergedChangeOnHost,
+    mergedChangeSkippedReview,
+    mergedChangeSkippedReviewUnnamed,
     mergedChangeWhereItLives,
     mergedInCommit,
     mergedInPull,
@@ -146681,6 +147274,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     settingsWebsiteSignInsSavedYesterday,
     settingsWebsiteSignInsStorage,
     settingsWebsiteSignInsUnreachable,
+    settleApprovalChanges,
+    settleApprovalChangesBy,
+    settleApprovalLabel,
+    settleApprovalNoOne,
+    settleApprovalSignInMaySkip,
+    settleApprovalWaitsOn,
+    settleApprovalWaitsOnOwners,
+    settleApprovalWaitsOnSomeOwners,
     settleBranchOpenElsewhere,
     settleCannotMerge,
     settleCouldNotDiscard,
@@ -146888,10 +147489,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     taskOverrideDirectionVersion,
     taskPinPin,
     taskPinUnpin,
+    taskPostureChangesRequested,
+    taskPostureChangesRequestedUnnamed,
     taskPostureMaintainers,
     taskPosturePutOffDate,
     taskPosturePutOffEvent,
     taskPosturePutOffWord,
+    taskPostureReview,
+    taskPostureReviewUnnamed,
     taskPostureWaitingFor,
     taskQueueWaitEvent,
     taskQueueWaitPlanParts,
@@ -148874,6 +149479,10 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "keptQueueOwn": [],
     "keptRefused": ["place"],
     "keptRepair": [],
+    "keptReview": ["who"],
+    "keptReviewChanges": ["who"],
+    "keptReviewChangesUnnamed": [],
+    "keptReviewUnnamed": ["place"],
     "keptSignIn": ["place"],
     "keptUnclear": ["place"],
     "menuBrowserCopy": [],
@@ -148890,6 +149499,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "mergeButtonAfterFixing": [],
     "mergeButtonBatch": [],
     "mergeButtonBranch": [],
+    "mergeButtonOnceApproved": [],
     "mergeButtonPullRequest": [],
     "mergeButtonWhenChecksPass": [],
     "mergeContinues": [],
@@ -148899,6 +149509,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "mergeHeldUnpushed": [],
     "mergeRefusedEarlier": [],
     "mergeRefusedUnpushed": [],
+    "mergeReviewChangesRunbook": ["who"],
+    "mergeReviewChangesRunbookUnnamed": [],
     "mergeSetByFirstMate": [],
     "mergeSetInProject": [],
     "mergeWaitsForReview": [],
@@ -148906,6 +149518,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "mergedChangeNewerOn": ["change", "place"],
     "mergedChangeOn": ["change", "place"],
     "mergedChangeOnHost": ["change"],
+    "mergedChangeSkippedReview": ["change", "place", "who"],
+    "mergedChangeSkippedReviewUnnamed": ["change", "place"],
     "mergedChangeWhereItLives": ["change"],
     "mergedInCommit": ["commit"],
     "mergedInPull": ["change"],
@@ -151303,6 +151917,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "settingsWebsiteSignInsSavedYesterday": [],
     "settingsWebsiteSignInsStorage": [],
     "settingsWebsiteSignInsUnreachable": ["computer"],
+    "settleApprovalChanges": [],
+    "settleApprovalChangesBy": ["who"],
+    "settleApprovalLabel": [],
+    "settleApprovalNoOne": [],
+    "settleApprovalSignInMaySkip": ["state"],
+    "settleApprovalWaitsOn": ["who"],
+    "settleApprovalWaitsOnOwners": ["who"],
+    "settleApprovalWaitsOnSomeOwners": ["owners", "who"],
     "settleBranchOpenElsewhere": [],
     "settleCannotMerge": ["problem"],
     "settleCouldNotDiscard": ["problem"],
@@ -151510,10 +152132,14 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     "taskOverrideDirectionVersion": ["direction", "holds", "words"],
     "taskPinPin": [],
     "taskPinUnpin": [],
+    "taskPostureChangesRequested": ["who"],
+    "taskPostureChangesRequestedUnnamed": [],
     "taskPostureMaintainers": [],
     "taskPosturePutOffDate": [],
     "taskPosturePutOffEvent": ["source"],
     "taskPosturePutOffWord": [],
+    "taskPostureReview": ["who"],
+    "taskPostureReviewUnnamed": [],
     "taskPostureWaitingFor": ["who"],
     "taskQueueWaitEvent": ["event"],
     "taskQueueWaitPlanParts": [],
@@ -167766,7 +168392,14 @@ ${startersHtml()}`;
      * Who outside the captain and crew holds its next move, in their own words:
      * an event put-off's integration, or the owner its crewmate declared outside.
      */
-    outside: string().optional()
+    outside: string().optional(),
+    /**
+     * A kept merge waits for a review the host requires (docs/forge.md, "A
+     * review the host requires"): `required` an approval, `changes` a changes
+     * request; `who` names the reviewers, absent when the host names no one.
+     * `outside` names them too, or the host, for views that read only it.
+     */
+    review: object({ state: _enum(["required", "changes"]), who: string().min(1).optional() }).optional()
   });
   const AT_PROVIDER_WORDS = {
     retrying: "Retrying at its provider",
@@ -167778,6 +168411,12 @@ ${startersHtml()}`;
       return taskPosturePutOffEvent({ source: posture.outside });
     if (posture.putOff === "date") return taskPosturePutOffDate();
     if (posture.putOff === "word") return taskPosturePutOffWord();
+    if (posture.review) {
+      const { state, who } = posture.review;
+      if (state === "changes")
+        return who ? taskPostureChangesRequested({ who }) : taskPostureChangesRequestedUnnamed();
+      return who ? taskPostureReview({ who }) : taskPostureReviewUnnamed();
+    }
     if (posture.outside) return taskPostureWaitingFor({ who: posture.outside });
     if (posture.reason === "checks" && posture.batch) return "Waiting for the batch check";
     if (posture.atProvider) return AT_PROVIDER_WORDS[posture.atProvider];

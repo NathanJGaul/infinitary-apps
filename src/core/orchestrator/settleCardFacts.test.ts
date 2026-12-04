@@ -329,6 +329,101 @@ describe("a merge card's status line (INF-3709)", () => {
   });
 });
 
+// Intent: INF-8759's approved plan, piece 1: "The strip adds one Review
+// line. It names who the review waits on, or who asked for changes, or says
+// no one is asked yet." It is drawn as Approval, beside the crew's own
+// Review state, so the two never share a label.
+describe("a merge card's Approval state (INF-8759)", () => {
+  const now = Date.parse("2026-11-30T18:00:00Z");
+  const strip = (pullReview: Parameters<typeof seedDelivery>[2]["pullReview"]) => {
+    const tasks = new TaskService({ db: openInMemoryDatabase(), strict: true, now: () => now });
+    seedTask(tasks, { id: "t1", title: "Show the card's pictures", status: "completed" });
+    seedDelivery(tasks, "t1", {
+      mode: "direct-pr",
+      prNumber: 412,
+      headSha: HEAD,
+      ci: "green",
+      ciAt: now,
+      ...(pullReview ? { pullReview } : {}),
+    });
+    const facts = new SettleFacts(
+      { tasks, repos: { get: () => undefined } } as unknown as CrewSupervisorOptions,
+      { now: () => now, taskDelivery: () => "direct-pr", reviewOpen: () => false },
+    );
+    const html = facts.strip("t1") ?? "";
+    // The state's own markup runs to the next state, its rest line or the line's end.
+    const state = html
+      .split(/(?=<span class="inf-foot-(?:state|rest)|<\/p>)/)
+      .find((part) => part.includes('data-fact="approval"'));
+    if (!state) return undefined;
+    return {
+      level: state.match(/data-level="(\w+)"/)?.[1],
+      words: state
+        .replace(/<svg.*?<\/svg>/, "")
+        .replace(/<[^>]*>/g, "")
+        .trim(),
+    };
+  };
+  const at = { number: 412, head: HEAD, at: now - 60_000 };
+
+  it("names the code owners it waits on", () => {
+    expect(
+      strip({
+        state: "required",
+        waitsOn: [{ name: "octo/web-owners", team: true, codeOwner: true }],
+        ...at,
+      }),
+    ).toEqual({ level: "waiting", words: "Approval waits on @octo/web-owners (code owners)" });
+  });
+
+  // INF-8780 review, f4: a code owner is marked whoever else the review waits on.
+  it("marks the code owners among other reviewers", () => {
+    expect(
+      strip({
+        state: "required",
+        waitsOn: [{ name: "alice" }, { name: "octo/web-owners", team: true, codeOwner: true }],
+        ...at,
+      }),
+    ).toEqual({
+      level: "waiting",
+      words: "Approval waits on @alice, @octo/web-owners (code owners: @octo/web-owners)",
+    });
+  });
+
+  it("names who asked for changes", () => {
+    expect(strip({ state: "changes-requested", changesBy: [{ name: "bob" }], ...at })).toEqual({
+      level: "warn",
+      words: "Approval changes requested by @bob",
+    });
+  });
+
+  it("says no one is asked yet when the host names no one", () => {
+    expect(strip({ state: "required", ...at })).toEqual({
+      level: "waiting",
+      words: "Approval required, no one is asked yet",
+    });
+  });
+
+  // INF-8780 f1, the captain's answer: a sign-in GitHub lets skip the review
+  // reads that it may merge without it, since its button merges at once.
+  it("says when the sign-in may merge without the review", () => {
+    expect(
+      strip({ state: "required", waitsOn: [{ name: "alice" }], signInMaySkip: true, ...at }),
+    ).toEqual({
+      level: "waiting",
+      words: "Approval waits on @alice; your sign-in may merge without it",
+    });
+  });
+
+  it("shows nothing once approved, or for a review of an earlier version", () => {
+    expect(strip({ state: "approved", ...at })).toBeUndefined();
+    expect(
+      strip({ state: "required", waitsOn: [{ name: "alice" }], ...at, head: EARLIER }),
+    ).toBeUndefined();
+    expect(strip(undefined)).toBeUndefined();
+  });
+});
+
 // Intent: INF-5097 piece 1: the merge card's Batch check says how many times the
 // change was sent back from its batches, with each reason and the checks that never
 // ran there in its details.

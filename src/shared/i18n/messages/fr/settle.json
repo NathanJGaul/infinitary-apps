@@ -1,4 +1,12 @@
 {
+  "settleApprovalChanges": "modifications demandées",
+  "settleApprovalChangesBy": "modifications demandées par {who}",
+  "settleApprovalLabel": "Approbation",
+  "settleApprovalNoOne": "requise, personne n’est encore sollicité",
+  "settleApprovalSignInMaySkip": "{state} ; votre connexion peut fusionner sans elle",
+  "settleApprovalWaitsOn": "attend {who}",
+  "settleApprovalWaitsOnOwners": "attend {who} (propriétaires du code)",
+  "settleApprovalWaitsOnSomeOwners": "attend {who} (propriétaires du code : {owners})",
   "settleBranchOpenElsewhere": "la branche dans laquelle il fusionne est ouverte dans un autre dossier – passez d'abord ce dossier sur une autre branche",
   "settleCannotMerge": "Fusion impossible : {problem}",
   "settleCouldNotDiscard": "Abandon impossible : {problem}",

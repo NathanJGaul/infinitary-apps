@@ -1849,6 +1849,10 @@ public enum PhoneMessages {
     public static func `keptQueueOwn`() -> String { PhoneWords.format("keptQueueOwn", []) }
     public static func `keptRefused`(`place`: String) -> String { PhoneWords.format("keptRefused", [`place`]) }
     public static func `keptRepair`() -> String { PhoneWords.format("keptRepair", []) }
+    public static func `keptReview`(`who`: String) -> String { PhoneWords.format("keptReview", [`who`]) }
+    public static func `keptReviewChanges`(`who`: String) -> String { PhoneWords.format("keptReviewChanges", [`who`]) }
+    public static func `keptReviewChangesUnnamed`() -> String { PhoneWords.format("keptReviewChangesUnnamed", []) }
+    public static func `keptReviewUnnamed`(`place`: String) -> String { PhoneWords.format("keptReviewUnnamed", [`place`]) }
     public static func `keptSignIn`(`place`: String) -> String { PhoneWords.format("keptSignIn", [`place`]) }
     public static func `keptUnclear`(`place`: String) -> String { PhoneWords.format("keptUnclear", [`place`]) }
     public static func `knowledgePanelAbout`() -> String { PhoneWords.format("knowledgePanelAbout", []) }
@@ -2098,6 +2102,7 @@ public enum PhoneMessages {
     public static func `mergeButtonAfterFixing`() -> String { PhoneWords.format("mergeButtonAfterFixing", []) }
     public static func `mergeButtonBatch`() -> String { PhoneWords.format("mergeButtonBatch", []) }
     public static func `mergeButtonBranch`() -> String { PhoneWords.format("mergeButtonBranch", []) }
+    public static func `mergeButtonOnceApproved`() -> String { PhoneWords.format("mergeButtonOnceApproved", []) }
     public static func `mergeButtonPullRequest`() -> String { PhoneWords.format("mergeButtonPullRequest", []) }
     public static func `mergeButtonWhenChecksPass`() -> String { PhoneWords.format("mergeButtonWhenChecksPass", []) }
     public static func `mergeContinues`() -> String { PhoneWords.format("mergeContinues", []) }
@@ -2107,6 +2112,8 @@ public enum PhoneMessages {
     public static func `mergeHeldUnpushed`() -> String { PhoneWords.format("mergeHeldUnpushed", []) }
     public static func `mergeRefusedEarlier`() -> String { PhoneWords.format("mergeRefusedEarlier", []) }
     public static func `mergeRefusedUnpushed`() -> String { PhoneWords.format("mergeRefusedUnpushed", []) }
+    public static func `mergeReviewChangesRunbook`(`who`: String) -> String { PhoneWords.format("mergeReviewChangesRunbook", [`who`]) }
+    public static func `mergeReviewChangesRunbookUnnamed`() -> String { PhoneWords.format("mergeReviewChangesRunbookUnnamed", []) }
     public static func `mergeSetByFirstMate`() -> String { PhoneWords.format("mergeSetByFirstMate", []) }
     public static func `mergeSetInProject`() -> String { PhoneWords.format("mergeSetInProject", []) }
     public static func `mergeWaitsForReview`() -> String { PhoneWords.format("mergeWaitsForReview", []) }
@@ -2114,6 +2121,8 @@ public enum PhoneMessages {
     public static func `mergedChangeNewerOn`(`change`: String, `place`: String) -> String { PhoneWords.format("mergedChangeNewerOn", [`change`, `place`]) }
     public static func `mergedChangeOn`(`change`: String, `place`: String) -> String { PhoneWords.format("mergedChangeOn", [`change`, `place`]) }
     public static func `mergedChangeOnHost`(`change`: String) -> String { PhoneWords.format("mergedChangeOnHost", [`change`]) }
+    public static func `mergedChangeSkippedReview`(`change`: String, `place`: String, `who`: String) -> String { PhoneWords.format("mergedChangeSkippedReview", [`change`, `place`, `who`]) }
+    public static func `mergedChangeSkippedReviewUnnamed`(`change`: String, `place`: String) -> String { PhoneWords.format("mergedChangeSkippedReviewUnnamed", [`change`, `place`]) }
     public static func `mergedChangeWhereItLives`(`change`: String) -> String { PhoneWords.format("mergedChangeWhereItLives", [`change`]) }
     public static func `mergedInCommit`(`commit`: String) -> String { PhoneWords.format("mergedInCommit", [`commit`]) }
     public static func `mergedInPull`(`change`: String) -> String { PhoneWords.format("mergedInPull", [`change`]) }
@@ -5378,6 +5387,14 @@ public enum PhoneMessages {
     public static func `settingsWebsiteSignInsSavedYesterday`() -> String { PhoneWords.format("settingsWebsiteSignInsSavedYesterday", []) }
     public static func `settingsWebsiteSignInsStorage`() -> String { PhoneWords.format("settingsWebsiteSignInsStorage", []) }
     public static func `settingsWebsiteSignInsUnreachable`(`computer`: String) -> String { PhoneWords.format("settingsWebsiteSignInsUnreachable", [`computer`]) }
+    public static func `settleApprovalChanges`() -> String { PhoneWords.format("settleApprovalChanges", []) }
+    public static func `settleApprovalChangesBy`(`who`: String) -> String { PhoneWords.format("settleApprovalChangesBy", [`who`]) }
+    public static func `settleApprovalLabel`() -> String { PhoneWords.format("settleApprovalLabel", []) }
+    public static func `settleApprovalNoOne`() -> String { PhoneWords.format("settleApprovalNoOne", []) }
+    public static func `settleApprovalSignInMaySkip`(`state`: String) -> String { PhoneWords.format("settleApprovalSignInMaySkip", [`state`]) }
+    public static func `settleApprovalWaitsOn`(`who`: String) -> String { PhoneWords.format("settleApprovalWaitsOn", [`who`]) }
+    public static func `settleApprovalWaitsOnOwners`(`who`: String) -> String { PhoneWords.format("settleApprovalWaitsOnOwners", [`who`]) }
+    public static func `settleApprovalWaitsOnSomeOwners`(`owners`: String, `who`: String) -> String { PhoneWords.format("settleApprovalWaitsOnSomeOwners", [`owners`, `who`]) }
     public static func `settleBranchOpenElsewhere`() -> String { PhoneWords.format("settleBranchOpenElsewhere", []) }
     public static func `settleCannotMerge`(`problem`: String) -> String { PhoneWords.format("settleCannotMerge", [`problem`]) }
     public static func `settleCouldNotDiscard`(`problem`: String) -> String { PhoneWords.format("settleCouldNotDiscard", [`problem`]) }
@@ -5585,10 +5602,14 @@ public enum PhoneMessages {
     public static func `taskOverrideDirectionVersion`(`direction`: String, `holds`: String, `words`: String) -> String { PhoneWords.format("taskOverrideDirectionVersion", [`direction`, `holds`, `words`]) }
     public static func `taskPinPin`() -> String { PhoneWords.format("taskPinPin", []) }
     public static func `taskPinUnpin`() -> String { PhoneWords.format("taskPinUnpin", []) }
+    public static func `taskPostureChangesRequested`(`who`: String) -> String { PhoneWords.format("taskPostureChangesRequested", [`who`]) }
+    public static func `taskPostureChangesRequestedUnnamed`() -> String { PhoneWords.format("taskPostureChangesRequestedUnnamed", []) }
     public static func `taskPostureMaintainers`() -> String { PhoneWords.format("taskPostureMaintainers", []) }
     public static func `taskPosturePutOffDate`() -> String { PhoneWords.format("taskPosturePutOffDate", []) }
     public static func `taskPosturePutOffEvent`(`source`: String) -> String { PhoneWords.format("taskPosturePutOffEvent", [`source`]) }
     public static func `taskPosturePutOffWord`() -> String { PhoneWords.format("taskPosturePutOffWord", []) }
+    public static func `taskPostureReview`(`who`: String) -> String { PhoneWords.format("taskPostureReview", [`who`]) }
+    public static func `taskPostureReviewUnnamed`() -> String { PhoneWords.format("taskPostureReviewUnnamed", []) }
     public static func `taskPostureWaitingFor`(`who`: String) -> String { PhoneWords.format("taskPostureWaitingFor", [`who`]) }
     public static func `taskQueueWaitEvent`(`event`: String) -> String { PhoneWords.format("taskQueueWaitEvent", [`event`]) }
     public static func `taskQueueWaitPlanParts`() -> String { PhoneWords.format("taskQueueWaitPlanParts", []) }
@@ -7692,6 +7713,10 @@ extension PhoneWords {
         "keptQueueOwn": [],
         "keptRefused": ["place"],
         "keptRepair": [],
+        "keptReview": ["who"],
+        "keptReviewChanges": ["who"],
+        "keptReviewChangesUnnamed": [],
+        "keptReviewUnnamed": ["place"],
         "keptSignIn": ["place"],
         "keptUnclear": ["place"],
         "knowledgePanelAbout": [],
@@ -7941,6 +7966,7 @@ extension PhoneWords {
         "mergeButtonAfterFixing": [],
         "mergeButtonBatch": [],
         "mergeButtonBranch": [],
+        "mergeButtonOnceApproved": [],
         "mergeButtonPullRequest": [],
         "mergeButtonWhenChecksPass": [],
         "mergeContinues": [],
@@ -7950,6 +7976,8 @@ extension PhoneWords {
         "mergeHeldUnpushed": [],
         "mergeRefusedEarlier": [],
         "mergeRefusedUnpushed": [],
+        "mergeReviewChangesRunbook": ["who"],
+        "mergeReviewChangesRunbookUnnamed": [],
         "mergeSetByFirstMate": [],
         "mergeSetInProject": [],
         "mergeWaitsForReview": [],
@@ -7957,6 +7985,8 @@ extension PhoneWords {
         "mergedChangeNewerOn": ["change", "place"],
         "mergedChangeOn": ["change", "place"],
         "mergedChangeOnHost": ["change"],
+        "mergedChangeSkippedReview": ["change", "place", "who"],
+        "mergedChangeSkippedReviewUnnamed": ["change", "place"],
         "mergedChangeWhereItLives": ["change"],
         "mergedInCommit": ["commit"],
         "mergedInPull": ["change"],
@@ -11221,6 +11251,14 @@ extension PhoneWords {
         "settingsWebsiteSignInsSavedYesterday": [],
         "settingsWebsiteSignInsStorage": [],
         "settingsWebsiteSignInsUnreachable": ["computer"],
+        "settleApprovalChanges": [],
+        "settleApprovalChangesBy": ["who"],
+        "settleApprovalLabel": [],
+        "settleApprovalNoOne": [],
+        "settleApprovalSignInMaySkip": ["state"],
+        "settleApprovalWaitsOn": ["who"],
+        "settleApprovalWaitsOnOwners": ["who"],
+        "settleApprovalWaitsOnSomeOwners": ["owners", "who"],
         "settleBranchOpenElsewhere": [],
         "settleCannotMerge": ["problem"],
         "settleCouldNotDiscard": ["problem"],
@@ -11428,10 +11466,14 @@ extension PhoneWords {
         "taskOverrideDirectionVersion": ["direction", "holds", "words"],
         "taskPinPin": [],
         "taskPinUnpin": [],
+        "taskPostureChangesRequested": ["who"],
+        "taskPostureChangesRequestedUnnamed": [],
         "taskPostureMaintainers": [],
         "taskPosturePutOffDate": [],
         "taskPosturePutOffEvent": ["source"],
         "taskPosturePutOffWord": [],
+        "taskPostureReview": ["who"],
+        "taskPostureReviewUnnamed": [],
         "taskPostureWaitingFor": ["who"],
         "taskQueueWaitEvent": ["event"],
         "taskQueueWaitPlanParts": [],

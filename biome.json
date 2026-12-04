@@ -409,6 +409,7 @@
         "!src/core/orchestrator/settleOwners.keptMerge.test.ts",
         "!src/core/orchestrator/settleOwners.keptMergeRepairs.test.ts",
         "!src/core/orchestrator/settleOwners.keptMergeUnknown.test.ts",
+        "!src/core/orchestrator/settleOwners.keptMergeReview.test.ts",
         "!src/core/orchestrator/starts.automatic.test.ts",
         "!src/core/orchestrator/starts.lost.test.ts",
         "!src/core/orchestrator/taskMoves.computer.test.ts",

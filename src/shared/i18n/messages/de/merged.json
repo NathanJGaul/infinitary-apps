@@ -3,6 +3,8 @@
   "mergedChangeNewerOn": "{change} auf {place} zusammengeführt, mit einem Push nach der freigegebenen Version",
   "mergedChangeOn": "{change} auf {place} zusammengeführt",
   "mergedChangeOnHost": "{change} beim Host des Projekts zusammengeführt",
+  "mergedChangeSkippedReview": "{change} auf {place} zusammengeführt. {place} ließ deine Anmeldung das Review überspringen, um das {who} gebeten wurde",
+  "mergedChangeSkippedReviewUnnamed": "{change} auf {place} zusammengeführt. {place} ließ deine Anmeldung das verlangte Review überspringen",
   "mergedChangeWhereItLives": "{change} dort zusammengeführt, wo das Projekt liegt",
   "mergedInCommit": "Im Commit {commit} zusammengeführt",
   "mergedInPull": "Im Pull Request {change} zusammengeführt",

@@ -2,6 +2,7 @@
   "mergeButtonAfterFixing": "エラーを修正してからマージ",
   "mergeButtonBatch": "次の一括プルリクエストでマージ",
   "mergeButtonBranch": "ブランチをマージ",
+  "mergeButtonOnceApproved": "承認されたらマージ",
   "mergeButtonPullRequest": "プルリクエストをマージ",
   "mergeButtonWhenChecksPass": "チェックに合格したらマージ",
   "mergeContinues": "このマージの後もタスクは続きます。",
@@ -11,6 +12,8 @@
   "mergeHeldUnpushed": "このタスクのブランチに、プッシュされていない新しいコミットがあります。乗組員がそれをプッシュしてこのカードをもう一度表示すると、マージが戻ります。",
   "mergeRefusedEarlier": "以前のバージョンの Infinitary がこのカードを表示したため、マージしませんでした。カードがもう一度表示されると、マージが戻ります。",
   "mergeRefusedUnpushed": "このタスクのブランチに、プッシュされていない新しいコミットがあるため、マージしませんでした。乗組員がそれをプッシュして、カードをもう一度表示する必要があります。",
+  "mergeReviewChangesRunbook": "{who} がプルリクエストに変更を求めました。クルーはあなたの指示を待ちます。レビューのコメントにクルーが自分で対応するようにするには、設定のランブックで「プルリクエストのコメント」をオンにしてください。",
+  "mergeReviewChangesRunbookUnnamed": "レビュアーがプルリクエストに変更を求めました。クルーはあなたの指示を待ちます。レビューのコメントにクルーが自分で対応するようにするには、設定のランブックで「プルリクエストのコメント」をオンにしてください。",
   "mergeSetByFirstMate": "このタスクのために一等航海士が設定しました。",
   "mergeSetInProject": "このプロジェクトの設定で決まっています。",
   "mergeWaitsForReview": "このマージは、レビューへのあなたの回答を待っています："

@@ -10,6 +10,7 @@ import { hasChangeRequests } from "@shared/forge";
 import { changeHostOf, changeRequestHost, changeRequestHostAt } from "@shared/forgeKinds";
 import { englishOf, type Said, said, saidPart } from "@shared/i18n/said";
 import type { MergeReview } from "@shared/mergeReview";
+import { type KeptPullReview, reviewHolds, reviewWho } from "@shared/pullReview";
 import { opensPullRequest, ownsBatches, type RepoDelivery } from "@shared/repos";
 import { type ForgeRepo, forgeLocationOf } from "../forge";
 import { currentChange } from "../storage/changeProjection";
@@ -315,6 +316,22 @@ export function waitingInLine(
   const line = front?.waiting?.on;
   if (!front || !inLine || (line !== "queue" && line !== "host-queue")) return undefined;
   return { approval: front, line };
+}
+
+/**
+ * Whether the task's kept merge rests where the host or the batch merges it
+ * on its own, so its idle crewmate is not stalled: in a line
+ * (`waitingInLine`), or with every standing approval waiting at its current
+ * version on the review its host requires (INF-8759), which the host reads
+ * again on its own and the first mate hears of.
+ */
+export function keptMergeRests(delivery: TaskDelivery | null | undefined): boolean {
+  if (waitingInLine(delivery)) return true;
+  const all = standingApprovals(delivery);
+  return (
+    all.length > 0 &&
+    all.every((kept) => kept.waiting?.on === "review" && kept.waiting.head === candidateHead(kept))
+  );
 }
 
 /**
@@ -1034,15 +1051,26 @@ export const MERGE_CHECKS_HOLD_REASON = "the checks have not all passed";
  * from waiting for results (captain F20/F27), never a separate crew verdict.
  * It is a line on the task's record, so the task's key names it (INF-1845).
  */
-export function keptFeedLine(wait: MergeWait, place: string, checks?: string): string {
-  return englishOf(keptFeedSaid(wait, place, checks));
+export function keptFeedLine(
+  wait: MergeWait,
+  place: string,
+  checks?: string,
+  review?: KeptPullReview,
+): string {
+  return englishOf(keptFeedSaid(wait, place, checks, review));
 }
 
 /**
  * The kept merge's feed line as a fact (`keptFeedLine`), worded where it is
- * shown; `place` empty names the project's host in the app's words.
+ * shown; `place` empty names the project's host in the app's words. A
+ * review wait names who it waits on from the task's kept `review`.
  */
-export function keptFeedSaid(wait: MergeWait, place: string, checks?: string): Said {
+export function keptFeedSaid(
+  wait: MergeWait,
+  place: string,
+  checks?: string,
+  review?: KeptPullReview,
+): Said {
   const where = { place: place || saidPart("projectsHost") };
   switch (wait) {
     case "conflict":
@@ -1057,6 +1085,12 @@ export function keptFeedSaid(wait: MergeWait, place: string, checks?: string): S
       return said("keptCap");
     case "protected":
       return said("keptProtected", where);
+    case "review": {
+      const who = review && reviewHolds(review) ? reviewWho(review) : "";
+      if (review?.state === "changes-requested")
+        return who ? said("keptReviewChanges", { who }) : said("keptReviewChangesUnnamed");
+      return who ? said("keptReview", { who }) : said("keptReviewUnnamed", where);
+    }
     case "computing":
     case "transient":
     case "outcome":
@@ -1134,6 +1168,12 @@ export function keptNote(
       if (skip)
         return `${kept} ${place}'s rules on the main branch hold the merge (a required review or another protection), and the captain's sign-in cannot skip them: ${skip.why} The host tries again on its own; an approval or a change to the rule where the project lives clears it. Nothing is needed from the crewmate.`;
       return `${kept} ${place}'s rules on the main branch hold the merge (a required review or another protection); the host never bypasses them and tries again on its own. Nothing is needed from the crewmate.`;
+    case "review":
+      // i18n-exempt: served to the first mate, never shown to a person
+      if (skip?.may)
+        return `${kept} ${place} holds the merge for a review its rules require, and ${place} says the captain's sign-in may skip every rule set that holds it, with squash allowed: ${skip.rules.map((rule) => `${rule.rule} (${rule.ruleset})`).join("; ")}. The host reads the pull request every 5 minutes and merges ${head} on its own once the review clears it. Steer the crewmate to prepare check_change skipRules at ${head} and put up its merge card: the kept approval never merges past the rules, so that card is the one new card this wait calls for, and only the captain's click on it sends the merge past the rules. Never merge another way, such as from a shell, and never push just to bring the branch up to date while the review is pending unless ${place} reads it behind.`;
+      // i18n-exempt: served to the first mate, never shown to a person
+      return `${kept} ${place} holds the merge for a review its rules require: it merges ${head} on its own once the reviewers approve and ${place} reads it clean, reading the pull request every 5 minutes. Nothing is needed from the crewmate: it pushes nothing just to bring the branch up to date while the review is pending unless ${place} reads it behind. A changes request waits for the captain's word, unless the Pull request comments runbook hands it to the crewmate.`;
     case "computing":
     case "transient":
     case "outcome":
@@ -1173,6 +1213,7 @@ const TIMED_WAITS: Partial<Record<MergeWait, number>> = {
   evidence: 10 * 60_000,
   refused: 10 * 60_000,
   protected: 5 * 60_000,
+  review: 5 * 60_000,
   computing: 60_000,
   transient: 60_000,
   outcome: 60_000,
@@ -1190,7 +1231,11 @@ const MAX_RETRY_MS = 30 * 60_000;
  * A wait only a read ends, since the host announces nothing: how far apart
  * its reads may grow, which is how late the app can learn the host merged.
  */
-const READ_ONLY_WAITS: Partial<Record<MergeWait, number>> = { "host-queue": 5 * 60_000 };
+const READ_ONLY_WAITS: Partial<Record<MergeWait, number>> = {
+  "host-queue": 5 * 60_000,
+  // An approval where the project lives announces nothing to the app either.
+  review: 5 * 60_000,
+};
 
 export function retryAfter(wait: MergeWait, retries: number, now: number): number | undefined {
   const base = TIMED_WAITS[wait];
@@ -1212,6 +1257,7 @@ export function wakesFirstmate(wait: MergeWait): boolean {
     wait === "refused" ||
     wait === "sign-in" ||
     wait === "protected" ||
+    wait === "review" ||
     wait === "draft" ||
     wait === "host-removed"
   );

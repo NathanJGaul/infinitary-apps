@@ -1775,6 +1775,10 @@
 "keptQueueOwn" = "Waiting for the batch check: this version merges with your other approved changes, as one batch pull request. Your merge is kept. The app merges the batch after its checks pass.";
 "keptRefused" = "Cannot merge yet: %1$@ refused it. Your merge is kept and runs again once its crewmate has fixed the cause.";
 "keptRepair" = "Cannot merge yet: it changed after the card you approved. Your merge is kept and runs once its crewmate shows the work is still what you approved.";
+"keptReview" = "Waiting for review: the merge waits for %1$@ to approve it. Your merge is kept and runs once they approve.";
+"keptReviewChanges" = "Changes requested: %1$@ asked for changes, and the merge waits for their review. Your merge is kept and runs once they approve.";
+"keptReviewChangesUnnamed" = "Changes requested: a reviewer asked for changes, and the merge waits for their review. Your merge is kept and runs once it is approved.";
+"keptReviewUnnamed" = "Waiting for review: %1$@ holds the merge for a required approval. Your merge is kept and runs once it is approved.";
 "keptSignIn" = "Cannot merge yet: the app's %1$@ sign-in is needed. Your merge is kept and runs once you sign in again.";
 "keptUnclear" = "Cannot merge yet: %1$@ did not give a clear answer. Your merge is kept and the app tries again shortly.";
 "knowledgePanelAbout" = "About";
@@ -2008,6 +2012,7 @@
 "mergeButtonAfterFixing" = "Merge after fixing errors";
 "mergeButtonBatch" = "Merge in the next batch";
 "mergeButtonBranch" = "Merge the branch";
+"mergeButtonOnceApproved" = "Merge once approved";
 "mergeButtonPullRequest" = "Merge the pull request";
 "mergeButtonWhenChecksPass" = "Merge when checks pass";
 "mergeContinues" = "The task continues after this merge.";
@@ -2017,6 +2022,8 @@
 "mergeHeldUnpushed" = "This task's branch has newer commits that were not pushed. Merge returns when the crewmate pushes them and shows this card again.";
 "mergeRefusedEarlier" = "An earlier version of Infinitary showed this card, so I did not merge. Merge returns when the card is shown again.";
 "mergeRefusedUnpushed" = "This task's branch has newer commits that were not pushed, so I did not merge. The crewmate must push them and show the card again.";
+"mergeReviewChangesRunbook" = "%1$@ asked for changes on the pull request. Your crew waits for your word. To let it answer review comments on its own, turn on Pull request comments in Settings, Runbooks.";
+"mergeReviewChangesRunbookUnnamed" = "A reviewer asked for changes on the pull request. Your crew waits for your word. To let it answer review comments on its own, turn on Pull request comments in Settings, Runbooks.";
 "mergeSetByFirstMate" = "Set by your first mate for this task.";
 "mergeSetInProject" = "Set in this project's settings.";
 "mergeWaitsForReview" = "This merge waits until you answer the review:";
@@ -2024,6 +2031,8 @@
 "mergedChangeNewerOn" = "Merged %1$@ on %2$@, with a push made after the approved version";
 "mergedChangeOn" = "Merged %1$@ on %2$@";
 "mergedChangeOnHost" = "Merged %1$@ on the project's host";
+"mergedChangeSkippedReview" = "Merged %1$@ on %2$@. %2$@ let your sign-in skip the review %3$@ was asked for";
+"mergedChangeSkippedReviewUnnamed" = "Merged %1$@ on %2$@. %2$@ let your sign-in skip the review it requires";
 "mergedChangeWhereItLives" = "Merged %1$@ where the project lives";
 "mergedInCommit" = "Merged in commit %1$@";
 "mergedInPull" = "Merged in pull request %1$@";
@@ -5180,6 +5189,14 @@
 "settingsWebsiteSignInsSavedYesterday" = "signed in yesterday";
 "settingsWebsiteSignInsStorage" = "They stay in that computer's browser profile, not in protected storage.";
 "settingsWebsiteSignInsUnreachable" = "%1$@ could not be asked for its sites right now.";
+"settleApprovalChanges" = "changes requested";
+"settleApprovalChangesBy" = "changes requested by %1$@";
+"settleApprovalLabel" = "Approval";
+"settleApprovalNoOne" = "required, no one is asked yet";
+"settleApprovalSignInMaySkip" = "%1$@; your sign-in may merge without it";
+"settleApprovalWaitsOn" = "waits on %1$@";
+"settleApprovalWaitsOnOwners" = "waits on %1$@ (code owners)";
+"settleApprovalWaitsOnSomeOwners" = "waits on %2$@ (code owners: %1$@)";
 "settleBranchOpenElsewhere" = "the branch it merges into is open in another folder - switch that folder to another branch first";
 "settleCannotMerge" = "Cannot merge: %1$@";
 "settleCouldNotDiscard" = "Could not discard: %1$@";
@@ -5383,10 +5400,14 @@
 "taskOverrideDirectionVersion" = "Your direction d:%1$@ passes %2$@ for this version, until it is revised or retired: “%3$@”";
 "taskPinPin" = "Pin";
 "taskPinUnpin" = "Unpin";
+"taskPostureChangesRequested" = "Changes requested by %1$@";
+"taskPostureChangesRequestedUnnamed" = "Changes requested";
 "taskPostureMaintainers" = "Waiting for the maintainers";
 "taskPosturePutOffDate" = "Put off until a set time";
 "taskPosturePutOffEvent" = "Put off until an event from %1$@";
 "taskPosturePutOffWord" = "Put off until your word";
+"taskPostureReview" = "Waiting for review from %1$@";
+"taskPostureReviewUnnamed" = "Waiting for a required review";
 "taskPostureWaitingFor" = "Waiting for %1$@";
 "taskQueueWaitEvent" = "Waiting for %1$@";
 "taskQueueWaitPlanParts" = "Waiting for the plan's parts to be filed";

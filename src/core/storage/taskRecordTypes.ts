@@ -204,6 +204,8 @@ export type MergeWait =
   | "cap"
   /** GitHub holds the merge: a required review or another rule on the branch. */
   | "protected"
+  /** The host holds the merge for a person's review: an approval not yet given, or changes asked for. */
+  | "review"
   /** GitHub has not worked out whether the change can merge yet. */
   | "computing"
   /** A draft pull request cannot merge. */
@@ -394,6 +396,13 @@ export type TaskDelivery = {
   /** The selected contribution route stays with this task after project settings change. */
   contribution?: import("@shared/contributions").ContributionRoute;
   contributionState?: import("@shared/contributions").ContributionState;
+  /**
+   * Whether a person's review still holds the task's pull request, as its
+   * host last read it with the pull request (docs/forge.md, "A review the
+   * host requires"): the merge card's words and Approval state, and the
+   * review wait of a kept merge, read it.
+   */
+  pullReview?: import("@shared/pullReview").KeptPullReview;
   /**
    * Where the comment reading of the task's pull request stands
    * (docs/forge.md, "Comments on a pull request"): what it last read, so a

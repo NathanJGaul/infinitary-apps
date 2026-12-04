@@ -40,6 +40,7 @@ import {
   repositoryPathOf,
 } from "./contributions";
 import { BitbucketProjects } from "./projects";
+import { type CloudParticipantJson, cloudReview } from "./reviews";
 import { BitbucketWorkflows } from "./workflows";
 
 /**
@@ -98,6 +99,7 @@ type PullRequestJson = {
   destination?: Endpoint;
   merge_commit?: { hash?: string } | null;
   links?: { html?: { href?: string } };
+  participants?: CloudParticipantJson[];
 };
 
 type StatusJson = {
@@ -715,7 +717,11 @@ export class BitbucketForge implements Forge {
       ? await this.fullCommit(request.merge_commit?.hash).catch(() => undefined)
       : undefined;
     const headRepo = request.source?.repository?.full_name;
-    const readiness = open ? await this.readiness(request) : "computing";
+    const held = open ? await this.readiness(request) : undefined;
+    const readiness = held?.readiness ?? "computing";
+    // Only a pull request its merge checks block may be held by a review.
+    const review =
+      readiness === "blocked" ? cloudReview(request.participants, held?.blocking ?? []) : undefined;
     return {
       number: request.id,
       ...(request.links?.html?.href ? { url: request.links.html.href } : {}),
@@ -732,6 +738,7 @@ export class BitbucketForge implements Forge {
       ...(request.title ? { title: request.title } : {}),
       ...(headRepo ? { headRepo } : {}),
       readiness,
+      ...(review ? { review } : {}),
       mergeable: null,
       mergeableState: readiness,
       mergeNamesNoVersion: true,
@@ -830,21 +837,27 @@ export class BitbucketForge implements Forge {
    * to be brought up to date, any other blocking rule, or Bitbucket not
    * able to say yet. Anything the app cannot place reads computing.
    */
-  private async readiness(request: PullRequestJson): Promise<ForgeReadiness> {
-    if (request.draft === true) return "draft";
+  /**
+   * Whether Bitbucket would merge it now, from its own mergeability checks,
+   * with the kinds of the blocking checks, which say whether an approval holds it.
+   */
+  private async readiness(
+    request: PullRequestJson,
+  ): Promise<{ readiness: ForgeReadiness; blocking?: string[] }> {
+    if (request.draft === true) return { readiness: "draft" };
     let checks: MergeabilityJson[];
     try {
       const read = await this.read<{ values?: MergeabilityJson[] } | null>(
         `${this.pullRequestPath(request.id)}/mergeability/checks`,
       );
-      if (!Array.isArray(read?.values)) return "computing";
+      if (!Array.isArray(read?.values)) return { readiness: "computing" };
       checks = read.values;
     } catch (caught) {
       if (caught instanceof ForgeError && caught.failure === "sign-in") throw caught;
-      return "computing";
+      return { readiness: "computing" };
     }
     const git = checks.find((check) => check.type === "git_mergeability_check");
-    if (git?.reason === "conflicts") return "conflict";
+    if (git?.reason === "conflicts") return { readiness: "conflict" };
     const blocking = checks.filter((check) => check.blocking === true);
     if (
       blocking.some(
@@ -852,12 +865,16 @@ export class BitbucketForge implements Forge {
           check.type === "standard_merge_check" && check.check?.kind === "maximum_commits_behind",
       )
     )
-      return "behind";
-    if (blocking.length > 0) return "blocked";
-    if (git?.status !== "PASSED") return "computing";
+      return { readiness: "behind" };
+    if (blocking.length > 0)
+      return {
+        readiness: "blocked",
+        blocking: blocking.flatMap((check) => (check.check?.kind ? [check.check.kind] : [])),
+      };
+    if (git?.status !== "PASSED") return { readiness: "computing" };
     if (checks.some((check) => check.status === "PENDING" || check.status === "UNKNOWN"))
-      return "computing";
-    return "clean";
+      return { readiness: "computing" };
+    return { readiness: "clean" };
   }
 
   /** `expected`: the pull request a write named, which its answer must be about. */

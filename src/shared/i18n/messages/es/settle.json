@@ -1,4 +1,12 @@
 {
+  "settleApprovalChanges": "cambios solicitados",
+  "settleApprovalChangesBy": "{who} pidió cambios",
+  "settleApprovalLabel": "Aprobación",
+  "settleApprovalNoOne": "obligatoria, aún no se pidió a nadie",
+  "settleApprovalSignInMaySkip": "{state}; tu sesión puede fusionar sin ella",
+  "settleApprovalWaitsOn": "espera a {who}",
+  "settleApprovalWaitsOnOwners": "espera a {who} (propietarios del código)",
+  "settleApprovalWaitsOnSomeOwners": "espera a {who} (propietarios del código: {owners})",
   "settleBranchOpenElsewhere": "la rama en la que se fusiona está abierta en otra carpeta: cambia esa carpeta a otra rama primero",
   "settleCannotMerge": "No se puede fusionar: {problem}",
   "settleCouldNotDiscard": "No se pudo descartar: {problem}",

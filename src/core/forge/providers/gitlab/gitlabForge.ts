@@ -25,6 +25,7 @@ import { GitLabAttachments, gitlabStoryDestination } from "./attachments";
 import { GITLAB_READ_MAX_BYTES, GitLabClient, type GitLabOptions } from "./client";
 import { GitLabContributions } from "./contributions";
 import { GitLabProjects } from "./projects";
+import { gitlabReview } from "./reviews";
 import { GitLabWorkflows } from "./workflows";
 
 /**
@@ -81,6 +82,8 @@ type MergeRequestJson = {
   merge_commit_sha?: string | null;
   squash_commit_sha?: string | null;
   merge_error?: string | null;
+  /** The people asked to review it. */
+  reviewers?: { username?: string }[];
 };
 
 type PipelineJson = {
@@ -548,6 +551,15 @@ export class GitLabForge implements Forge {
     const request = await this.mergeRequest(number);
     const merged = request.state === "merged";
     const mergedSha = request.merge_commit_sha ?? request.squash_commit_sha;
+    const readiness = readinessOf(request);
+    const open = request.state === "opened" || request.state === "locked";
+    // Only a merge request GitLab does not read clean may be held by a review.
+    const review =
+      open && readiness !== "clean"
+        ? await gitlabReview(request.detailed_merge_status, request.reviewers, (part) =>
+            this.read(`${this.mergeRequestPath(number)}/${part}`),
+          )
+        : undefined;
     return {
       number: request.iid,
       url: request.web_url,
@@ -568,7 +580,8 @@ export class GitLabForge implements Forge {
             headRepoId: request.source_project_id,
           }
         : {}),
-      readiness: readinessOf(request),
+      readiness,
+      ...(review ? { review } : {}),
       mergeable: null,
       mergeableState: request.detailed_merge_status ?? request.merge_status,
     };

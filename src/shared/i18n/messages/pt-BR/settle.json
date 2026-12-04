@@ -1,4 +1,12 @@
 {
+  "settleApprovalChanges": "mudanças solicitadas",
+  "settleApprovalChangesBy": "mudanças pedidas por {who}",
+  "settleApprovalLabel": "Aprovação",
+  "settleApprovalNoOne": "obrigatória, ninguém foi chamado ainda",
+  "settleApprovalSignInMaySkip": "{state}; sua conta conectada pode mesclar sem ela",
+  "settleApprovalWaitsOn": "aguarda {who}",
+  "settleApprovalWaitsOnOwners": "aguarda {who} (donos do código)",
+  "settleApprovalWaitsOnSomeOwners": "aguarda {who} (donos do código: {owners})",
   "settleBranchOpenElsewhere": "o branch em que ele é mesclado está aberto em outra pasta - mude essa pasta para outro branch primeiro",
   "settleCannotMerge": "Não é possível mesclar: {problem}",
   "settleCouldNotDiscard": "Não foi possível descartar: {problem}",

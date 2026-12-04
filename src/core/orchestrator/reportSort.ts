@@ -261,9 +261,12 @@ export type Witnesses = {
   /**
    * Every standing merge approval on the task waits in a line at its
    * current version: this person's batch line or the merge queue where the
-   * project lives (`waitingInLine`, INF-4497 finding 2). The batch or the
-   * host merges it from there, and a send-back, a failed batch or a
-   * removal from the queue wakes its crewmate, so the quiet is the line's.
+   * project lives (`waitingInLine`, INF-4497 finding 2), or on the review
+   * its host requires (`keptMergeRests`, INF-8759). The batch or the host
+   * merges it from there, and a send-back, a failed batch or a removal from
+   * the queue wakes its crewmate, as a reviewer's changes request does only
+   * while the Pull request comments runbook reads the pull request's
+   * comments for it; otherwise the captain is told. The quiet is the line's.
    * An ordinary pull request's checks are `checksWatched`, not this.
    */
   mergeInLine?: boolean;
@@ -591,7 +594,7 @@ export function sortReport(facts: ReportSortFacts): ReportSortResult {
             : facts.checksWatched
               ? "the host is watching its change's checks; the crewmate's turn continues when they finish."
               : facts.mergeInLine
-                ? "its approved change waits in the batch line or the host's merge queue; it merges from there, and its crewmate is woken if it is left out or removed."
+                ? "its approved change waits in the batch line, the host's merge queue or the review its host requires; it merges from there, and its crewmate is woken if it is left out or removed, or, while the Pull request comments runbook is on, if a reviewer asks for changes."
                 : facts.waitsOnUnderway
                   ? "it waits on work underway; the crewmate's turn continues when that work closes."
                   : "a timed wait holds this task; the crewmate's turn continues when it ends.",

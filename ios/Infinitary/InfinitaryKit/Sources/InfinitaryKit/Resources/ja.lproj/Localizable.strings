@@ -1775,6 +1775,10 @@
 "keptQueueOwn" = "一括チェック待ち：このバージョンは、承認済みの他の変更と一緒に、1つの一括プルリクエストとしてマージされます。マージの承認はそのまま残ります。チェックに合格すると、アプリが一括プルリクエストをマージします。";
 "keptRefused" = "まだマージできません：%1$@ に拒否されました。マージの承認はそのまま残り、担当の乗組員が原因を直したら改めて実行されます。";
 "keptRepair" = "まだマージできません：承認したカードの後に変更されました。マージの承認はそのまま残り、担当の乗組員が作業は承認時のままだと示したら実行されます。";
+"keptReview" = "レビュー待ち：マージは %1$@ の承認を待っています。マージの承認はそのまま残り、承認されたら実行されます。";
+"keptReviewChanges" = "変更が求められています：%1$@ が変更を求めたため、マージはそのレビューを待っています。マージの承認はそのまま残り、承認されたら実行されます。";
+"keptReviewChangesUnnamed" = "変更が求められています：レビュアーが変更を求めたため、マージはレビューを待っています。マージの承認はそのまま残り、承認されたら実行されます。";
+"keptReviewUnnamed" = "レビュー待ち：必須の承認のため、%1$@ がマージを保留しています。マージの承認はそのまま残り、承認されたら実行されます。";
 "keptSignIn" = "まだマージできません：アプリの %1$@ サインインが必要です。マージの承認はそのまま残り、もう一度サインインすると実行されます。";
 "keptUnclear" = "まだマージできません：%1$@ から明確な応答がありませんでした。マージの承認はそのまま残り、アプリがまもなく再試行します。";
 "knowledgePanelAbout" = "対象";
@@ -2008,6 +2012,7 @@
 "mergeButtonAfterFixing" = "エラーを修正してからマージ";
 "mergeButtonBatch" = "次の一括プルリクエストでマージ";
 "mergeButtonBranch" = "ブランチをマージ";
+"mergeButtonOnceApproved" = "承認されたらマージ";
 "mergeButtonPullRequest" = "プルリクエストをマージ";
 "mergeButtonWhenChecksPass" = "チェックに合格したらマージ";
 "mergeContinues" = "このマージの後もタスクは続きます。";
@@ -2017,6 +2022,8 @@
 "mergeHeldUnpushed" = "このタスクのブランチに、プッシュされていない新しいコミットがあります。乗組員がそれをプッシュしてこのカードをもう一度表示すると、マージが戻ります。";
 "mergeRefusedEarlier" = "以前のバージョンの Infinitary がこのカードを表示したため、マージしませんでした。カードがもう一度表示されると、マージが戻ります。";
 "mergeRefusedUnpushed" = "このタスクのブランチに、プッシュされていない新しいコミットがあるため、マージしませんでした。乗組員がそれをプッシュして、カードをもう一度表示する必要があります。";
+"mergeReviewChangesRunbook" = "%1$@ がプルリクエストに変更を求めました。クルーはあなたの指示を待ちます。レビューのコメントにクルーが自分で対応するようにするには、設定のランブックで「プルリクエストのコメント」をオンにしてください。";
+"mergeReviewChangesRunbookUnnamed" = "レビュアーがプルリクエストに変更を求めました。クルーはあなたの指示を待ちます。レビューのコメントにクルーが自分で対応するようにするには、設定のランブックで「プルリクエストのコメント」をオンにしてください。";
 "mergeSetByFirstMate" = "このタスクのために一等航海士が設定しました。";
 "mergeSetInProject" = "このプロジェクトの設定で決まっています。";
 "mergeWaitsForReview" = "このマージは、レビューへのあなたの回答を待っています：";
@@ -2024,6 +2031,8 @@
 "mergedChangeNewerOn" = "%2$@ で %1$@ をマージしました。承認後のバージョンへのプッシュも含まれています";
 "mergedChangeOn" = "%2$@ で %1$@ をマージしました";
 "mergedChangeOnHost" = "プロジェクトのホストで %1$@ をマージしました";
+"mergedChangeSkippedReview" = "%2$@ で %1$@ をマージしました。%2$@ はあなたのサインインに %3$@ へ依頼したレビューの省略を許可しました";
+"mergedChangeSkippedReviewUnnamed" = "%2$@ で %1$@ をマージしました。%2$@ はあなたのサインインに必須レビューの省略を許可しました";
 "mergedChangeWhereItLives" = "プロジェクトの保管先で %1$@ をマージしました";
 "mergedInCommit" = "コミット %1$@ でマージしました";
 "mergedInPull" = "プルリクエスト %1$@ でマージしました";
@@ -5180,6 +5189,14 @@
 "settingsWebsiteSignInsSavedYesterday" = "昨日サインイン";
 "settingsWebsiteSignInsStorage" = "これらはそのコンピューターのブラウザプロファイルに保管され、保護された保存場所には入りません。";
 "settingsWebsiteSignInsUnreachable" = "現在 %1$@ にサイトを問い合わせられませんでした。";
+"settleApprovalChanges" = "変更が要求されています";
+"settleApprovalChangesBy" = "%1$@ が変更を要求";
+"settleApprovalLabel" = "承認";
+"settleApprovalNoOne" = "必須、まだ誰にも依頼されていません";
+"settleApprovalSignInMaySkip" = "%1$@。あなたのサインインはこれなしでマージできます";
+"settleApprovalWaitsOn" = "%1$@ 待ち";
+"settleApprovalWaitsOnOwners" = "%1$@ 待ち（コードオーナー）";
+"settleApprovalWaitsOnSomeOwners" = "%2$@ 待ち（コードオーナー: %1$@）";
 "settleBranchOpenElsewhere" = "マージ先のブランチが別のフォルダで開かれています - 先にそのフォルダを別のブランチに切り替えてください";
 "settleCannotMerge" = "マージできません：%1$@";
 "settleCouldNotDiscard" = "破棄できませんでした：%1$@";
@@ -5383,10 +5400,14 @@
 "taskOverrideDirectionVersion" = "あなたの方針 d:%1$@ により、このバージョンは%2$@の保留を越えて進めます。改訂または廃止されるまで有効です：「%3$@」";
 "taskPinPin" = "固定";
 "taskPinUnpin" = "固定を解除";
+"taskPostureChangesRequested" = "%1$@ が変更を要求";
+"taskPostureChangesRequestedUnnamed" = "変更が要求されています";
 "taskPostureMaintainers" = "メンテナー待ち";
 "taskPosturePutOffDate" = "指定の時刻まで後回し";
 "taskPosturePutOffEvent" = "%1$@ からのイベントまで後回し";
 "taskPosturePutOffWord" = "あなたの指示まで後回し";
+"taskPostureReview" = "%1$@ のレビュー待ち";
+"taskPostureReviewUnnamed" = "必須のレビュー待ち";
 "taskPostureWaitingFor" = "%1$@ 待ち";
 "taskQueueWaitEvent" = "%1$@ を待っています";
 "taskQueueWaitPlanParts" = "計画のパートの作成待ち";

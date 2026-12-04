@@ -1,4 +1,12 @@
 {
+  "settleApprovalChanges": "已要求修改",
+  "settleApprovalChangesBy": "{who} 要求修改",
+  "settleApprovalLabel": "批准",
+  "settleApprovalNoOne": "必需，尚未请人审查",
+  "settleApprovalSignInMaySkip": "{state}；你的登录账号可以不经此审批直接合并",
+  "settleApprovalWaitsOn": "等待 {who}",
+  "settleApprovalWaitsOnOwners": "等待 {who}（代码所有者）",
+  "settleApprovalWaitsOnSomeOwners": "等待 {who}（代码所有者：{owners}）",
   "settleBranchOpenElsewhere": "要合并进的分支在另一个文件夹中打开着——请先把那个文件夹切换到其他分支",
   "settleCannotMerge": "无法合并：{problem}",
   "settleCouldNotDiscard": "无法丢弃：{problem}",

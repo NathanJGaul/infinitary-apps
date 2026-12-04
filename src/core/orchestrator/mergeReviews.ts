@@ -717,7 +717,13 @@ export class MergeReviews {
     }
     const items = checks.items;
     this.checks.endNoChecks({ forge, change, ...projectOf(located) }, items);
-    const held = readinessStop(forge, pull, { head: review.headSha });
+    this.checks.observeReview(taskId, pull);
+    const held = readinessStop(
+      forge,
+      pull,
+      { head: review.headSha },
+      this.options.tasks.get(taskId)?.delivery?.pullReview,
+    );
     if (held) {
       const plain = held.plain ?? held.text;
       return {
@@ -992,7 +998,7 @@ export class MergeReviews {
       if (after?.merged && (after.headSha === candidate.headSha || forge.mergeNamesNoVersion))
         return merged(after.mergedSha, after.headSha);
       const stop = guard
-        ? ((await this.merges.refusalStop(forge, guard, caught, message)) ??
+        ? ((await this.merges.refusalStop(forge, guard, caught, message, taskId)) ??
           (sent ? "outcome" : isTransientForgeFailure(caught) ? "transient" : undefined))
         : /Head branch was modified/i.test(message)
           ? "moved"

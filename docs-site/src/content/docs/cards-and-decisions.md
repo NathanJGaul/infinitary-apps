@@ -171,6 +171,7 @@ A file in the change comes from the version on offer, and the row says when a fi
 
 **The buttons.**
 **Merge the pull request** merges it, **Review carefully** asks for an independent review first, and **Discard** drops the work.
+When the project's host still needs a person's review, the button reads **Merge once approved**: your click is kept, the task waits on the reviewers it names, and the change merges once they approve. If GitHub lets your sign-in merge without the review, the button keeps **Merge the pull request**, the Approval line says your sign-in may merge without it, and your click merges at once.
 See [Your first task](/your-first-task/) for what each button does while the checks run or after they fail.
 
 ## Things only you can do

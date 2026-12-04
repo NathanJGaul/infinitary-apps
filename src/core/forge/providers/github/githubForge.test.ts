@@ -1072,6 +1072,123 @@ describe("GitHubForge", () => {
     expect(await forge.pull(23)).not.toHaveProperty("maintainerCanModify");
   });
 
+  // INF-8759: a person's report that merge cards offered "Merge the pull
+  // request" while a code owner's approval was still required. A pull
+  // request GitHub holds says whose review it waits on; unknown never reads
+  // as none.
+  describe("the review a held pull request waits for", () => {
+    const held = { ...PULL, state: "open", base: { ref: "main" }, mergeable: true };
+    const answering = (state: string, graphql: Route) =>
+      stub({
+        "GET /repos/octo/meter/pulls/23": () => ({ json: { ...held, mergeable_state: state } }),
+        "POST /graphql": graphql,
+      });
+    const decided =
+      (pullRequest: Record<string, unknown>): Route =>
+      () => ({
+        json: { data: { repository: { pullRequest } } },
+      });
+
+    it("waits on the code owners' team and the people GitHub asked, one query naming the pull request", async () => {
+      const { forge, seen } = await answering(
+        "blocked",
+        decided({
+          reviewDecision: "REVIEW_REQUIRED",
+          reviewRequests: {
+            nodes: [
+              {
+                asCodeOwner: true,
+                requestedReviewer: {
+                  __typename: "Team",
+                  slug: "web-owners",
+                  organization: { login: "octo" },
+                },
+              },
+              { asCodeOwner: false, requestedReviewer: { __typename: "User", login: "alice" } },
+            ],
+          },
+          latestOpinionatedReviews: { nodes: [] },
+        }),
+      );
+      expect((await forge.pull(23)).review).toEqual({
+        state: "required",
+        waitsOn: [{ name: "octo/web-owners", team: true, codeOwner: true }, { name: "alice" }],
+      });
+      expect(seen.find((call) => call.url === "/graphql")?.body).toMatchObject({
+        variables: { owner: "octo", name: "meter", number: 23 },
+      });
+    });
+
+    it("names whose newest review asks for changes", async () => {
+      const { forge } = await answering(
+        "blocked",
+        decided({
+          reviewDecision: "CHANGES_REQUESTED",
+          reviewRequests: { nodes: [] },
+          latestOpinionatedReviews: {
+            nodes: [
+              { state: "CHANGES_REQUESTED", author: { login: "bob" } },
+              { state: "APPROVED", author: { login: "carol" } },
+            ],
+          },
+        }),
+      );
+      expect((await forge.pull(23)).review).toEqual({
+        state: "changes-requested",
+        changesBy: [{ name: "bob" }],
+      });
+    });
+
+    // INF-8780 f1, the captain's answer: a sign-in GitHub lets merge as an
+    // administrator is told it may merge without the review.
+    it("says when GitHub lets the signed-in account merge without the review", async () => {
+      const { forge } = await answering(
+        "blocked",
+        decided({
+          reviewDecision: "REVIEW_REQUIRED",
+          viewerCanMergeAsAdmin: true,
+          reviewRequests: {
+            nodes: [
+              { asCodeOwner: false, requestedReviewer: { __typename: "User", login: "alice" } },
+            ],
+          },
+          latestOpinionatedReviews: { nodes: [] },
+        }),
+      );
+      expect((await forge.pull(23)).review).toEqual({
+        state: "required",
+        waitsOn: [{ name: "alice" }],
+        signInMaySkip: true,
+      });
+    });
+
+    it("reads no review rule as none, and a failed or empty read as unknown", async () => {
+      const none = await answering(
+        "blocked",
+        decided({
+          reviewDecision: null,
+          reviewRequests: { nodes: [] },
+          latestOpinionatedReviews: { nodes: [] },
+        }),
+      );
+      expect((await none.forge.pull(23)).review).toEqual({ state: "none" });
+      const failed = await answering("blocked", () => ({ status: 502, json: {} }));
+      expect((await failed.forge.pull(23)).review).toEqual({ state: "unknown" });
+      const errors = await answering("blocked", () => ({
+        json: { data: null, errors: [{ message: "Something went wrong" }] },
+      }));
+      expect((await errors.forge.pull(23)).review).toEqual({ state: "unknown" });
+    });
+
+    it("asks nothing more of a pull request GitHub reads clean", async () => {
+      const { forge, seen } = await answering("clean", () => {
+        throw new Error("a clean pull request needs no review read");
+      });
+      expect(await forge.pull(23)).not.toHaveProperty("review");
+      expect(seen.map((call) => call.url)).toEqual(["/repos/octo/meter/pulls/23"]);
+    });
+  });
+
   it("reads a pull request by its number with whether it may merge now, in the seam's terms", async () => {
     let pull: Record<string, unknown> = {};
     const { forge } = await stub({

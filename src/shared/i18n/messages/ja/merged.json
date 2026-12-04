@@ -3,6 +3,8 @@
   "mergedChangeNewerOn": "{place} で {change} をマージしました。承認後のバージョンへのプッシュも含まれています",
   "mergedChangeOn": "{place} で {change} をマージしました",
   "mergedChangeOnHost": "プロジェクトのホストで {change} をマージしました",
+  "mergedChangeSkippedReview": "{place} で {change} をマージしました。{place} はあなたのサインインに {who} へ依頼したレビューの省略を許可しました",
+  "mergedChangeSkippedReviewUnnamed": "{place} で {change} をマージしました。{place} はあなたのサインインに必須レビューの省略を許可しました",
   "mergedChangeWhereItLives": "プロジェクトの保管先で {change} をマージしました",
   "mergedInCommit": "コミット {commit} でマージしました",
   "mergedInPull": "プルリクエスト {change} でマージしました",

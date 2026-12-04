@@ -2,6 +2,7 @@
   "mergeButtonAfterFixing": "Fusionar tras corregir los errores",
   "mergeButtonBatch": "Fusionar en el próximo lote",
   "mergeButtonBranch": "Fusionar la rama",
+  "mergeButtonOnceApproved": "Fusionar cuando se apruebe",
   "mergeButtonPullRequest": "Fusionar la solicitud de incorporación de cambios",
   "mergeButtonWhenChecksPass": "Fusionar cuando se superen las comprobaciones",
   "mergeContinues": "La tarea continúa después de esta fusión.",
@@ -11,6 +12,8 @@
   "mergeHeldUnpushed": "La rama de esta tarea tiene commits más recientes que no se insertaron. Fusionar vuelve cuando el tripulante los inserte y muestre esta tarjeta de nuevo.",
   "mergeRefusedEarlier": "Una versión anterior de Infinitary mostró esta tarjeta, así que no fusioné. Fusionar vuelve cuando la tarjeta se muestre de nuevo.",
   "mergeRefusedUnpushed": "La rama de esta tarea tiene commits más recientes que no se insertaron, así que no fusioné. El tripulante debe insertarlos y mostrar la tarjeta de nuevo.",
+  "mergeReviewChangesRunbook": "{who} pidió cambios en la solicitud de incorporación de cambios. Tu tripulación espera tu indicación. Para que responda sola a los comentarios de revisión, activa Comentarios de solicitudes de incorporación de cambios en Configuración, Manuales.",
+  "mergeReviewChangesRunbookUnnamed": "Un revisor pidió cambios en la solicitud de incorporación de cambios. Tu tripulación espera tu indicación. Para que responda sola a los comentarios de revisión, activa Comentarios de solicitudes de incorporación de cambios en Configuración, Manuales.",
   "mergeSetByFirstMate": "Lo configuró tu primer oficial para esta tarea.",
   "mergeSetInProject": "Se configura en los ajustes de este proyecto.",
   "mergeWaitsForReview": "Esta fusión espera a que respondas a la revisión:"

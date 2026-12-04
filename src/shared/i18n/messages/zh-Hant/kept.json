@@ -13,6 +13,10 @@
   "keptQueueOwn": "正在等待批次檢查：這個版本會和你其他已核准的變更一起合併，合成一個批次 pull request。你的合併會保留。檢查通過後，Infinitary 就會合併這個批次。",
   "keptRefused": "還不能合併：{place} 拒絕了它。你的合併會保留，等船員修正原因後會再次執行。",
   "keptRepair": "還不能合併：它在你核准卡片後又有變動。你的合併會保留，等船員確認內容仍是你核准的樣子後就會執行。",
+  "keptReview": "正在等待審查：合併要等 {who} 核准。你的合併會保留，核准後就會執行。",
+  "keptReviewChanges": "已要求修改：{who} 要求修改，合併要等他們的審查。你的合併會保留，核准後就會執行。",
+  "keptReviewChangesUnnamed": "已要求修改：一位審查者要求修改，合併要等審查。你的合併會保留，核准後就會執行。",
+  "keptReviewUnnamed": "正在等待審查：{place} 因為必要的核准而擋下合併。你的合併會保留，核准後就會執行。",
   "keptSignIn": "還不能合併：Infinitary 需要 {place} 的登入。你的合併會保留，等你重新登入後就會執行。",
   "keptUnclear": "還不能合併：{place} 沒有給出明確的回應。你的合併會保留，Infinitary 稍後會再試一次。"
 }

@@ -13,6 +13,10 @@
   "keptQueueOwn": "Waiting for the batch check: this version merges with your other approved changes, as one batch pull request. Your merge is kept. The app merges the batch after its checks pass.",
   "keptRefused": "Cannot merge yet: {place} refused it. Your merge is kept and runs again once its crewmate has fixed the cause.",
   "keptRepair": "Cannot merge yet: it changed after the card you approved. Your merge is kept and runs once its crewmate shows the work is still what you approved.",
+  "keptReview": "Waiting for review: the merge waits for {who} to approve it. Your merge is kept and runs once they approve.",
+  "keptReviewChanges": "Changes requested: {who} asked for changes, and the merge waits for their review. Your merge is kept and runs once they approve.",
+  "keptReviewChangesUnnamed": "Changes requested: a reviewer asked for changes, and the merge waits for their review. Your merge is kept and runs once it is approved.",
+  "keptReviewUnnamed": "Waiting for review: {place} holds the merge for a required approval. Your merge is kept and runs once it is approved.",
   "keptSignIn": "Cannot merge yet: the app's {place} sign-in is needed. Your merge is kept and runs once you sign in again.",
   "keptUnclear": "Cannot merge yet: {place} did not give a clear answer. Your merge is kept and the app tries again shortly."
 }

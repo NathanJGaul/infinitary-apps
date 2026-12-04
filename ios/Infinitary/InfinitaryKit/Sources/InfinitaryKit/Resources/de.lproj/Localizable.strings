@@ -1775,6 +1775,10 @@
 "keptQueueOwn" = "Wartet auf die Sammelprüfung: Diese Version wird mit deinen anderen bestätigten Änderungen zusammengeführt, als ein gebündelter Pull Request. Dein Zusammenführen bleibt vorgemerkt. Die App führt das Bündel zusammen, sobald seine Überprüfungen erfolgreich sind.";
 "keptRefused" = "Noch kein Zusammenführen möglich: %1$@ hat es abgelehnt. Dein Zusammenführen bleibt vorgemerkt und läuft erneut, sobald sein Crewmitglied die Ursache behoben hat.";
 "keptRepair" = "Noch kein Zusammenführen möglich: Es hat sich nach der Karte geändert, die du bestätigt hast. Dein Zusammenführen bleibt vorgemerkt und läuft, sobald sein Crewmitglied zeigt, dass die Arbeit noch dem entspricht, was du bestätigt hast.";
+"keptReview" = "Wartet auf Review: Das Zusammenführen wartet auf die Genehmigung von %1$@. Dein Zusammenführen bleibt vorgemerkt und läuft nach der Genehmigung.";
+"keptReviewChanges" = "Änderungen angefordert: %1$@ hat Änderungen angefordert, und das Zusammenführen wartet auf das Review. Dein Zusammenführen bleibt vorgemerkt und läuft nach der Genehmigung.";
+"keptReviewChangesUnnamed" = "Änderungen angefordert: Im Review wurden Änderungen angefordert, und das Zusammenführen wartet darauf. Dein Zusammenführen bleibt vorgemerkt und läuft nach der Genehmigung.";
+"keptReviewUnnamed" = "Wartet auf Review: %1$@ hält das Zusammenführen für eine erforderliche Genehmigung zurück. Dein Zusammenführen bleibt vorgemerkt und läuft nach der Genehmigung.";
 "keptSignIn" = "Noch kein Zusammenführen möglich: Die App braucht ihre Anmeldung bei %1$@. Dein Zusammenführen bleibt vorgemerkt und läuft, sobald du dich erneut anmeldest.";
 "keptUnclear" = "Noch kein Zusammenführen möglich: %1$@ hat keine eindeutige Antwort gegeben. Dein Zusammenführen bleibt vorgemerkt, und die App versucht es gleich noch einmal.";
 "knowledgePanelAbout" = "Worum es geht";
@@ -2008,6 +2012,7 @@
 "mergeButtonAfterFixing" = "Nach dem Beheben der Fehler zusammenführen";
 "mergeButtonBatch" = "Im nächsten Bündel zusammenführen";
 "mergeButtonBranch" = "Branch zusammenführen";
+"mergeButtonOnceApproved" = "Zusammenführen, sobald genehmigt";
 "mergeButtonPullRequest" = "Pull Request zusammenführen";
 "mergeButtonWhenChecksPass" = "Zusammenführen, sobald die Überprüfungen erfolgreich sind";
 "mergeContinues" = "Die Aufgabe geht nach diesem Zusammenführen weiter.";
@@ -2017,6 +2022,8 @@
 "mergeHeldUnpushed" = "Der Branch dieser Aufgabe hat neuere Commits, die nicht gepusht wurden. Zusammenführen ist wieder verfügbar, sobald das Crewmitglied sie pusht und diese Karte erneut zeigt.";
 "mergeRefusedEarlier" = "Eine frühere Version von Infinitary hat diese Karte gezeigt, deshalb habe ich nicht zusammengeführt. Zusammenführen ist wieder verfügbar, sobald die Karte erneut gezeigt wird.";
 "mergeRefusedUnpushed" = "Der Branch dieser Aufgabe hat neuere Commits, die nicht gepusht wurden, deshalb habe ich nicht zusammengeführt. Das Crewmitglied muss sie pushen und die Karte erneut zeigen.";
+"mergeReviewChangesRunbook" = "%1$@ hat Änderungen am Pull Request angefordert. Deine Crew wartet auf dein Wort. Damit sie selbst auf Review-Kommentare eingeht, schalte Pull-Request-Kommentare unter Einstellungen, Leitfäden ein.";
+"mergeReviewChangesRunbookUnnamed" = "Jemand hat im Review Änderungen am Pull Request angefordert. Deine Crew wartet auf dein Wort. Damit sie selbst auf Review-Kommentare eingeht, schalte Pull-Request-Kommentare unter Einstellungen, Leitfäden ein.";
 "mergeSetByFirstMate" = "Von deinem ersten Offizier für diese Aufgabe festgelegt.";
 "mergeSetInProject" = "In den Einstellungen dieses Projekts festgelegt.";
 "mergeWaitsForReview" = "Das Zusammenführen wartet auf deine Antworten zu diesen Review-Fragen:";
@@ -2024,6 +2031,8 @@
 "mergedChangeNewerOn" = "%1$@ auf %2$@ zusammengeführt, mit einem Push nach der freigegebenen Version";
 "mergedChangeOn" = "%1$@ auf %2$@ zusammengeführt";
 "mergedChangeOnHost" = "%1$@ beim Host des Projekts zusammengeführt";
+"mergedChangeSkippedReview" = "%1$@ auf %2$@ zusammengeführt. %2$@ ließ deine Anmeldung das Review überspringen, um das %3$@ gebeten wurde";
+"mergedChangeSkippedReviewUnnamed" = "%1$@ auf %2$@ zusammengeführt. %2$@ ließ deine Anmeldung das verlangte Review überspringen";
 "mergedChangeWhereItLives" = "%1$@ dort zusammengeführt, wo das Projekt liegt";
 "mergedInCommit" = "Im Commit %1$@ zusammengeführt";
 "mergedInPull" = "Im Pull Request %1$@ zusammengeführt";
@@ -5180,6 +5189,14 @@
 "settingsWebsiteSignInsSavedYesterday" = "gestern angemeldet";
 "settingsWebsiteSignInsStorage" = "Sie bleiben im Browserprofil dieses Computers, nicht im geschützten Speicher.";
 "settingsWebsiteSignInsUnreachable" = "%1$@ konnte gerade nicht nach seinen Websites gefragt werden.";
+"settleApprovalChanges" = "Änderungen angefordert";
+"settleApprovalChangesBy" = "Änderungen angefordert von %1$@";
+"settleApprovalLabel" = "Genehmigung";
+"settleApprovalNoOne" = "erforderlich, noch niemand angefragt";
+"settleApprovalSignInMaySkip" = "%1$@; deine Anmeldung darf ohne sie zusammenführen";
+"settleApprovalWaitsOn" = "wartet auf %1$@";
+"settleApprovalWaitsOnOwners" = "wartet auf %1$@ (Code-Verantwortliche)";
+"settleApprovalWaitsOnSomeOwners" = "wartet auf %2$@ (Code-Verantwortliche: %1$@)";
 "settleBranchOpenElsewhere" = "der Branch, in den es zusammengeführt wird, ist in einem anderen Ordner geöffnet – wechsle dort zuerst zu einem anderen Branch";
 "settleCannotMerge" = "Zusammenführen nicht möglich: %1$@";
 "settleCouldNotDiscard" = "Verwerfen nicht möglich: %1$@";
@@ -5383,10 +5400,14 @@
 "taskOverrideDirectionVersion" = "Wegen deiner Vorgabe d:%1$@ halten diese Punkte diese Version nicht mehr zurück: %2$@. Das gilt, bis die Vorgabe eine neue Revision bekommt oder zurückgezogen wird: „%3$@“";
 "taskPinPin" = "Anheften";
 "taskPinUnpin" = "Nicht mehr anheften";
+"taskPostureChangesRequested" = "Änderungen angefordert von %1$@";
+"taskPostureChangesRequestedUnnamed" = "Änderungen angefordert";
 "taskPostureMaintainers" = "Wartet auf die Maintainer";
 "taskPosturePutOffDate" = "Bis zu einer festgelegten Zeit verschoben";
 "taskPosturePutOffEvent" = "Bis zu einem Ereignis von %1$@ verschoben";
 "taskPosturePutOffWord" = "Verschoben, bis du es sagst";
+"taskPostureReview" = "Wartet auf das Review von %1$@";
+"taskPostureReviewUnnamed" = "Wartet auf ein erforderliches Review";
 "taskPostureWaitingFor" = "Wartet auf %1$@";
 "taskQueueWaitEvent" = "Wartet auf %1$@";
 "taskQueueWaitPlanParts" = "Wartet, bis die Teile des Plans angelegt sind";

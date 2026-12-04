@@ -13,6 +13,10 @@
   "keptQueueOwn": "En attente de la vérification groupée : cette version est fusionnée avec vos autres modifications approuvées, en une seule demande de tirage groupée. Votre fusion est conservée. L’app fusionne le lot une fois ses vérifications réussies.",
   "keptRefused": "Fusion impossible pour l’instant : {place} l’a refusée. Votre fusion est conservée et s’exécutera de nouveau dès que son équipier aura corrigé la cause.",
   "keptRepair": "Fusion impossible pour l’instant : elle a changé après la carte que vous avez approuvée. Votre fusion est conservée et s’exécutera dès que son équipier aura montré que le travail est toujours celui que vous avez approuvé.",
+  "keptReview": "En attente de revue : la fusion attend l’approbation de {who}. Votre fusion est conservée et s’exécutera une fois approuvée.",
+  "keptReviewChanges": "Modifications demandées : {who} a demandé des modifications, et la fusion attend sa revue. Votre fusion est conservée et s’exécutera une fois approuvée.",
+  "keptReviewChangesUnnamed": "Modifications demandées : un relecteur a demandé des modifications, et la fusion attend sa revue. Votre fusion est conservée et s’exécutera une fois approuvée.",
+  "keptReviewUnnamed": "En attente de revue : {place} retient la fusion pour une approbation requise. Votre fusion est conservée et s’exécutera une fois approuvée.",
   "keptSignIn": "Fusion impossible pour l’instant : la connexion {place} de l’app est nécessaire. Votre fusion est conservée et s’exécutera dès que vous vous reconnecterez.",
   "keptUnclear": "Fusion impossible pour l’instant : {place} n’a pas donné de réponse claire. Votre fusion est conservée et l’app réessaie sous peu."
 }

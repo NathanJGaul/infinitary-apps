@@ -1775,6 +1775,10 @@
 "keptQueueOwn" = "일괄 검사를 기다려요: 이 버전은 승인된 다른 변경과 함께 하나의 일괄 끌어오기 요청으로 병합돼요. 병합 승인은 유지돼요. 검사를 통과하면 앱이 일괄 끌어오기 요청을 병합해요.";
 "keptRefused" = "아직 병합할 수 없어요: %1$@에서 거부했어요. 병합 승인은 유지되며, 선원이 원인을 고치면 다시 병합해요.";
 "keptRepair" = "아직 병합할 수 없어요: 승인한 카드 이후에 바뀌었어요. 병합 승인은 유지되며, 선원이 승인한 작업 그대로임을 보여 주면 병합해요.";
+"keptReview" = "검토를 기다려요: 병합은 %1$@님의 승인을 기다려요. 병합 승인은 유지되며, 승인되면 병합해요.";
+"keptReviewChanges" = "변경 요청됨: %1$@님이 변경을 요청해서 병합은 검토를 기다려요. 병합 승인은 유지되며, 승인되면 병합해요.";
+"keptReviewChangesUnnamed" = "변경 요청됨: 검토자가 변경을 요청해서 병합은 검토를 기다려요. 병합 승인은 유지되며, 승인되면 병합해요.";
+"keptReviewUnnamed" = "검토를 기다려요: 필수 승인 때문에 %1$@에서 병합을 막고 있어요. 병합 승인은 유지되며, 승인되면 병합해요.";
 "keptSignIn" = "아직 병합할 수 없어요: 앱의 %1$@ 로그인이 필요해요. 병합 승인은 유지되며, 다시 로그인하면 병합해요.";
 "keptUnclear" = "아직 병합할 수 없어요: %1$@에서 분명한 답을 주지 않았어요. 병합 승인은 유지되며, 앱이 곧 다시 시도해요.";
 "knowledgePanelAbout" = "다루는 개념";
@@ -2008,6 +2012,7 @@
 "mergeButtonAfterFixing" = "오류를 고친 뒤 병합";
 "mergeButtonBatch" = "다음 일괄 끌어오기 요청으로 병합";
 "mergeButtonBranch" = "분기 병합";
+"mergeButtonOnceApproved" = "승인되면 병합";
 "mergeButtonPullRequest" = "끌어오기 요청 병합";
 "mergeButtonWhenChecksPass" = "검사를 통과하면 병합";
 "mergeContinues" = "이 병합 뒤에도 작업은 계속돼요.";
@@ -2017,6 +2022,8 @@
 "mergeHeldUnpushed" = "이 작업의 브랜치에 푸시되지 않은 새 커밋이 있어요. 선원이 그 커밋을 푸시하고 이 카드를 다시 보여 주면 병합이 다시 생겨요.";
 "mergeRefusedEarlier" = "이전 버전의 Infinitary가 이 카드를 보여 줘서 병합하지 않았어요. 카드가 다시 표시되면 병합이 다시 생겨요.";
 "mergeRefusedUnpushed" = "이 작업의 브랜치에 푸시되지 않은 새 커밋이 있어서 병합하지 않았어요. 선원이 그 커밋을 푸시하고 카드를 다시 보여 줘야 해요.";
+"mergeReviewChangesRunbook" = "%1$@님이 끌어오기 요청에 변경을 요청했어요. 크루는 지시를 기다려요. 검토 댓글에 크루가 직접 대응하게 하려면 설정의 런북에서 '끌어오기 요청 댓글'을 켜세요.";
+"mergeReviewChangesRunbookUnnamed" = "검토자가 끌어오기 요청에 변경을 요청했어요. 크루는 지시를 기다려요. 검토 댓글에 크루가 직접 대응하게 하려면 설정의 런북에서 '끌어오기 요청 댓글'을 켜세요.";
 "mergeSetByFirstMate" = "일등항해사가 이 작업에 맞춰 정했어요.";
 "mergeSetInProject" = "이 프로젝트의 설정에서 정했어요.";
 "mergeWaitsForReview" = "이 병합은 검토에 대한 답을 기다려요:";
@@ -2024,6 +2031,8 @@
 "mergedChangeNewerOn" = "%2$@에서 %1$@ 병합됨, 승인된 버전 이후의 푸시가 포함됨";
 "mergedChangeOn" = "%2$@에서 %1$@ 병합됨";
 "mergedChangeOnHost" = "프로젝트 호스트에서 %1$@ 병합됨";
+"mergedChangeSkippedReview" = "%2$@에서 %1$@ 병합됨. %2$@이(가) 내 로그인에 %3$@에게 요청한 리뷰를 건너뛰도록 허용했습니다";
+"mergedChangeSkippedReviewUnnamed" = "%2$@에서 %1$@ 병합됨. %2$@이(가) 내 로그인에 필수 리뷰를 건너뛰도록 허용했습니다";
 "mergedChangeWhereItLives" = "프로젝트가 있는 곳에서 %1$@ 병합됨";
 "mergedInCommit" = "커밋 %1$@에서 병합됨";
 "mergedInPull" = "끌어오기 요청 %1$@에서 병합됨";
@@ -5182,6 +5191,14 @@
 "settingsWebsiteSignInsSavedYesterday" = "어제 로그인함";
 "settingsWebsiteSignInsStorage" = "이 로그인은 보호된 저장소가 아니라 그 컴퓨터의 브라우저 프로필에 보관됩니다.";
 "settingsWebsiteSignInsUnreachable" = "지금은 %1$@에 사이트 목록을 물어볼 수 없었어요.";
+"settleApprovalChanges" = "변경 요청됨";
+"settleApprovalChangesBy" = "%1$@님이 변경 요청";
+"settleApprovalLabel" = "승인";
+"settleApprovalNoOne" = "필수, 아직 요청받은 사람 없음";
+"settleApprovalSignInMaySkip" = "%1$@. 내 로그인으로는 이것 없이 병합할 수 있습니다";
+"settleApprovalWaitsOn" = "%1$@ 기다리는 중";
+"settleApprovalWaitsOnOwners" = "%1$@ 기다리는 중(코드 소유자)";
+"settleApprovalWaitsOnSomeOwners" = "%2$@ 기다리는 중(코드 소유자: %1$@)";
 "settleBranchOpenElsewhere" = "병합할 분기가 다른 폴더에서 열려 있어요. 먼저 그 폴더를 다른 분기로 바꾸세요";
 "settleCannotMerge" = "병합할 수 없어요: %1$@";
 "settleCouldNotDiscard" = "폐기하지 못했어요: %1$@";
@@ -5385,10 +5402,14 @@
 "taskOverrideDirectionVersion" = "지침 d:%1$@ 덕분에 이 버전은 다음 보류를 넘어가요: %2$@. 지침이 수정되거나 폐기될 때까지 유효해요: “%3$@”";
 "taskPinPin" = "고정";
 "taskPinUnpin" = "고정 해제";
+"taskPostureChangesRequested" = "%1$@님이 변경 요청";
+"taskPostureChangesRequestedUnnamed" = "변경 요청됨";
 "taskPostureMaintainers" = "메인테이너 기다리는 중";
 "taskPosturePutOffDate" = "정한 시각까지 미룸";
 "taskPosturePutOffEvent" = "%1$@의 이벤트까지 미룸";
 "taskPosturePutOffWord" = "선장님 말씀이 있을 때까지 미룸";
+"taskPostureReview" = "%1$@님의 검토 기다리는 중";
+"taskPostureReviewUnnamed" = "필수 검토 기다리는 중";
 "taskPostureWaitingFor" = "%1$@ 기다리는 중";
 "taskQueueWaitEvent" = "%1$@ 대기 중";
 "taskQueueWaitPlanParts" = "계획의 부분 생성 대기 중";

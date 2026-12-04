@@ -3,6 +3,8 @@
   "mergedChangeNewerOn": "Merged {change} on {place}, with a push made after the approved version",
   "mergedChangeOn": "Merged {change} on {place}",
   "mergedChangeOnHost": "Merged {change} on the project's host",
+  "mergedChangeSkippedReview": "Merged {change} on {place}. {place} let your sign-in skip the review {who} was asked for",
+  "mergedChangeSkippedReviewUnnamed": "Merged {change} on {place}. {place} let your sign-in skip the review it requires",
   "mergedChangeWhereItLives": "Merged {change} where the project lives",
   "mergedInCommit": "Merged in commit {commit}",
   "mergedInPull": "Merged in pull request {change}",

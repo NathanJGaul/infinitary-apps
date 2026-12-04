@@ -1,5 +1,6 @@
 import type { Card } from "@shared/cards";
 import { describe, expect, it } from "vitest";
+import { settleLines } from "../../../tests/helpers/crewHarness";
 import {
   HEAD,
   PR,
@@ -433,6 +434,97 @@ describe("a kept merge held by the branch rules (INF-4360)", () => {
         outcome: expect.stringContaining(`prepare check_change skipRules at ${HEAD}`),
       }),
     ]);
+  });
+});
+
+// INF-8759: a person's report that merge cards offered "Merge the pull
+// request" while a code owner's approval was still required. The captain's
+// approved plan: "A kept merge held by a review waits on a new review wait,
+// read every 5 minutes. It merges at the approved version once the host
+// reads it clean", and Activity says the merge waits for their review.
+describe("a kept merge held by a review the host requires (INF-8759)", () => {
+  const REFUSAL = "Cannot merge yet: GitHub holds #71 for a review (required: @acme/web-owners).";
+  function awaitingOwners(): SettleWorld {
+    const world = approved();
+    seedDelivery(world.tasks, TASK, {
+      pullReview: {
+        state: "required",
+        waitsOn: [{ name: "acme/web-owners", team: true, codeOwner: true }],
+        number: PR,
+        head: HEAD,
+        at: 900,
+      },
+    });
+    world.merge = async () => ({ ok: false, text: REFUSAL, stop: "review" });
+    return world;
+  }
+
+  it("waits on the review, read again in five minutes, and Activity names who it waits for", async () => {
+    const world = awaitingOwners();
+    await world.settle.reportCardSettle(TASK, "merge-pr");
+    expect(approvalOf(world)).toMatchObject({
+      status: "standing",
+      waiting: { on: "review", head: HEAD },
+      retryAt: 1_000 + 5 * 60_000,
+    });
+    expect(settleLines(world.tasks, TASK)).toContain(
+      "Waiting for review: the merge waits for @acme/web-owners to approve it. Your merge is kept and runs once they approve.",
+    );
+    expect([...world.cards.values()]).toEqual([]);
+  });
+
+  it("tells the first mate nothing is needed from the crew and never to push just to update the branch", async () => {
+    const world = awaitingOwners();
+    const click = await world.settle.reportCardSettle(TASK, "merge-pr");
+    expect(click.text).toContain(REFUSAL);
+    expect(click.text).toContain("Nothing is needed from the crewmate");
+    expect(click.text).toContain(
+      "pushes nothing just to bring the branch up to date while the review is pending unless GitHub reads it behind",
+    );
+  });
+
+  it("keeps the steer to the merge card that skips the rules when the sign-in may skip them", async () => {
+    const world = awaitingOwners();
+    world.merge = async () => ({
+      ok: false,
+      text: REFUSAL,
+      stop: "review",
+      skip: { may: true, rules: [{ ruleset: "main", rule: "a code owner's review" }] },
+    });
+    const click = await world.settle.reportCardSettle(TASK, "merge-pr");
+    expect(approvalOf(world)?.waiting?.on).toBe("review");
+    expect(click.text).toContain(`prepare check_change skipRules at ${HEAD}`);
+    expect(click.text).toContain("a code owner's review (main)");
+  });
+
+  it("names who asked for changes while a changes request holds it", async () => {
+    const world = awaitingOwners();
+    seedDelivery(world.tasks, TASK, {
+      pullReview: {
+        state: "changes-requested",
+        changesBy: [{ name: "bob" }],
+        number: PR,
+        head: HEAD,
+        at: 900,
+      },
+    });
+    await world.settle.reportCardSettle(TASK, "merge-pr");
+    expect(settleLines(world.tasks, TASK)).toContain(
+      "Changes requested: @bob asked for changes, and the merge waits for their review. Your merge is kept and runs once they approve.",
+    );
+  });
+
+  it("merges the approved version once the host reads it clean", async () => {
+    const world = awaitingOwners();
+    await world.settle.reportCardSettle(TASK, "merge-pr");
+    let guarded: MergeGuard | undefined;
+    world.merge = async (guard) => {
+      guarded = guard;
+      return { ok: true, text: `Merged #${PR} on GitHub.`, receipt: { head: HEAD } };
+    };
+    await world.kept.runMergeAuthorization(TASK);
+    expect(guarded?.head).toBe(HEAD);
+    expect(approvalOf(world)).toMatchObject({ status: "consumed", receipt: { head: HEAD } });
   });
 });
 

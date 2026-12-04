@@ -206,6 +206,13 @@ export type ForgePull = {
    */
   maintainerCanModify?: true;
   readiness: ForgeReadiness;
+  /**
+   * Whether a person's review still holds it (docs/forge.md, "A review the
+   * host requires"), read only for an open pull request its host does not
+   * read clean; absent where the host has no reviews or it was not read. A
+   * failed read is `unknown`, never `none`.
+   */
+  review?: import("@shared/pullReview").PullReview;
   mergeable?: boolean | null;
   mergeableState?: string;
   /**

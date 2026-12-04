@@ -716,6 +716,11 @@ try {
       row(2957, "Proof the menus", { ...started(38), ...posture({ state: "idle", reason: "inactive", outside: "the printer" }), parentId: "t-2956" }),
       row(2958, "Hang the signs", { ...started(36), ...posture({ state: "idle", reason: "inactive", outside: "the sign maker" }) }),
       row(2959, "Letter the signs", { ...started(34), ...running, parentId: "t-2958" }),
+      // INF-8759: a kept merge waiting on the review its host requires reads the review's own words.
+      row(2960, "Merge the invite expiry", { ...started(32),
+        ...posture({ state: "idle", reason: "inactive", outside: "@alice", review: { state: "required", who: "@alice" } }) }),
+      row(2961, "Merge the search fix", { ...started(30),
+        ...posture({ state: "idle", reason: "inactive", outside: "@bob", review: { state: "changes", who: "@bob" } }) }),
     ], projects: [project("p-inf", "INF", "Infinitary", "infinitary")] };
     return { readings: [read("several projects", several, "", []), read("one project", single, "", []),
       read("tasks resting at Working's end", resting, "", []),

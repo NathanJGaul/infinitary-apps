@@ -593,6 +593,12 @@ The captain's merge click on a merge card is an approval of that change, and a r
 - **The host's merge queue (INF-3759 piece 5).**
   On a GitHub branch with a merge queue of its own, GitHub takes the merge the attempt sent into that queue instead of merging it, and the approval waits on `host-queue` with no card and no wake.
   The host reads the queue again at most five minutes apart, before any gate above, and sends nothing meanwhile; GitHub's merge spends the approval, and a version GitHub removed waits on `host-removed` until a declared repair, the crewmate's answer to the removal or the captain's click sends one again ([the forge seam](forge.md), "The host's merge queue").
+- **A review the host requires (INF-8759).**
+  When the host holds the approved pull request for a person's review - an approval its rules require, or a reviewer's changes request - the approval waits on `review` in place of the branch-rules wait `protected`, with no card.
+  A sign-in the host lets merge without the review is offered the plain merge words, with the Approval state saying so, and its click merges at once (the captain's answer to INF-8780's finding f1).
+  The host reads the pull request again every five minutes, and merges the approved version on its own once the host reads it clean; a pull request that moved past it waits on `repair` as any other.
+  The task rests under Waiting on others, its word naming the reviewers, and Activity says the merge waits for their review ([the forge seam](forge.md), "A review the host requires").
+  The first mate hears of the wait once per version: when the captain's sign-in may skip the rules that hold it, the note steers the crewmate to its skip merge card, as the branch-rules wait does; otherwise nothing is needed from the crew, and the crewmate pushes nothing just to bring the branch up to date unless the host reads it behind.
 - **No card after the click (INF-2913).**
   A captain's merge click on any project, on any merge card, takes the card away and the host puts up no card of its own while the merge waits, goes through or stops; the captain's words: "only show a card if the merge went wrong and needs the user's decision".
   Activity's one folding line says what became of the click (`settleLine`, `keptFeedLine`), and the host's sign-in card stays the one card for a refused sign-in.

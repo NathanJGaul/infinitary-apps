@@ -1775,6 +1775,10 @@
 "keptQueueOwn" = "正在等待批次檢查：這個版本會和你其他已核准的變更一起合併，合成一個批次 pull request。你的合併會保留。檢查通過後，Infinitary 就會合併這個批次。";
 "keptRefused" = "還不能合併：%1$@ 拒絕了它。你的合併會保留，等船員修正原因後會再次執行。";
 "keptRepair" = "還不能合併：它在你核准卡片後又有變動。你的合併會保留，等船員確認內容仍是你核准的樣子後就會執行。";
+"keptReview" = "正在等待審查：合併要等 %1$@ 核准。你的合併會保留，核准後就會執行。";
+"keptReviewChanges" = "已要求修改：%1$@ 要求修改，合併要等他們的審查。你的合併會保留，核准後就會執行。";
+"keptReviewChangesUnnamed" = "已要求修改：一位審查者要求修改，合併要等審查。你的合併會保留，核准後就會執行。";
+"keptReviewUnnamed" = "正在等待審查：%1$@ 因為必要的核准而擋下合併。你的合併會保留，核准後就會執行。";
 "keptSignIn" = "還不能合併：Infinitary 需要 %1$@ 的登入。你的合併會保留，等你重新登入後就會執行。";
 "keptUnclear" = "還不能合併：%1$@ 沒有給出明確的回應。你的合併會保留，Infinitary 稍後會再試一次。";
 "knowledgePanelAbout" = "關於";
@@ -2008,6 +2012,7 @@
 "mergeButtonAfterFixing" = "修正錯誤後合併";
 "mergeButtonBatch" = "隨下一個批次合併";
 "mergeButtonBranch" = "合併分支";
+"mergeButtonOnceApproved" = "核准後合併";
 "mergeButtonPullRequest" = "合併 pull request";
 "mergeButtonWhenChecksPass" = "檢查通過後合併";
 "mergeContinues" = "這次合併後，任務會繼續進行。";
@@ -2017,6 +2022,8 @@
 "mergeHeldUnpushed" = "這個任務的分支有尚未推送的較新提交。船員推送它們並重新顯示這張卡片後，合併按鈕會回來。";
 "mergeRefusedEarlier" = "這張卡片是由較早版本的 Infinitary 顯示的，所以我沒有合併。卡片重新顯示後，合併按鈕會回來。";
 "mergeRefusedUnpushed" = "這個任務的分支有尚未推送的較新提交，所以我沒有合併。船員需要推送它們並重新顯示卡片。";
+"mergeReviewChangesRunbook" = "%1$@ 要求修改這個 pull request。你的船員會等你的指示。若要讓它自行回應審查留言，請在設定的作業手冊中開啟「pull request 留言」。";
+"mergeReviewChangesRunbookUnnamed" = "一位審查者要求修改這個 pull request。你的船員會等你的指示。若要讓它自行回應審查留言，請在設定的作業手冊中開啟「pull request 留言」。";
 "mergeSetByFirstMate" = "由你的大副為這項任務設定。";
 "mergeSetInProject" = "依這個專案的設定。";
 "mergeWaitsForReview" = "此合併會等你回答審查的問題：";
@@ -2024,6 +2031,8 @@
 "mergedChangeNewerOn" = "已在 %2$@ 合併 %1$@，其中包含核准版本之後的推送";
 "mergedChangeOn" = "已在 %2$@ 合併 %1$@";
 "mergedChangeOnHost" = "已在專案的主機上合併 %1$@";
+"mergedChangeSkippedReview" = "已在 %2$@ 合併 %1$@。%2$@ 允許你的登入帳號略過向 %3$@ 請求的審查";
+"mergedChangeSkippedReviewUnnamed" = "已在 %2$@ 合併 %1$@。%2$@ 允許你的登入帳號略過它要求的審查";
 "mergedChangeWhereItLives" = "已在專案所在處合併 %1$@";
 "mergedInCommit" = "已透過提交 %1$@ 合併";
 "mergedInPull" = "已透過 pull request %1$@ 合併";
@@ -5180,6 +5189,14 @@
 "settingsWebsiteSignInsSavedYesterday" = "昨天登入";
 "settingsWebsiteSignInsStorage" = "它們保存在那台電腦的瀏覽器設定檔中，不在受保護的儲存空間中。";
 "settingsWebsiteSignInsUnreachable" = "目前無法向 %1$@ 詢問它的網站。";
+"settleApprovalChanges" = "已要求修改";
+"settleApprovalChangesBy" = "%1$@ 要求修改";
+"settleApprovalLabel" = "核准";
+"settleApprovalNoOne" = "必要，尚未請人審查";
+"settleApprovalSignInMaySkip" = "%1$@；你的登入帳號可以不經此核准直接合併";
+"settleApprovalWaitsOn" = "等待 %1$@";
+"settleApprovalWaitsOnOwners" = "等待 %1$@（程式碼擁有者）";
+"settleApprovalWaitsOnSomeOwners" = "等待 %2$@（程式碼擁有者：%1$@）";
 "settleBranchOpenElsewhere" = "要合併進的分支在另一個資料夾中開啟著，請先把那個資料夾切換到其他分支";
 "settleCannotMerge" = "無法合併：%1$@";
 "settleCouldNotDiscard" = "無法捨棄：%1$@";
@@ -5383,10 +5400,14 @@
 "taskOverrideDirectionVersion" = "你的指引 d:%1$@ 讓這個版本越過%2$@的暫緩，直到它被修訂或停用：「%3$@」";
 "taskPinPin" = "釘選";
 "taskPinUnpin" = "取消釘選";
+"taskPostureChangesRequested" = "%1$@ 要求修改";
+"taskPostureChangesRequestedUnnamed" = "已要求修改";
 "taskPostureMaintainers" = "正在等待維護者";
 "taskPosturePutOffDate" = "已延後到設定的時間";
 "taskPosturePutOffEvent" = "已延後到 %1$@ 傳來事件";
 "taskPosturePutOffWord" = "已延後，等你發話";
+"taskPostureReview" = "正在等待 %1$@ 審查";
+"taskPostureReviewUnnamed" = "正在等待必要的審查";
 "taskPostureWaitingFor" = "正在等待 %1$@";
 "taskQueueWaitEvent" = "正在等待 %1$@";
 "taskQueueWaitPlanParts" = "正在等待建立計畫的各個部分";

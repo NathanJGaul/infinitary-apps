@@ -3,6 +3,8 @@
   "mergedChangeNewerOn": "已在 {place} 合併 {change}，其中包含核准版本之後的推送",
   "mergedChangeOn": "已在 {place} 合併 {change}",
   "mergedChangeOnHost": "已在專案的主機上合併 {change}",
+  "mergedChangeSkippedReview": "已在 {place} 合併 {change}。{place} 允許你的登入帳號略過向 {who} 請求的審查",
+  "mergedChangeSkippedReviewUnnamed": "已在 {place} 合併 {change}。{place} 允許你的登入帳號略過它要求的審查",
   "mergedChangeWhereItLives": "已在專案所在處合併 {change}",
   "mergedInCommit": "已透過提交 {commit} 合併",
   "mergedInPull": "已透過 pull request {change} 合併",

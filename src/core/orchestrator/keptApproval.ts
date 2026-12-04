@@ -59,6 +59,7 @@ function waitOf(result: SettleOutcome, undecided: boolean): MergeWait {
     case "checks":
       return "checks";
     case "protected":
+    case "review":
     case "computing":
     case "draft":
     case "sign-in":

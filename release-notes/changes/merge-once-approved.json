@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "merge-once-approved",
+      "kind": "feature",
+      "area": "cards",
+      "title": "A merge waits for the review your project's host still requires",
+      "body": "When GitHub, GitLab or Bitbucket still needs a person's review before a pull request can merge, its merge card says Merge once approved and names who it waits on, or who asked for changes. Your click is kept: the task waits on those reviewers, and the change merges once they approve. A sign-in GitHub lets merge without the review keeps Merge the pull request, its Approval line says so, and its click merges at once.",
+      "picture": {
+        "dark": "merge-once-approved-dark.webp",
+        "light": "merge-once-approved-light.webp",
+        "alt": "A merge card whose button reads Merge once approved, with an Approval line that waits on @alice"
+      },
+      "docsSite": ["cards-and-decisions"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

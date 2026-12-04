@@ -66,6 +66,15 @@ export const workPostureSchema = z.object({
    * an event put-off's integration, or the owner its crewmate declared outside.
    */
   outside: z.string().optional(),
+  /**
+   * A kept merge waits for a review the host requires (docs/forge.md, "A
+   * review the host requires"): `required` an approval, `changes` a changes
+   * request; `who` names the reviewers, absent when the host names no one.
+   * `outside` names them too, or the host, for views that read only it.
+   */
+  review: z
+    .object({ state: z.enum(["required", "changes"]), who: z.string().min(1).optional() })
+    .optional(),
 });
 export type WorkPosture = z.infer<typeof workPostureSchema>;
 
@@ -81,6 +90,12 @@ export function workPostureLabel(posture: WorkPosture): string {
     return m.taskPosturePutOffEvent({ source: posture.outside });
   if (posture.putOff === "date") return m.taskPosturePutOffDate();
   if (posture.putOff === "word") return m.taskPosturePutOffWord();
+  if (posture.review) {
+    const { state, who } = posture.review;
+    if (state === "changes")
+      return who ? m.taskPostureChangesRequested({ who }) : m.taskPostureChangesRequestedUnnamed();
+    return who ? m.taskPostureReview({ who }) : m.taskPostureReviewUnnamed();
+  }
   if (posture.outside) return m.taskPostureWaitingFor({ who: posture.outside });
   if (posture.reason === "checks" && posture.batch) return "Waiting for the batch check";
   if (posture.atProvider) return AT_PROVIDER_WORDS[posture.atProvider];

@@ -1,4 +1,12 @@
 {
+  "settleApprovalChanges": "طُلبت تغييرات",
+  "settleApprovalChangesBy": "طلب {who} تغييرات",
+  "settleApprovalLabel": "الموافقة",
+  "settleApprovalNoOne": "مطلوبة، ولم يُطلب من أحد بعد",
+  "settleApprovalSignInMaySkip": "{state}؛ يمكن لتسجيل دخولك الدمج من دونها",
+  "settleApprovalWaitsOn": "بانتظار {who}",
+  "settleApprovalWaitsOnOwners": "بانتظار {who} (مالكو الشيفرة)",
+  "settleApprovalWaitsOnSomeOwners": "بانتظار {who} (مالكو الشيفرة: {owners})",
   "settleBranchOpenElsewhere": "الفرع الذي يُدمج فيه مفتوح في مجلد آخر - بدّل ذلك المجلد إلى فرع آخر أولًا",
   "settleCannotMerge": "تعذّر الدمج: {problem}",
   "settleCouldNotDiscard": "تعذّر التجاهل: {problem}",

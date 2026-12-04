@@ -1775,6 +1775,10 @@
 "keptQueueOwn" = "في انتظار فحص الدفعة: تُدمج هذه النسخة مع تغييراتك الأخرى الموافق عليها في طلب سحب مجمّع واحد. قرار الدمج محفوظ. يدمج التطبيق الدفعة بعد نجاح فحوصاتها.";
 "keptRefused" = "تعذّر الدمج حاليًا: رفضه %1$@. قرار الدمج محفوظ، ويُنفَّذ مجددًا بعد أن يصلح فرد الطاقم السبب.";
 "keptRepair" = "تعذّر الدمج حاليًا: تغيّر بعد البطاقة التي وافقت عليها. قرار الدمج محفوظ، ويُنفَّذ بعد أن يُثبت فرد الطاقم أن العمل لا يزال كما وافقت عليه.";
+"keptReview" = "بانتظار المراجعة: ينتظر الدمج موافقة %1$@. قرار الدمج محفوظ، ويُنفَّذ بعد الموافقة.";
+"keptReviewChanges" = "طُلبت تغييرات: طلب %1$@ تغييرات، وينتظر الدمج مراجعته. قرار الدمج محفوظ، ويُنفَّذ بعد الموافقة.";
+"keptReviewChangesUnnamed" = "طُلبت تغييرات: طلب أحد المراجعين تغييرات، وينتظر الدمج مراجعته. قرار الدمج محفوظ، ويُنفَّذ بعد الموافقة.";
+"keptReviewUnnamed" = "بانتظار المراجعة: يوقف %1$@ الدمج لموافقة مطلوبة. قرار الدمج محفوظ، ويُنفَّذ بعد الموافقة.";
 "keptSignIn" = "تعذّر الدمج حاليًا: يلزم تسجيل دخول التطبيق إلى %1$@. قرار الدمج محفوظ، ويُنفَّذ بعد أن تسجّل الدخول مجددًا.";
 "keptUnclear" = "تعذّر الدمج حاليًا: لم يُعطِ %1$@ إجابة واضحة. قرار الدمج محفوظ، وسيحاول التطبيق مجددًا بعد قليل.";
 "knowledgePanelAbout" = "عمّ تتحدث";
@@ -2008,6 +2012,7 @@
 "mergeButtonAfterFixing" = "الدمج بعد إصلاح الأخطاء";
 "mergeButtonBatch" = "الدمج في الدفعة التالية";
 "mergeButtonBranch" = "دمج الفرع";
+"mergeButtonOnceApproved" = "الدمج بعد الموافقة";
 "mergeButtonPullRequest" = "دمج طلب السحب";
 "mergeButtonWhenChecksPass" = "الدمج عند نجاح الفحوصات";
 "mergeContinues" = "تستمر المهمة بعد هذا الدمج.";
@@ -2017,6 +2022,8 @@
 "mergeHeldUnpushed" = "يحتوي فرع هذه المهمة على إيداعات أحدث لم تُدفع. يعود الدمج عندما يدفعها فرد الطاقم ويعرض هذه البطاقة من جديد.";
 "mergeRefusedEarlier" = "عرضت نسخة سابقة من Infinitary هذه البطاقة، لذلك لم أدمج. يعود الدمج عندما تُعرض البطاقة من جديد.";
 "mergeRefusedUnpushed" = "يحتوي فرع هذه المهمة على إيداعات أحدث لم تُدفع، لذلك لم أدمج. على فرد الطاقم أن يدفعها ويعرض البطاقة من جديد.";
+"mergeReviewChangesRunbook" = "طلب %1$@ تغييرات على طلب السحب. ينتظر طاقمك كلمتك. لكي يرد بنفسه على تعليقات المراجعة، شغّل «تعليقات طلبات السحب» من الإعدادات، أدلة التشغيل.";
+"mergeReviewChangesRunbookUnnamed" = "طلب أحد المراجعين تغييرات على طلب السحب. ينتظر طاقمك كلمتك. لكي يرد بنفسه على تعليقات المراجعة، شغّل «تعليقات طلبات السحب» من الإعدادات، أدلة التشغيل.";
 "mergeSetByFirstMate" = "ضبطه نائب القبطان لهذه المهمة.";
 "mergeSetInProject" = "مضبوط في إعدادات هذا المشروع.";
 "mergeWaitsForReview" = "ينتظر هذا الدمج إجابتك عن المراجعة:";
@@ -2024,6 +2031,8 @@
 "mergedChangeNewerOn" = "دُمج %1$@ على %2$@ مع دفع أُجري بعد النسخة المعتمدة";
 "mergedChangeOn" = "دُمج %1$@ على %2$@";
 "mergedChangeOnHost" = "دُمج %1$@ على مستضيف المشروع";
+"mergedChangeSkippedReview" = "دُمج %1$@ على %2$@. سمح %2$@ لتسجيل دخولك بتخطي المراجعة المطلوبة من %3$@";
+"mergedChangeSkippedReviewUnnamed" = "دُمج %1$@ على %2$@. سمح %2$@ لتسجيل دخولك بتخطي المراجعة التي يتطلبها";
 "mergedChangeWhereItLives" = "دُمج %1$@ حيث يُستضاف المشروع";
 "mergedInCommit" = "دُمج في الإيداع %1$@";
 "mergedInPull" = "دُمج في طلب السحب %1$@";
@@ -5180,6 +5189,14 @@
 "settingsWebsiteSignInsSavedYesterday" = "سُجّل الدخول أمس";
 "settingsWebsiteSignInsStorage" = "تبقى في ملف متصفح ذلك الحاسوب، لا في التخزين المحمي.";
 "settingsWebsiteSignInsUnreachable" = "تعذّر سؤال %1$@ عن مواقعه الآن.";
+"settleApprovalChanges" = "طُلبت تغييرات";
+"settleApprovalChangesBy" = "طلب %1$@ تغييرات";
+"settleApprovalLabel" = "الموافقة";
+"settleApprovalNoOne" = "مطلوبة، ولم يُطلب من أحد بعد";
+"settleApprovalSignInMaySkip" = "%1$@؛ يمكن لتسجيل دخولك الدمج من دونها";
+"settleApprovalWaitsOn" = "بانتظار %1$@";
+"settleApprovalWaitsOnOwners" = "بانتظار %1$@ (مالكو الشيفرة)";
+"settleApprovalWaitsOnSomeOwners" = "بانتظار %2$@ (مالكو الشيفرة: %1$@)";
 "settleBranchOpenElsewhere" = "الفرع الذي يُدمج فيه مفتوح في مجلد آخر - بدّل ذلك المجلد إلى فرع آخر أولًا";
 "settleCannotMerge" = "تعذّر الدمج: %1$@";
 "settleCouldNotDiscard" = "تعذّر التجاهل: %1$@";
@@ -5383,10 +5400,14 @@
 "taskOverrideDirectionVersion" = "يتجاوز توجيهك d:%1$@ %2$@ في هذه النسخة، إلى أن يُعدَّل أو يُستبعَد: «%3$@»";
 "taskPinPin" = "تثبيت";
 "taskPinUnpin" = "إلغاء التثبيت";
+"taskPostureChangesRequested" = "طلب %1$@ تغييرات";
+"taskPostureChangesRequestedUnnamed" = "طُلبت تغييرات";
 "taskPostureMaintainers" = "بانتظار المشرفين على المشروع";
 "taskPosturePutOffDate" = "مؤجَّلة حتى وقت محدد";
 "taskPosturePutOffEvent" = "مؤجَّلة حتى حدث من %1$@";
 "taskPosturePutOffWord" = "مؤجَّلة حتى تقول كلمتك";
+"taskPostureReview" = "بانتظار مراجعة %1$@";
+"taskPostureReviewUnnamed" = "بانتظار مراجعة مطلوبة";
 "taskPostureWaitingFor" = "بانتظار %1$@";
 "taskQueueWaitEvent" = "بانتظار %1$@";
 "taskQueueWaitPlanParts" = "بانتظار إنشاء أجزاء الخطة";

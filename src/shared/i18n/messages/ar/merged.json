@@ -3,6 +3,8 @@
   "mergedChangeNewerOn": "دُمج {change} على {place} مع دفع أُجري بعد النسخة المعتمدة",
   "mergedChangeOn": "دُمج {change} على {place}",
   "mergedChangeOnHost": "دُمج {change} على مستضيف المشروع",
+  "mergedChangeSkippedReview": "دُمج {change} على {place}. سمح {place} لتسجيل دخولك بتخطي المراجعة المطلوبة من {who}",
+  "mergedChangeSkippedReviewUnnamed": "دُمج {change} على {place}. سمح {place} لتسجيل دخولك بتخطي المراجعة التي يتطلبها",
   "mergedChangeWhereItLives": "دُمج {change} حيث يُستضاف المشروع",
   "mergedInCommit": "دُمج في الإيداع {commit}",
   "mergedInPull": "دُمج في طلب السحب {change}",

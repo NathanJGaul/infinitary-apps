@@ -1,12 +1,15 @@
 import { BATCH_CHECK } from "@shared/batches";
 import { checksStillRunning, waitsToStart } from "@shared/checkSnapshot";
 import { waitingForMaintainers } from "@shared/contributions";
+import { reviewWho } from "@shared/pullReview";
 import type { AccountHold, WorkPosture } from "@shared/workPosture";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskRuntime } from "./crewRuntime";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import type { IdleLadder } from "./idleLadder";
+import { heldPullReview } from "./pullReviews";
 import type { Witnesses } from "./reportSort";
+import { placeOf } from "./settleWords";
 
 /** The live facts a posture reads; gathering them reads the database and the card stack. */
 export type PostureFacts = Witnesses & {
@@ -23,7 +26,12 @@ export type PostureFacts = Witnesses & {
   putOffWait?: PutOffWait;
   /** The owner its crewmate's standing report declared outside the captain and crew. */
   outsideOwner?: string;
+  /** A kept merge waits for a review its host requires (`reviewWaitOf`). */
+  reviewWait?: ReviewWait;
 };
+
+/** The review a kept merge waits for: who it waits on, and where the project lives. */
+export type ReviewWait = { changes: boolean; who: string; place: string };
 
 /**
  * A task's put-offs as its posture reads them: the one nearest to bringing
@@ -87,6 +95,16 @@ export function deriveWorkPosture(record: TaskRecord, gather: () => PostureFacts
   if (putOff?.kind === "date") return { state: "idle", reason: "timed-wait", putOff: "date" };
   if (putOff?.kind === "event")
     return { state: "idle", reason: "inactive", putOff: "event", outside: putOff.source };
+  // A kept merge held by a review rests with the reviewers, not the crew.
+  if (facts.reviewWait) {
+    const { changes, who, place } = facts.reviewWait;
+    return {
+      state: "idle",
+      reason: "inactive",
+      outside: who || place,
+      review: { state: changes ? "changes" : "required", ...(who ? { who } : {}) },
+    };
+  }
   if (facts.outsideOwner) return { state: "idle", reason: "inactive", outside: facts.outsideOwner };
   if (!facts.observable && facts.clientJobs === undefined)
     return { state: "unknown", reason: "unobserved" };
@@ -123,6 +141,24 @@ function pendingBatch(record: TaskRecord): WorkPosture["batch"] {
   const kept = delivery.queueStatus?.head === head ? delivery.queueStatus : undefined;
   const kind = kept?.kind ?? "waiting";
   return kind === "waiting" || kind === "in-batch" || kind === "paused" ? kind : undefined;
+}
+
+/**
+ * The review a standing merge approval waits on (`MergeWait` review), read
+ * from the review kept for the version it waits at; undefined while the
+ * approval waits on anything else, or the kept review no longer holds it.
+ */
+export function reviewWaitOf(record: TaskRecord, place: string): ReviewWait | undefined {
+  const delivery = record.delivery;
+  const approval = delivery?.mergeAuthorization;
+  if (approval?.status !== "standing" || approval.waiting?.on !== "review") return undefined;
+  const held = heldPullReview(
+    delivery?.pullReview,
+    delivery?.prNumber,
+    approval.waiting.head ?? delivery?.headSha,
+  );
+  if (!held) return undefined;
+  return { changes: held.state === "changes-requested", who: reviewWho(held), place };
 }
 
 /** What a posture reads of the supervisor beyond its options. */
@@ -185,6 +221,7 @@ export class WorkPostures {
           : undefined;
       const putOffWait = this.host.putOffWait?.(record.id);
       const outsideOwner = this.host.outsideOwner?.(record);
+      const reviewWait = reviewWaitOf(record, placeOf(this.options.repos, record));
       return {
         ...this.host.witnesses(record.id, this.host.now()),
         turnRunning: runtime !== undefined && runtime.turn.busy,
@@ -196,6 +233,7 @@ export class WorkPostures {
         ...(atProvider ? { atProvider } : {}),
         ...(putOffWait ? { putOffWait } : {}),
         ...(outsideOwner ? { outsideOwner } : {}),
+        ...(reviewWait ? { reviewWait } : {}),
       };
     });
   }

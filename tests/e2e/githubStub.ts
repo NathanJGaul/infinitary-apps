@@ -93,6 +93,24 @@ type StubCheckRun = {
   completed_at?: string;
 };
 
+/**
+ * The review GitHub's branch rules hold a pull request for, as its GraphQL
+ * `reviewDecision` and review requests say it.
+ */
+export type StubReview = {
+  decision: "REVIEW_REQUIRED" | "CHANGES_REQUESTED" | "APPROVED";
+  /** Who was asked and has not answered: a person's login or a team's slug. */
+  requested?: { login?: string; team?: string; codeOwner?: boolean }[];
+  /** Whose newest review asks for changes. */
+  changesBy?: string[];
+  /** The signed-in account may merge past the rules, as an administrator. */
+  adminMayMerge?: boolean;
+};
+
+/** GitHub's answer to a merge its rules hold for an approving review. */
+export const STUB_REVIEW_REFUSAL =
+  "At least 1 approving review is required by reviewers with write access.";
+
 /** One merge GitHub accepted, as the app asked for it. */
 export type StubMerge = {
   number: number;
@@ -148,6 +166,12 @@ export type GitHubStub = {
    * a merge method or commit words.
    */
   setMergeQueue: (on: boolean) => void;
+  /**
+   * The review pull request N waits for, or none (undefined): while GitHub
+   * still requires one or a reviewer asked for changes, it reads the pull
+   * request `blocked` and refuses its merge 405.
+   */
+  setReview: (number: number, review: StubReview | undefined) => void;
   inMergeQueue: () => number[];
   /** GitHub's queue merges a pull request it holds, as it does once the queue's own checks pass. */
   queueMerges: (number: number) => void;
@@ -362,6 +386,11 @@ export async function startGitHubStub(
   /** The default branch's own merge queue, when a spec gives it one, and what it holds. */
   let mergeQueue = false;
   const hostQueue = new Set<number>();
+  const reviewsHeld = new Map<number, StubReview>();
+  const reviewHolds = (number: number) => {
+    const decision = reviewsHeld.get(number)?.decision;
+    return decision === "REVIEW_REQUIRED" || decision === "CHANGES_REQUESTED";
+  };
   let rulesets: StubRuleset[] = [];
   let checkFiles: Record<string, string> = {};
   let checkFileReadFailure: number | undefined;
@@ -648,6 +677,35 @@ export async function startGitHubStub(
             query?: string;
             variables?: { number?: number };
           };
+          // GitHub's review state of one pull request, which its REST reading does not carry.
+          if (asked.query?.includes("reviewDecision")) {
+            const review = reviewsHeld.get(asked.variables?.number ?? -1);
+            send(200, {
+              data: {
+                repository: {
+                  pullRequest: {
+                    reviewDecision: review?.decision ?? null,
+                    viewerCanMergeAsAdmin: review?.adminMayMerge === true,
+                    reviewRequests: {
+                      nodes: (review?.requested ?? []).map((who) => ({
+                        asCodeOwner: who.codeOwner === true,
+                        requestedReviewer: who.team
+                          ? { __typename: "Team", slug: who.team, organization: { login: "octo" } }
+                          : { __typename: "User", login: who.login },
+                      })),
+                    },
+                    latestOpinionatedReviews: {
+                      nodes: (review?.changesBy ?? []).map((login) => ({
+                        state: "CHANGES_REQUESTED",
+                        author: { login },
+                      })),
+                    },
+                  },
+                },
+              },
+            });
+            return;
+          }
           // GitHub's own reading of its merge queue, which its REST pull request does not carry.
           if (asked.query?.includes("isInMergeQueue")) {
             send(200, {
@@ -1132,7 +1190,9 @@ export async function startGitHubStub(
               ? "unknown"
               : conflict
                 ? "dirty"
-                : (pull.mergeableState ?? "clean"),
+                : reviewHolds(number)
+                  ? "blocked"
+                  : (pull.mergeableState ?? "clean"),
           });
           return;
         }
@@ -1345,6 +1405,8 @@ export async function startGitHubStub(
           } else if (ordinary && conflicted(body.sha)) {
             knownConflicts.add(body.sha);
             failed("Pull Request has merge conflicts");
+          } else if (ordinary && reviewHolds(number) && !reviewsHeld.get(number)?.adminMayMerge) {
+            failed(STUB_REVIEW_REFUSAL);
           } else if (ordinary && mergeQueue && body.merge_action !== "direct_merge") {
             // A merge queue merges its own way and writes its own commit
             // words: GitHub's answer, read on a real queue, to a request
@@ -1437,6 +1499,12 @@ export async function startGitHubStub(
             send(405, { message: "Pull Request has merge conflicts" });
             return;
           }
+          // An administrator's merge goes past the review, as GitHub lets it
+          // under branch protection that allows bypassing.
+          if (reviewHolds(number) && !reviewsHeld.get(number)?.adminMayMerge) {
+            send(405, { message: STUB_REVIEW_REFUSAL });
+            return;
+          }
           merges.push({
             number,
             sha: body.sha,
@@ -1502,6 +1570,10 @@ export async function startGitHubStub(
     asyncMerges: () => [...asyncMerges],
     setMergeQueue: (on) => {
       mergeQueue = on;
+    },
+    setReview: (number, review) => {
+      if (review) reviewsHeld.set(number, review);
+      else reviewsHeld.delete(number);
     },
     inMergeQueue: () => [...hostQueue],
     queueMerges: (number) => {

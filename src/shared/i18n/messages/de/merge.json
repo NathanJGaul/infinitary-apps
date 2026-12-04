@@ -2,6 +2,7 @@
   "mergeButtonAfterFixing": "Nach dem Beheben der Fehler zusammenführen",
   "mergeButtonBatch": "Im nächsten Bündel zusammenführen",
   "mergeButtonBranch": "Branch zusammenführen",
+  "mergeButtonOnceApproved": "Zusammenführen, sobald genehmigt",
   "mergeButtonPullRequest": "Pull Request zusammenführen",
   "mergeButtonWhenChecksPass": "Zusammenführen, sobald die Überprüfungen erfolgreich sind",
   "mergeContinues": "Die Aufgabe geht nach diesem Zusammenführen weiter.",
@@ -11,6 +12,8 @@
   "mergeHeldUnpushed": "Der Branch dieser Aufgabe hat neuere Commits, die nicht gepusht wurden. Zusammenführen ist wieder verfügbar, sobald das Crewmitglied sie pusht und diese Karte erneut zeigt.",
   "mergeRefusedEarlier": "Eine frühere Version von Infinitary hat diese Karte gezeigt, deshalb habe ich nicht zusammengeführt. Zusammenführen ist wieder verfügbar, sobald die Karte erneut gezeigt wird.",
   "mergeRefusedUnpushed": "Der Branch dieser Aufgabe hat neuere Commits, die nicht gepusht wurden, deshalb habe ich nicht zusammengeführt. Das Crewmitglied muss sie pushen und die Karte erneut zeigen.",
+  "mergeReviewChangesRunbook": "{who} hat Änderungen am Pull Request angefordert. Deine Crew wartet auf dein Wort. Damit sie selbst auf Review-Kommentare eingeht, schalte Pull-Request-Kommentare unter Einstellungen, Leitfäden ein.",
+  "mergeReviewChangesRunbookUnnamed": "Jemand hat im Review Änderungen am Pull Request angefordert. Deine Crew wartet auf dein Wort. Damit sie selbst auf Review-Kommentare eingeht, schalte Pull-Request-Kommentare unter Einstellungen, Leitfäden ein.",
   "mergeSetByFirstMate": "Von deinem ersten Offizier für diese Aufgabe festgelegt.",
   "mergeSetInProject": "In den Einstellungen dieses Projekts festgelegt.",
   "mergeWaitsForReview": "Das Zusammenführen wartet auf deine Antworten zu diesen Review-Fragen:"

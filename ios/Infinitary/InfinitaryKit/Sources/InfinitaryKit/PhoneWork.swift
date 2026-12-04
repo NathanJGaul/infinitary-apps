@@ -98,6 +98,10 @@ public struct PhoneTask: Decodable, Identifiable, Sendable {
         public let putOff: String?
         /// Who outside the captain and crew holds its next move, in their own words.
         public let outside: String?
+        /// A kept merge waiting on the review its host requires (the Mac's `review`): `required` or `changes`, and
+        /// who it waits on, absent when the host names no one.
+        public let review: Review?
+        public struct Review: Decodable, Sendable { public let state: String; public let who: String? }
     }
     public let goal: String?
     public let startedAt: Double?

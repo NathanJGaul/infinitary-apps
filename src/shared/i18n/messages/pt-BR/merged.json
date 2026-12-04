@@ -3,6 +3,8 @@
   "mergedChangeNewerOn": "{change} mesclada no {place}, com um envio feito depois da versão aprovada",
   "mergedChangeOn": "{change} mesclada no {place}",
   "mergedChangeOnHost": "{change} mesclada no host do projeto",
+  "mergedChangeSkippedReview": "{change} mesclada no {place}. O {place} deixou sua conta conectada pular a revisão pedida a {who}",
+  "mergedChangeSkippedReviewUnnamed": "{change} mesclada no {place}. O {place} deixou sua conta conectada pular a revisão que exige",
   "mergedChangeWhereItLives": "{change} mesclada onde o projeto fica",
   "mergedInCommit": "Mesclada no commit {commit}",
   "mergedInPull": "Mesclada na solicitação de pull {change}",
