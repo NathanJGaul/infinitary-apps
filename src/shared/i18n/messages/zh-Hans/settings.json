@@ -721,6 +721,10 @@
     "plural": "count",
     "other": "目前保留：{count} 个任务的 {size}。"
   },
+  "settingsGeneralKeptFilesHeldOn": {
+    "plural": "count",
+    "other": "{computer}：{count} 个任务的 {size}。"
+  },
   "settingsGeneralKeptFilesKeep": "保留它们",
   "settingsGeneralKeptFilesLength": "工作文件保留多久",
   "settingsGeneralKeptFilesOpen": "打开文件夹",

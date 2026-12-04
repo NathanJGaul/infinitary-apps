@@ -751,6 +751,12 @@
     "many": "Mantidos agora: {size} de {count} tarefas.",
     "other": "Mantidos agora: {size} de {count} tarefas."
   },
+  "settingsGeneralKeptFilesHeldOn": {
+    "plural": "count",
+    "one": "Em {computer}: {size} de {count} tarefa.",
+    "many": "Em {computer}: {size} de {count} tarefas.",
+    "other": "Em {computer}: {size} de {count} tarefas."
+  },
   "settingsGeneralKeptFilesKeep": "Mantê-los",
   "settingsGeneralKeptFilesLength": "Por quanto tempo manter os arquivos de trabalho",
   "settingsGeneralKeptFilesOpen": "Abrir pasta",

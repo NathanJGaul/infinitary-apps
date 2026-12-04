@@ -3045,6 +3045,24 @@
       <string>Conservados ahora: %2$@ de %1$ld tareas.</string>
     </dict>
   </dict>
+  <key>settingsGeneralKeptFilesHeldOn</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>En %1$@: %3$@ de %2$ld tarea.</string>
+      <key>many</key>
+      <string>En %1$@: %3$@ de %2$ld de tareas.</string>
+      <key>other</key>
+      <string>En %1$@: %3$@ de %2$ld tareas.</string>
+    </dict>
+  </dict>
   <key>settingsGeneralKeptFilesShorterQuestion</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

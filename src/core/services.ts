@@ -1226,6 +1226,8 @@ export async function createServices(
     ticker,
     settings,
     outsideReads,
+    devices: () => devices.list(),
+    homeName,
   });
   const flagship = new Flagship({
     vault,

@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
-import type { KeptFilesLength } from "@shared/keptFiles";
+import type { KeptFilesKeep, KeptFilesLength } from "@shared/keptFiles";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { OutsideReads } from "../integrations/outsideReads";
@@ -323,5 +323,98 @@ describe("a closed task's working files kept longer", () => {
     choose("week");
     await both();
     expect(orders.slice(3)).toEqual(["files later"]);
+  });
+
+  // INF-8658's plan, part 2: a computer that lists kept-files-there is sent each order at the usual
+  // moment with what to keep there; one without it is held as above until it gains the change.
+  it("send a computer that keeps files there each order at its usual moment with the keep", async () => {
+    const { paths, tasks, reads, kept, now, pass } = setup("30-days");
+    const task = seedTask(tasks, {
+      id: "away",
+      title: "Footer colors",
+      status: "cancelled",
+      deviceId: "mini",
+    });
+    reads.saved("away", "sheet.csv", "Google Sheets", now());
+    let lists = false;
+    const orders: { order: string; keep?: KeptFilesKeep }[] = [];
+    const leftovers = new ClosedTaskFiles({
+      paths,
+      tasks,
+      deleteInBackground: () => {},
+      now,
+      keep: kept,
+      placed: {
+        inReach: () => true,
+        keepsThere: () => lists,
+        remove: async (_record, keep) => {
+          orders.push({ order: "files", ...(keep ? { keep } : {}) });
+          return { removedFiles: [], bytes: 0, keptFiles: ["evidence"], keptBytes: 2048 };
+        },
+      },
+    });
+    const temps = new TaskTempFiles({
+      paths,
+      tasks,
+      deleteInBackground: () => {},
+      now,
+      keep: kept,
+      keepsThere: () => lists,
+      removePlaced: async (_record, keep) => {
+        orders.push({ order: "temp", ...(keep ? { keep } : {}) });
+        return keep ? { status: "kept", bytes: 1024 } : { status: "removed", bytes: 1024 };
+      },
+    });
+    const both = async () => {
+      await leftovers.sweep();
+      await temps.sweep();
+    };
+    lists = true;
+    await both();
+    const closedAt = task.closedAt as number;
+    const keep = {
+      key: task.key,
+      title: "Footer colors",
+      closedAt,
+      until: closedAt + 30 * DAY,
+      at: closedAt,
+      outside: ["sheet.csv"],
+    };
+    expect(orders).toEqual([{ order: "temp", keep }]);
+    // The ledger forgets what the computer deleted before keeping the folder.
+    expect(reads.filesOf("away")).toEqual([]);
+    expect(notesWith(tasks, "away", "tempKept")).toHaveLength(1);
+
+    pass(CLOSED_TASK_FILES_KEPT_MS);
+    await both();
+    // The ledger named nothing more, so this order names nothing from outside.
+    const { outside: _named, ...plain } = keep;
+    expect(orders.slice(1)).toEqual([
+      { order: "files", keep: { ...plain, at: closedAt + CLOSED_TASK_FILES_KEPT_MS } },
+    ]);
+    const keptNote = notesWith(tasks, "away", "keptFiles");
+    expect(keptNote.map((event) => event.text)).toEqual([
+      "leftover files kept apart until 1970-05-11: the evidence folder, 2 KB",
+    ]);
+    expect(keptNote[0]?.data).toMatchObject({ deviceId: "mini", keptUntil: closedAt + 30 * DAY });
+
+    // Before the update its temporary folder went at the close and its other files waited;
+    // once updated, the next pass sends them with the keep.
+    lists = false;
+    seedTask(tasks, { id: "older", title: "older", status: "cancelled", deviceId: "mini" });
+    await both();
+    pass(CLOSED_TASK_FILES_KEPT_MS);
+    await both();
+    expect(orders.slice(2).map(({ order, keep }) => [order, keep?.key])).toEqual([
+      ["temp", undefined],
+    ]);
+    pass(DAY);
+    await both();
+    expect(orders).toHaveLength(3);
+    lists = true;
+    await both();
+    expect(orders.slice(3).map(({ order, keep }) => [order, keep?.key])).toEqual([
+      ["files", tasks.get("older")?.key],
+    ]);
   });
 });

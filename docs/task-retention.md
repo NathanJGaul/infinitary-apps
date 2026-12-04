@@ -156,13 +156,28 @@ It keeps `kept-files/index.json`, each kept task's close and bytes, so the Setti
 A pass at start-up and once an hour deletes each task's kept folder once its close plus the chosen length has passed, through `worktree-trash/` as leftovers go, and notes on its timeline what went (`keptRemoved`).
 A task closed again keeps its earlier kept files under its newest close.
 
-The Settings row shows what is kept now, Open folder in the first mate's own window, and Remove, which deletes every kept file after one question.
+The Settings row shows what is kept now, by computer once another computer keeps any, Open folder in the first mate's own window, and Remove, which deletes every kept file on every computer after one question.
 Choosing a shorter time that ends some kept files says how many tasks' files go and asks once; the kept question's Keep them is focused, so Enter never deletes.
 The purge deletes the whole kept folder with the record, and Reset's question names kept files and their size.
 Kept files are not part of the record: the export leaves them out, and nothing reads them as a task's evidence.
 
-For a task on another computer, the home sends no `inf:session:clean-files` order before the task's close plus the chosen length, so its evidence and leftovers wait in place on that computer; a shorter choice frees the order at the next pass.
-Its `inf:session:clean-temp` still goes at the close, as with a week: that temporary folder may hold long tool answers and files the outside-data ledger names, which go at the close whatever the setting, and only that order reaches them there.
+### On a computer that runs work
+
+A task on another computer keeps its files apart there, at the same moments, when that computer lists `kept-files-there` (`src/shared/contract-changes/kept-files-there.md`).
+Its `inf:session:clean-temp` at the close and its `inf:session:clean-files` after the week carry a `keep`: the task's key, title and close, when the chosen time ends, the home's clock, the person's last Remove and the hand-over files the outside-data ledger names.
+That computer then moves what the order would delete into its own `kept-files/<task key>/` in its work folder, owner-only, beside the same note (`KeptFilesThere` in `src/core/helper/keptFilesThere.ts`; `docs/helper.md`, "Kept working files").
+The same three things are never kept there: the task folder's own parts, what the app derives (with that computer's background job rows, `jobs.json`), and words from outside, which go first; the home's ledger forgets the files the order named once the computer answers that the temporary folder was kept.
+The timeline says what moved and until when, as for a task here, with the computer's id in the note's data.
+
+The home's clock alone ends kept files there (`KeptFilesElsewhere` in `src/core/tasks/keptFilesElsewhere.ts`).
+At start-up, once an hour, at each renewed contact, after a new choice and after Remove, it sends each computer in reach that lists the change `inf:computer:kept-files`: delete each task's kept files whose close plus the chosen length has passed, and every one kept before the last Remove.
+The home records that Remove, and a purge, in the settings table (`kept-files-removed-at`), so a computer out of reach at the time deletes them at its next contact.
+The computer answers what it keeps and what went; the home notes each removal on the task's timeline (`keptRemoved`) and keeps each computer's last answer for the Settings row, which then names each computer with its size and tasks.
+The counts a shorter choice asks with include the files kept on other computers as their last answers said.
+
+A computer without the change gets no `keep` and keeps no files apart.
+For its tasks the home sends no `inf:session:clean-files` before the close plus the chosen length, so evidence and leftovers wait in place there, and a shorter choice frees the order at the next pass; its `inf:session:clean-temp` still goes at the close, because that folder may hold long tool answers and files the ledger names, which go at the close whatever the setting.
+Once that computer lists the change, the next pass sends the orders it held with a `keep`.
 
 ## The session footprint (measured, not pruned)
 

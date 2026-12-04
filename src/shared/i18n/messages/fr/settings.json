@@ -751,6 +751,12 @@
     "many": "Gardés maintenant : {size} de {count} tâches.",
     "other": "Gardés maintenant : {size} de {count} tâches."
   },
+  "settingsGeneralKeptFilesHeldOn": {
+    "plural": "count",
+    "one": "Sur {computer} : {size} de {count} tâche.",
+    "many": "Sur {computer} : {size} de {count} tâches.",
+    "other": "Sur {computer} : {size} de {count} tâches."
+  },
   "settingsGeneralKeptFilesKeep": "Les garder",
   "settingsGeneralKeptFilesLength": "Durée de conservation des fichiers de travail",
   "settingsGeneralKeptFilesOpen": "Ouvrir le dossier",

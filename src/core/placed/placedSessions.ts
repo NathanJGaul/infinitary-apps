@@ -5,6 +5,7 @@ import { awayWord, type ComputerReach, ownPlaceWord } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
 import { said, saidLine } from "@shared/i18n/said";
 import type { InvokeRequest, InvokeResponse, WorkInvokeChannel } from "@shared/ipc";
+import type { KeptFilesKeep } from "@shared/keptFiles";
 import { type ComputerSignIns, signInPlace } from "@shared/signIns";
 import {
   type PlacedEventRecord,
@@ -1563,15 +1564,17 @@ export class PlacedSessions implements PlacedWork, CrewMachines {
   /** Called only for a closed task whose home-authoritative retention period is over (`PlacedCloses`). */
   removeClosedTaskFiles(
     record: TaskRetentionFields,
+    keep?: KeptFilesKeep,
   ): Promise<WorkOrderResponse<"inf:session:clean-files">> {
-    return this.closes.removeClosedTaskFiles(record);
+    return this.closes.removeClosedTaskFiles(record, keep);
   }
 
   /** Removes only the provisioned temporary folder there (`PlacedCloses`). */
   removeClosedTaskTemp(
     record: TaskRetentionFields,
+    keep?: KeptFilesKeep,
   ): Promise<WorkOrderResponse<"inf:session:clean-temp">> {
-    return this.closes.removeClosedTaskTemp(record);
+    return this.closes.removeClosedTaskTemp(record, keep);
   }
 
   /** The words from outside a task's conversation there holds, once due (`placedOutside.ts`). */

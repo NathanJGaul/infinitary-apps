@@ -2369,6 +2369,20 @@
       <string>지금 보관 중: 작업 %1$ld개에서 %2$@.</string>
     </dict>
   </dict>
+  <key>settingsGeneralKeptFilesHeldOn</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$@: 작업 %2$ld개에서 %3$@.</string>
+    </dict>
+  </dict>
   <key>settingsGeneralKeptFilesShorterQuestion</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

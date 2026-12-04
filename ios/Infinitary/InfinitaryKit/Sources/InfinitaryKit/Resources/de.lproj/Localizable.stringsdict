@@ -2707,6 +2707,22 @@
       <string>Jetzt behalten: %2$@ aus %1$ld Aufgaben.</string>
     </dict>
   </dict>
+  <key>settingsGeneralKeptFilesHeldOn</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Auf %1$@: %3$@ aus %2$ld Aufgabe.</string>
+      <key>other</key>
+      <string>Auf %1$@: %3$@ aus %2$ld Aufgaben.</string>
+    </dict>
+  </dict>
   <key>settingsGeneralKeptFilesShorterQuestion</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

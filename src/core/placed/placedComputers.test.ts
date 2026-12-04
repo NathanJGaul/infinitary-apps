@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DeviceView } from "@shared/devices";
 import { englishOf } from "@shared/i18n/said";
@@ -16,6 +16,8 @@ import {
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { Computers } from "../devices/computers";
 import { removeFromHome } from "../helper/fromHome";
+import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
+import { KeptFilesElsewhere } from "../tasks/keptFilesElsewhere";
 import { seedTask } from "../tasks/seedTask";
 import { git } from "../workspace/git";
 import { keptRefFor } from "../workspace/workspaceService";
@@ -44,6 +46,8 @@ vi.setConfig({ testTimeout: 10_000 });
 vi.mock("../utilityQos", async (importOriginal) =>
   (await import("../../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
 );
+
+const DAY = 24 * 60 * 60 * 1000;
 
 /** The home's one clock: the wall clock, moved on when a case waits out a backoff. */
 let ahead = 0;
@@ -503,6 +507,82 @@ describe("a closed task's files on a computer that runs work", () => {
       "This task's computer is out of reach.",
     );
     expect(asked).not.toHaveBeenCalled();
+  });
+
+  // INF-8658's plan, part 2: while the person keeps working files longer, the same orders carry a
+  // keep, the computer moves the files into its own kept folder, and they leave only on the
+  // home's order once the chosen time after the close ends.
+  it("keeps a closed task's files apart there on a keep, and deletes them only on the home's order", async () => {
+    const at = await world();
+    const home = at.home();
+    model([{ text: "Started on the footer." }]);
+    await at.start("t-kept");
+    await expect.poll(() => home.tasks.get("t-kept")?.activity).toBe("idle");
+    await expect.poll(() => home.tasks.get("t-kept")?.shape?.home_copy).toBeDefined();
+    const folders = at.folders("t-kept");
+    writeFileSync(join(folders.temp, "bulk.txt"), "bulk working material\n");
+    mkdirSync(join(folders.temp, "answers"));
+    writeFileSync(join(folders.temp, "answers", "long.txt"), "a long tool answer\n");
+    mkdirSync(join(folders.temp, HANDOVER_IN_DIR_NAME), { recursive: true });
+    writeFileSync(join(folders.temp, HANDOVER_IN_DIR_NAME, "sheet.csv"), "from outside\n");
+    writeFileSync(join(folders.evidence, "proof.txt"), "a picture's stand-in\n");
+    home.tasks.close("t-kept", { status: "dropped", reason: "cancelled", actor: "host" });
+    const closed = home.tasks.get("t-kept");
+    if (!closed) throw new Error("t-kept is not on the record");
+    const closedAt = closed.closedAt as number;
+    const keep = {
+      key: closed.key,
+      title: closed.title,
+      closedAt,
+      until: closedAt + 30 * DAY,
+      at: now(),
+      outside: ["sheet.csv"],
+    };
+    const kept = join(at.dataDir, "kept-files", closed.key);
+
+    // The computer's hello listed the change, so the home may send the keep.
+    const elsewhere = new KeptFilesElsewhere({
+      work: home.devices,
+      computers: () => [at.deviceId],
+      length: () => "30-days",
+      removals: { last: () => undefined },
+      tasks: home.tasks,
+      now,
+    });
+    expect(elsewhere.keepsThere(at.deviceId)).toBe(true);
+    await expect(home.placed.removeClosedTaskTemp(closed, keep)).resolves.toEqual({
+      status: "removed",
+      bytes: expect.any(Number),
+      kept: true,
+    });
+    expect(existsSync(folders.temp)).toBe(false);
+    expect(readFileSync(join(kept, "temp", "bulk.txt"), "utf8")).toBe("bulk working material\n");
+    expect(existsSync(join(kept, "temp", "answers"))).toBe(false);
+    expect(existsSync(join(kept, "temp", HANDOVER_IN_DIR_NAME, "sheet.csv"))).toBe(false);
+    expect(readFileSync(join(kept, "ABOUT THESE FILES.txt"), "utf8")).toContain(closed.key);
+    expect(statSync(join(at.dataDir, "kept-files")).mode & 0o777).toBe(0o700);
+
+    const files = await home.placed.removeClosedTaskFiles(closed, { ...keep, outside: undefined });
+    expect(files.keptFiles).toContain("evidence");
+    expect(readFileSync(join(kept, "evidence", "proof.txt"), "utf8")).toBe(
+      "a picture's stand-in\n",
+    );
+    expect(existsSync(join(folders.evidence, "proof.txt"))).toBe(false);
+
+    // A pass before the chosen time ends keeps them and counts them for the row.
+    await elsewhere.sweep();
+    expect(elsewhere.heldBy().get(at.deviceId)).toEqual([
+      { task: "t-kept", key: closed.key, closedAt, bytes: expect.any(Number) },
+    ]);
+    expect(existsSync(kept)).toBe(true);
+    // Once it ends on the home's clock, the next pass deletes them there and says so here.
+    ahead += 30 * DAY;
+    await elsewhere.sweep();
+    expect(existsSync(kept)).toBe(false);
+    expect(elsewhere.heldBy().get(at.deviceId)).toEqual([]);
+    expect(
+      home.tasks.timeline("t-kept").filter((event) => event.data?.keptRemoved === closedAt),
+    ).toHaveLength(1);
   });
 
   // The re-review of INF-3447's piece 1: the close before a moved task's

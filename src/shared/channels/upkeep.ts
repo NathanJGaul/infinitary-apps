@@ -2,7 +2,7 @@ import { z } from "zod";
 import { decisionModelIdSchema, decisionsSettingsSchema, decisionsViewSchema } from "../decisions";
 import { decisionUseRequestSchema } from "../decisionUses";
 import { homeUpdateSchema } from "../homeUpdate";
-import { keptFilesLengthSchema, keptFilesViewSchema } from "../keptFiles";
+import { keptFilesComputersSchema, keptFilesLengthSchema, keptFilesViewSchema } from "../keptFiles";
 import { releaseNotesViewSchema, shownReleaseNoteSchema } from "../releaseTracking";
 import { resetScopeSchema } from "../reset";
 import { keptOutsideDataSchema, outsideDataDeletedSchema } from "../savedOutsideData";
@@ -291,5 +291,17 @@ export const upkeepChannels = {
     reach: "views",
     request: z.tuple([]),
     response: keptFilesViewSchema,
+  },
+  /**
+   * What each computer keeps in bytes and tasks: the first mate's computer
+   * first, then each computer that runs work keeping any, as its last
+   * answer said (`kept-files-there.md`).
+   */
+  "inf:retention:kept-files:computers": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: keptFilesComputersSchema,
   },
 } as const satisfies Record<string, ChannelDeclaration>;

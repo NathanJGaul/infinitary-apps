@@ -721,6 +721,20 @@ export class SettingsStore {
   }
 
   /**
+   * When the person last removed every kept working file, by Remove or a
+   * purge, on this computer's clock: a computer that runs work deletes what
+   * it kept before then (`kept-files-there.md`); undefined before the first.
+   */
+  getKeptFilesRemovedAt(): number | undefined {
+    const parsed = z.number().safeParse(this.get("kept-files-removed-at"));
+    return parsed.success ? parsed.data : undefined;
+  }
+
+  setKeptFilesRemovedAt(at: number): void {
+    this.set("kept-files-removed-at", at);
+  }
+
+  /**
    * The home's personal set as it last read it: its fingerprint and since
    * when it has had it (docs/personal-resources.md, "One set, kept on each
    * computer"); undefined before the first read.

@@ -1,31 +1,31 @@
 import { randomUUID } from "node:crypto";
-import {
-  lstatSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  writeFileSync,
-} from "node:fs";
 import { join } from "node:path";
 import { fileSizeWords } from "@shared/attachments";
-import { formatDate } from "@shared/i18n/format";
-import * as m from "@shared/i18n/messages.generated";
 import { type SaidPart, said, saidLine, saidPart } from "@shared/i18n/said";
 import {
   KEPT_FILES_LENGTHS,
   KEPT_FILES_MS,
+  type KeptFilesKeep,
   type KeptFilesLength,
   type KeptFilesView,
   keepsLonger,
 } from "@shared/keptFiles";
-import { z } from "zod";
 import type { AppPaths } from "../paths";
 import { lstat, mkdir, rename, rm } from "../plainFs";
-import { HANDOVER_IN_DIR_NAME } from "./handoverFiles";
-import { NEVER_KEPT_PARTS, sizeOf, trashParts } from "./taskLeftovers";
+import {
+  type KeptEntry,
+  keepParts,
+  keepTempFolder,
+  keptFolderName,
+  keptRoot,
+  keptTaskFolder,
+  readKeptIndex,
+  writeKeptEntry,
+  writeKeptIndex,
+} from "./keptFilesFolder";
+import { trashParts } from "./taskLeftovers";
 import type { TaskService } from "./taskService";
-import { OLDER_TEMP_MARKER_NAME, TEMP_DIR_NAME, TEMP_MARKER_NAME } from "./taskTemp";
+import { TEMP_DIR_NAME } from "./taskTemp";
 
 /**
  * Kept working files (INF-8658's approved plan; docs/task-retention.md,
@@ -49,22 +49,6 @@ import { OLDER_TEMP_MARKER_NAME, TEMP_DIR_NAME, TEMP_MARKER_NAME } from "./taskT
  * entry, so an unreadable index is rebuilt from them.
  */
 
-const INDEX_FILE = "index.json";
-const ENTRY_FILE = ".kept.json";
-// i18n-exempt: a file name, the same in every language so a language change never leaves a second note
-const NOTE_FILE = "ABOUT THESE FILES.txt";
-/** The long tool answers inside a temporary folder (`serveAnswerFiles`), which may hold words from outside. */
-const ANSWERS_DIR_NAME = "answers";
-
-const entrySchema = z.object({
-  taskId: z.string().min(1),
-  key: z.string().min(1),
-  closedAt: z.number(),
-  bytes: z.number().nonnegative(),
-});
-type KeptEntry = z.infer<typeof entrySchema>;
-const indexSchema = z.object({ entries: z.array(entrySchema) });
-
 type TasksReader = Pick<TaskService, "get" | "note">;
 
 export type KeptWorkingFilesOptions = {
@@ -77,15 +61,15 @@ export type KeptWorkingFilesOptions = {
     filesOf: (taskId: string) => readonly { file: string }[];
     removed: (taskId: string, files: readonly string[]) => void;
   };
+  /**
+   * When the person last pressed Remove or purged, on the home's clock, so
+   * a computer that runs work deletes what it kept before (`keptBy`);
+   * absent before the first.
+   */
+  removals?: { last: () => number | undefined; record: (at: number) => void };
   deleteInBackground: (dir: string) => void;
   now: () => number;
 };
-
-/** A task key as a folder name: its own characters where they are safe in a path. */
-function folderName(key: string): string {
-  const safe = key.replace(/[^A-Za-z0-9._-]/g, "-").replace(/^\.+/, "");
-  return safe || "task";
-}
 
 /** The day kept files go, as the timeline says it ("2027-03-03"), the same in every language. */
 function dayOf(until: number): string {
@@ -157,6 +141,40 @@ export class KeptWorkingFiles {
   }
 
   /**
+   * What a computer that runs work is sent with a cleanup order for a task
+   * closed at `closedAt`, so it keeps the files there instead
+   * (`kept-files-there.md`): null when they go as before. It also names
+   * the files from outside the task's temporary folder holds, which go
+   * there before that folder is kept, whichever order carries it.
+   */
+  keepThere(taskId: string, closedAt: number): KeptFilesKeep | null {
+    const until = this.keptUntil(closedAt);
+    if (until === null) return null;
+    const record = this.options.tasks.get(taskId);
+    const keptBy = this.options.removals?.last();
+    const outside = this.outsideOf(taskId);
+    return {
+      key: record?.key || taskId,
+      title: record?.title ?? "",
+      closedAt,
+      until: Number.isFinite(until) ? until : null,
+      at: this.options.now(),
+      ...(keptBy !== undefined ? { keptBy } : {}),
+      ...(outside.length > 0 ? { outside } : {}),
+    };
+  }
+
+  /**
+   * A computer that runs work answered that it kept these parts of a task's
+   * folder under `keep`: when the temporary folder is among them, the files
+   * from outside it named went first, so the ledger forgets them.
+   */
+  keptThere(taskId: string, keep: KeptFilesKeep, kept: readonly string[]): void {
+    if (keep.outside && keep.outside.length > 0 && kept.includes(TEMP_DIR_NAME))
+      this.options.outside.removed(taskId, keep.outside);
+  }
+
+  /**
    * Moves these leftovers of a task's folder apart: what the app derives
    * goes to the trash as today, a temporary folder first loses what
    * Google's clock owns, and everything else is renamed into the task's
@@ -169,33 +187,17 @@ export class KeptWorkingFiles {
     folder: string,
     names: readonly string[],
   ): Promise<{ keptFiles: string[]; removedFiles: string[]; bytes: number; removedBytes: number }> {
-    const never = names.filter(
-      (name) =>
-        NEVER_KEPT_PARTS.has(name) || name === TEMP_MARKER_NAME || name === OLDER_TEMP_MARKER_NAME,
-    );
-    const keep = names.filter((name) => !never.includes(name));
-    const removedBytes = await trashParts(
+    const outside = names.includes(TEMP_DIR_NAME) ? this.outsideOf(taskId) : [];
+    const kept = await keepParts({
       folder,
-      never,
-      this.options.paths.worktreeTrashDir,
-      taskId,
-      this.options.deleteInBackground,
-    );
-    const removedFiles = [...never];
-    if (keep.includes(TEMP_DIR_NAME)) {
-      removedFiles.push(...(await this.withoutOutsideWords(taskId, join(folder, TEMP_DIR_NAME))));
-    }
-    let bytes = 0;
-    if (keep.length > 0) {
-      const into = await this.folderFor(taskId, closedAt);
-      for (const name of keep) {
-        const size = await sizeOf(join(folder, name));
-        await rename(join(folder, name), await freeName(into, name));
-        this.add(taskId, closedAt, size);
-        bytes += size;
-      }
-    }
-    return { keptFiles: keep, removedFiles, bytes, removedBytes };
+      names,
+      outside,
+      into: () => this.folderFor(taskId, closedAt),
+      kept: (bytes) => this.add(taskId, closedAt, bytes),
+      trash: this.trash(taskId),
+    });
+    if (outside.length > 0) this.options.outside.removed(taskId, outside);
+    return kept;
   }
 
   /**
@@ -204,15 +206,17 @@ export class KeptWorkingFiles {
    * `temp`. Answers whether it moved.
    */
   async keepTemp(taskId: string, closedAt: number, temp: string): Promise<boolean> {
-    await this.withoutOutsideWords(taskId, temp);
-    const bytes = await sizeOf(temp);
-    const into = await this.folderFor(taskId, closedAt);
-    const moved = await rename(temp, await freeName(into, TEMP_DIR_NAME)).then(
-      () => true,
-      () => false,
-    );
-    if (moved) this.add(taskId, closedAt, bytes);
-    return moved;
+    const outside = this.outsideOf(taskId);
+    const kept = await keepTempFolder({
+      temp,
+      outside,
+      into: () => this.folderFor(taskId, closedAt),
+      trash: this.trash(taskId),
+    });
+    // Gone from the hand-over folder whether or not the rest moved.
+    if (outside.length > 0) this.options.outside.removed(taskId, outside);
+    if (kept.moved) this.add(taskId, closedAt, kept.bytes);
+    return kept.moved;
   }
 
   /**
@@ -264,8 +268,7 @@ export class KeptWorkingFiles {
 
   /** The Kept working files folder, made owner-only when it is not there yet. */
   folder(): string {
-    mkdirSync(this.options.paths.keptFilesDir, { recursive: true, mode: 0o700 });
-    return this.options.paths.keptFilesDir;
+    return keptRoot(this.options.paths.keptFilesDir);
   }
 
   /**
@@ -275,6 +278,8 @@ export class KeptWorkingFiles {
    */
   async removeAll(): Promise<void> {
     await this.running;
+    // Computers that run work delete what they kept before now at their next pass.
+    this.options.removals?.record(this.options.now());
     const dir = this.options.paths.keptFilesDir;
     const stat = await lstat(dir).catch(() => undefined);
     this.entries = new Map();
@@ -308,10 +313,10 @@ export class KeptWorkingFiles {
   }
 
   private async expireOne(entry: KeptEntry): Promise<void> {
-    const dir = join(this.options.paths.keptFilesDir, folderName(entry.key));
+    const dir = join(this.options.paths.keptFilesDir, keptFolderName(entry.key));
     const bytes = await trashParts(
       this.options.paths.keptFilesDir,
-      (await lstat(dir).catch(() => undefined)) ? [folderName(entry.key)] : [],
+      (await lstat(dir).catch(() => undefined)) ? [keptFolderName(entry.key)] : [],
       this.options.paths.worktreeTrashDir,
       entry.taskId,
       this.options.deleteInBackground,
@@ -327,55 +332,27 @@ export class KeptWorkingFiles {
     }
   }
 
-  /**
-   * Deletes, inside a temporary folder about to be kept, what Google's
-   * clock owns: each hand-over file the outside-data ledger names, which
-   * leaves the ledger, and the long tool answers. Answers what went.
-   */
-  private async withoutOutsideWords(taskId: string, temp: string): Promise<string[]> {
-    const gone: string[] = [];
-    const named = this.options.outside.filesOf(taskId).map((entry) => entry.file);
-    if (named.length > 0) {
-      const handover = join(temp, HANDOVER_IN_DIR_NAME);
-      for (const file of named) await rm(join(handover, file), { force: true });
-      this.options.outside.removed(taskId, named);
-      gone.push(...named.map((file) => `${TEMP_DIR_NAME}/${HANDOVER_IN_DIR_NAME}/${file}`));
-    }
-    const answers = join(temp, ANSWERS_DIR_NAME);
-    if (await lstat(answers).catch(() => undefined)) {
-      await trashParts(
-        temp,
-        [ANSWERS_DIR_NAME],
-        this.options.paths.worktreeTrashDir,
-        taskId,
-        this.options.deleteInBackground,
-      );
-      gone.push(`${TEMP_DIR_NAME}/${ANSWERS_DIR_NAME}`);
-    }
-    return gone;
+  private outsideOf(taskId: string): string[] {
+    return this.options.outside.filesOf(taskId).map((entry) => entry.file);
   }
 
-  /** The task's kept folder, owner-only, with its note and entry written. */
+  private trash(taskId: string) {
+    return {
+      dir: this.options.paths.worktreeTrashDir,
+      taskId,
+      deleteInBackground: this.options.deleteInBackground,
+    };
+  }
+
+  /** The task's kept folder, owner-only, with its note written. */
   private async folderFor(taskId: string, closedAt: number): Promise<string> {
     const record = this.options.tasks.get(taskId);
-    const key = record?.key ?? taskId;
-    const dir = join(this.folder(), folderName(key));
-    await mkdir(dir, { recursive: true, mode: 0o700 });
-    const until = closedAt + KEPT_FILES_MS[this.options.length()];
-    // In the language the app speaks now: a person reads it in their own file browser.
-    const note = [
-      `${key}: ${record?.title ?? ""}`.trimEnd(),
-      "",
-      m.taskKeptAboutWhat(),
-      m.taskKeptAboutRecord(),
-      m.taskKeptAboutClosed({ closed: formatDate(closedAt, { dateStyle: "long" }) }),
-      Number.isFinite(until)
-        ? m.taskKeptAboutUntil({ until: formatDate(until, { dateStyle: "long" }) })
-        : m.taskKeptAboutForever(),
-      "",
-    ].join("\n");
-    writeFileSync(join(dir, NOTE_FILE), note, { mode: 0o600 });
-    return dir;
+    return keptTaskFolder(this.options.paths.keptFilesDir, {
+      key: record?.key ?? taskId,
+      title: record?.title ?? "",
+      closedAt,
+      until: closedAt + KEPT_FILES_MS[this.options.length()],
+    });
   }
 
   private add(taskId: string, closedAt: number, bytes: number): void {
@@ -389,58 +366,15 @@ export class KeptWorkingFiles {
       bytes: (earlier?.bytes ?? 0) + bytes,
     };
     this.entries.set(key, entry);
-    writeFileSync(
-      join(this.options.paths.keptFilesDir, folderName(key), ENTRY_FILE),
-      `${JSON.stringify(entry)}\n`,
-      { mode: 0o600 },
-    );
+    writeKeptEntry(this.options.paths.keptFilesDir, entry);
     this.write();
   }
 
   private read(): Map<string, KeptEntry> {
-    const dir = this.options.paths.keptFilesDir;
-    try {
-      const parsed = indexSchema.parse(JSON.parse(readFileSync(join(dir, INDEX_FILE), "utf8")));
-      return new Map(parsed.entries.map((entry) => [entry.key, entry]));
-    } catch {
-      // No index, or one a crash cut short: each kept folder's own entry still says it.
-    }
-    const entries = new Map<string, KeptEntry>();
-    let names: string[];
-    try {
-      names = readdirSync(dir);
-    } catch {
-      return entries;
-    }
-    for (const name of names) {
-      try {
-        if (!lstatSync(join(dir, name)).isDirectory()) continue;
-        const entry = entrySchema.parse(
-          JSON.parse(readFileSync(join(dir, name, ENTRY_FILE), "utf8")),
-        );
-        entries.set(entry.key, entry);
-      } catch {
-        // A folder without an entry was not written by this class; it stays for the person.
-      }
-    }
-    return entries;
+    return readKeptIndex(this.options.paths.keptFilesDir);
   }
 
   private write(): void {
-    const dir = this.folder();
-    const path = join(dir, INDEX_FILE);
-    const next = `${path}.next`;
-    writeFileSync(next, `${JSON.stringify({ entries: [...this.entries.values()] })}\n`, {
-      mode: 0o600,
-    });
-    renameSync(next, path);
-  }
-}
-
-/** `name` inside `dir`, or `name-2`, `name-3`... when a part of that name is already kept there. */
-async function freeName(dir: string, name: string): Promise<string> {
-  for (let n = 1; ; n++) {
-    const candidate = join(dir, n === 1 ? name : `${name}-${n}`);
-    if (!(await lstat(candidate).catch(() => undefined))) return candidate;
+    writeKeptIndex(this.options.paths.keptFilesDir, this.entries.values());
   }
 }

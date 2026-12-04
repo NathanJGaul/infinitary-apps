@@ -4059,6 +4059,30 @@
       <string>محتفظ به الآن: %2$@ من %1$ld مهمة.</string>
     </dict>
   </dict>
+  <key>settingsGeneralKeptFilesHeldOn</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>zero</key>
+      <string>على %1$@: %3$@ من %2$ld مهمة.</string>
+      <key>one</key>
+      <string>على %1$@: %3$@ من مهمة واحدة.</string>
+      <key>two</key>
+      <string>على %1$@: %3$@ من مهمتين.</string>
+      <key>few</key>
+      <string>على %1$@: %3$@ من %2$ld مهام.</string>
+      <key>many</key>
+      <string>على %1$@: %3$@ من %2$ld مهمةً.</string>
+      <key>other</key>
+      <string>على %1$@: %3$@ من %2$ld مهمة.</string>
+    </dict>
+  </dict>
   <key>settingsGeneralKeptFilesShorterQuestion</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>

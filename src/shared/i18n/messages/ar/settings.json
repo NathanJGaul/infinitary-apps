@@ -796,6 +796,15 @@
     "many": "محتفظ به الآن: {size} من {count} مهمةً.",
     "other": "محتفظ به الآن: {size} من {count} مهمة."
   },
+  "settingsGeneralKeptFilesHeldOn": {
+    "plural": "count",
+    "zero": "على {computer}: {size} من {count} مهمة.",
+    "one": "على {computer}: {size} من مهمة واحدة.",
+    "two": "على {computer}: {size} من مهمتين.",
+    "few": "على {computer}: {size} من {count} مهام.",
+    "many": "على {computer}: {size} من {count} مهمةً.",
+    "other": "على {computer}: {size} من {count} مهمة."
+  },
   "settingsGeneralKeptFilesKeep": "الاحتفاظ بها",
   "settingsGeneralKeptFilesLength": "مدة الاحتفاظ بملفات العمل",
   "settingsGeneralKeptFilesOpen": "فتح المجلد",

@@ -89,7 +89,7 @@ import type {
 } from "./integrations";
 import type { AppInfo, InvokeResponse, RecordedKey } from "./ipc";
 import type { JoinAtAnswer, JoinAtOptions, SetUpHere, SetUpReads } from "./joinByAddress";
-import type { KeptFilesLength, KeptFilesView } from "./keptFiles";
+import type { KeptFilesComputers, KeptFilesLength, KeptFilesView } from "./keptFiles";
 import type { KeptJobsView, KeptJobView, KeptRemoveResult } from "./keptJobs";
 import type { MainCommandId, PanelCommand, PanelCommandId, ShellCommandId } from "./keyboard";
 import type { KeymapSnapshot, SavedKeymap } from "./keymap";
@@ -1125,6 +1125,8 @@ export type FirstmateApi = {
     keptFiles: () => Promise<KeptFilesView>;
     setKeptFiles: (length: KeptFilesLength) => Promise<KeptFilesView>;
     removeKeptFiles: () => Promise<KeptFilesView>;
+    /** What each computer keeps, this one first (`kept-files-there.md`). */
+    keptFilesComputers: () => Promise<KeptFilesComputers>;
     /** Shows the Kept working files folder; only a window on the first mate's computer can. */
     openKeptFiles: () => Promise<{ ok: true }>;
   };
