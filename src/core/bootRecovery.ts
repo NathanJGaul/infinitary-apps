@@ -1,21 +1,22 @@
 import type { FmEvent } from "@shared/events";
 import { cutText } from "@shared/textCut";
-import type { JobManager } from "./jobs/jobManager";
+import type { JobExit } from "./jobs/jobManager";
 import type { CrewSupervisor } from "./orchestrator/crewSupervisor";
 import type { CrewWatch } from "./orchestrator/crewWatch";
 import { PANELS_SAFE_MODE_NOTE } from "./personal/panelLines";
+import type { JobEnds } from "./session/conversationRules";
 import { FIRSTMATE_RECIPIENT, type InboxStore, SUPERVISION_RECIPIENT } from "./storage/inboxStore";
-import type { InterruptedJob } from "./storage/jobStore";
-import type { TaskService } from "./tasks/taskService";
 
 /**
- * The feed line for a job the last quit or crash stranded (WI-13): status,
- * not a decision, so one line and never a wake. It says only what the app
- * knows: its quit stopped a marked job, and an unmarked one may have run on
- * without it. A crewmate's job is a line on its task's record.
+ * The feed line for a job the last quit or crash stranded that wakes
+ * nobody: the first mate's own (WI-13: status, not a decision, so one line
+ * and never a wake), or one whose task ended first. It says only what the
+ * app knows: its quit stopped it (`quit`), or it was running when the app
+ * ended without its quit (`crash`), so it may have run on. A crewmate's job
+ * is a line on its task's record.
  */
 export function interruptedJobNote(
-  interrupted: InterruptedJob,
+  interrupted: Pick<JobExit, "ownerId" | "command" | "interrupted">,
   taskTitle: (taskId: string) => string | undefined,
 ): Extract<FmEvent, { type: "firstmate_note" }> {
   const owner =
@@ -25,9 +26,10 @@ export function interruptedJobNote(
   const job = `${owner} background job "${cutText(interrupted.command, 80)}"`;
   return {
     type: "firstmate_note",
-    text: interrupted.stoppedByQuit
-      ? `${job} was stopped when the app quit.`
-      : `${job} was running when the app quit unexpectedly. It may have kept running, even to the end.`,
+    text:
+      interrupted.interrupted === "quit"
+        ? `${job} was stopped when the app quit.`
+        : `${job} was running when the app quit unexpectedly. It may have kept running, even to the end.`,
     ...(interrupted.ownerId === "firstmate" ? {} : { taskId: interrupted.ownerId }),
   };
 }
@@ -35,7 +37,8 @@ export function interruptedJobNote(
 /**
  * Boot recovery, once the crew and the first mate exist: what the last
  * launch or quit left is said and carried on, once each, before anything
- * new arrives. Safe mode and the jobs the quit stranded are feed lines; a
+ * new arrives. Safe mode is a feed line; each job's end the last run left
+ * reaches its owner once (`JobEnds`); a
  * cut-off that ended while the app was closed is heard first, so the inbox
  * and idle sweeps that follow deliver each lane's kept guidance as one turn;
  * wakes a previous version parked on the retired supervision lane go to the
@@ -44,8 +47,7 @@ export function interruptedJobNote(
 export function recoverAtBoot(options: {
   /** This launch entered safe mode and switched the panels off. */
   enteredSafeMode: boolean;
-  jobs: Pick<JobManager, "reportInterrupted">;
-  tasks: Pick<TaskService, "get">;
+  jobs: Pick<JobEnds, "recover">;
   supervisor: Pick<CrewSupervisor, "reconcileCutOffs"> & {
     watch: Pick<CrewWatch, "announceCarryOn" | "sweepInbox" | "reconcileIdle">;
   };
@@ -59,12 +61,9 @@ export function recoverAtBoot(options: {
     // one feed line that says what happened and where the switch is.
     broadcastEvent({ type: "firstmate_note", text: PANELS_SAFE_MODE_NOTE });
   }
-  for (const interrupted of options.jobs.reportInterrupted()) {
-    // A job the last quit or crash stranded is status, not a decision: one
-    // feed line, never a wake (WI-13). The captain sees it in the feed;
-    // nothing is owed.
-    broadcastEvent(interruptedJobNote(interrupted, (id) => options.tasks.get(id)?.title));
-  }
+  // Before the sweeps, so a crewmate's job end the last run left is on its
+  // lane when they deliver.
+  options.jobs.recover();
   // A cut-off that ended while the app was closed is heard first (its
   // `provider-back` makes the held lanes' rows due at once), so the boot
   // sweep delivers each lane's kept guidance as one turn.

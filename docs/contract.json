@@ -112691,6 +112691,10 @@
                                   "type": "boolean",
                                   "const": true
                                 },
+                                "cut": {
+                                  "type": "boolean",
+                                  "const": true
+                                },
                                 "paused": {
                                   "type": "boolean"
                                 },
@@ -114566,6 +114570,13 @@
                                 "type": {
                                   "type": "string",
                                   "const": "context_compacted"
+                                },
+                                "turn": {
+                                  "type": "string",
+                                  "enum": [
+                                    "goes-on",
+                                    "unknown"
+                                  ]
                                 }
                               },
                               "required": [
@@ -114829,6 +114840,10 @@
                                       }
                                     },
                                     "bypassWithheld": {
+                                      "type": "boolean",
+                                      "const": true
+                                    },
+                                    "cut": {
                                       "type": "boolean",
                                       "const": true
                                     },
@@ -118482,6 +118497,10 @@
                 }
               },
               "bypassWithheld": {
+                "type": "boolean",
+                "const": true
+              },
+              "cut": {
                 "type": "boolean",
                 "const": true
               },

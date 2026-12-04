@@ -4,15 +4,12 @@ import { interruptedJobNote, recoverAtBoot } from "./bootRecovery";
 import { PANELS_SAFE_MODE_NOTE } from "./personal/panelLines";
 import { openInMemoryDatabase } from "./storage/db";
 import { FIRSTMATE_RECIPIENT, InboxStore, SUPERVISION_RECIPIENT } from "./storage/inboxStore";
-import type { InterruptedJob } from "./storage/jobStore";
-import { seedTask } from "./tasks/seedTask";
-import { TaskService } from "./tasks/taskService";
 
 /**
  * Boot recovery (src/core/bootRecovery.ts), held at the unit layer when the
- * app wiring was split into its owners (INF-2625's plan): the one line each
- * job the last quit stranded gets (WI-13), owned here word for word, and the
- * order boot says and sweeps what the last launch left.
+ * app wiring was split into its owners (INF-2625's plan): the one line a
+ * stranded job that wakes nobody gets (WI-13), owned here word for word, and
+ * the order boot says and sweeps what the last launch left.
  */
 
 const titles: Record<string, string> = { "task-1": "Fix the login page" };
@@ -22,7 +19,7 @@ describe("interruptedJobNote", () => {
   it("says the first mate's job was stopped when the app quit, as a line with no task", () => {
     expect(
       interruptedJobNote(
-        { ownerId: "firstmate", command: "pnpm test", stoppedByQuit: true },
+        { ownerId: "firstmate", command: "pnpm test", interrupted: "quit" },
         titleOf,
       ),
     ).toEqual({
@@ -34,7 +31,7 @@ describe("interruptedJobNote", () => {
   it("names a crewmate's task by its title and puts the line on that task", () => {
     expect(
       interruptedJobNote(
-        { ownerId: "task-1", command: "pnpm build", stoppedByQuit: false },
+        { ownerId: "task-1", command: "pnpm build", interrupted: "crash" },
         titleOf,
       ),
     ).toEqual({
@@ -46,7 +43,7 @@ describe("interruptedJobNote", () => {
 
   it("names a task with no title by its id, and only the command's first 80 characters", () => {
     const command = `node ${"x".repeat(200)}`;
-    const note = interruptedJobNote({ ownerId: "task-9", command, stoppedByQuit: true }, titleOf);
+    const note = interruptedJobNote({ ownerId: "task-9", command, interrupted: "quit" }, titleOf);
     expect(note.text).toBe(
       `"task-9"'s background job "${command.slice(0, 80)}" was stopped when the app quit.`,
     );
@@ -55,11 +52,9 @@ describe("interruptedJobNote", () => {
 });
 
 /** A boot with the crew's sweeps recorded in the order they ran. */
-function boot(options: { enteredSafeMode: boolean; interrupted: InterruptedJob[] }) {
+function boot(options: { enteredSafeMode: boolean }) {
   const db = openInMemoryDatabase();
   const inbox = new InboxStore(db, { now: () => 5_000 });
-  const tasks = new TaskService({ db, now: () => 5_000 });
-  for (const [id, title] of Object.entries(titles)) seedTask(tasks, { id, title, status: "idle" });
   const happened: string[] = [];
   const events: FmEvent[] = [];
   return {
@@ -69,8 +64,7 @@ function boot(options: { enteredSafeMode: boolean; interrupted: InterruptedJob[]
     run: () =>
       recoverAtBoot({
         enteredSafeMode: options.enteredSafeMode,
-        jobs: { reportInterrupted: () => options.interrupted },
-        tasks,
+        jobs: { recover: () => void happened.push("job ends") },
         supervisor: {
           reconcileCutOffs: () => void happened.push("cut-offs"),
           watch: {
@@ -90,17 +84,13 @@ function boot(options: { enteredSafeMode: boolean; interrupted: InterruptedJob[]
 }
 
 describe("recoverAtBoot", () => {
-  it("says safe mode and each stranded job first, then hears cut-offs before the sweeps", () => {
-    const interrupted: InterruptedJob[] = [
-      { ownerId: "firstmate", command: "pnpm test", stoppedByQuit: true },
-      { ownerId: "task-1", command: "pnpm build", stoppedByQuit: false },
-    ];
-    const { happened, run } = boot({ enteredSafeMode: true, interrupted });
+  it("says safe mode, tells the job ends the last run left, then hears cut-offs before the sweeps", () => {
+    const { happened, run } = boot({ enteredSafeMode: true });
     run();
-    // The job lines' words are the interruptedJobNote cases'; this case owns the order.
+    // A crewmate's job end must be on its lane before the inbox sweep delivers it.
     expect(happened).toEqual([
       `line: ${PANELS_SAFE_MODE_NOTE}`,
-      ...interrupted.map((job) => `line: ${interruptedJobNote(job, titleOf).text}`),
+      "job ends",
       "cut-offs",
       "carry-on",
       "inbox sweep at 5000",
@@ -108,15 +98,21 @@ describe("recoverAtBoot", () => {
     ]);
   });
 
-  it("says nothing of safe mode or jobs on a launch that left neither", () => {
-    const { events, happened, run } = boot({ enteredSafeMode: false, interrupted: [] });
+  it("says nothing of safe mode on a launch that did not enter it", () => {
+    const { events, happened, run } = boot({ enteredSafeMode: false });
     run();
     expect(events).toEqual([]);
-    expect(happened).toEqual(["cut-offs", "carry-on", "inbox sweep at 5000", "idle sweep at 5000"]);
+    expect(happened).toEqual([
+      "job ends",
+      "cut-offs",
+      "carry-on",
+      "inbox sweep at 5000",
+      "idle sweep at 5000",
+    ]);
   });
 
   it("hands wakes parked on the retired supervision lane to the first mate", () => {
-    const { inbox, run } = boot({ enteredSafeMode: false, interrupted: [] });
+    const { inbox, run } = boot({ enteredSafeMode: false });
     const first = inbox.enqueue(SUPERVISION_RECIPIENT, "a crewmate reported");
     const second = inbox.enqueue(SUPERVISION_RECIPIENT, "a check finished");
     const own = inbox.enqueue(FIRSTMATE_RECIPIENT, "the captain asked");

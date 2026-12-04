@@ -77,8 +77,8 @@ export type TaskIntakeHost = {
   readonly reviews: Reviews;
   /** The crewmate running a task here now, if one is. */
   runtime(taskId: string): TaskRuntime | undefined;
-  /** Let go of a crewmate's session (`CrewSessions.releaseSession`). */
-  releaseSession(runtime: TaskRuntime): void;
+  /** Let go of a crewmate's session (`CrewSessions.releaseSession`); `ended` when its task stops here. */
+  releaseSession(runtime: TaskRuntime, ended?: boolean): void;
   forgetRuntime(taskId: string): void;
   /** The interrupt request or outcome's timeline event. */
   recordInterrupt(
@@ -1076,7 +1076,7 @@ export class TaskIntake {
     if (runtime) {
       runtime.turn.request("cancel");
       await runtime.session?.abort().catch(() => {});
-      this.host.releaseSession(runtime);
+      this.host.releaseSession(runtime, true);
       this.host.forgetRuntime(taskId);
       this.host.settling.locks.turnEnded(taskId);
     }

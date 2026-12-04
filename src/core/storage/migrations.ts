@@ -23,6 +23,7 @@ import {
   migrateInboxContentHash,
   migrateInboxOrigin,
 } from "./inboxMigrations";
+import { addJobEnds } from "./jobEndsMigration";
 import { migrateAlwaysRoute } from "./migrateAlwaysRoute";
 import { migrateChanges } from "./migrateChanges";
 import { migrateGpt6Slots, migrateModelSlots } from "./migrateModelSlots";
@@ -1675,6 +1676,7 @@ export const MIGRATIONS: readonly Migration[] = [
   // A repository's settings from its own files (docs/project-files.md); its own comment says what and how to undo it.
   addProjectFileSettingsColumn,
   addNotesCarried,
+  addJobEnds,
 ];
 
 /**

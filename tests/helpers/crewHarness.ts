@@ -26,11 +26,13 @@ import type { CrewMachines } from "@core/placed/crewMachines";
 import type { QuotaService } from "@core/quota/quotaService";
 import { Router } from "@core/routing/router";
 import { Runbooks } from "@core/runbooks/runbooks";
+import { JobEnds } from "@core/session/conversationRules";
 import type { ModelSession, SessionSpec } from "@core/session/session";
 import { CardStore } from "@core/storage/cardStore";
 import type { AppDatabase } from "@core/storage/db";
 import { DecisionStore } from "@core/storage/decisionStore";
 import { FIRSTMATE_RECIPIENT, InboxStore } from "@core/storage/inboxStore";
+import { JobStore } from "@core/storage/jobStore";
 import { SettingsStore } from "@core/storage/settingsStore";
 import { SETTLE_FOLD } from "@core/tasks/taskFeed";
 import { TaskService } from "@core/tasks/taskService";
@@ -193,6 +195,22 @@ export type RebootOver = {
  * `open` and `specs` are the new launch's crewmate sessions
  * (`crewSessions`); every other option passes through as given.
  */
+/**
+ * The crew's job ends over the database's job rows, as the app wires them
+ * (`services.ts`), so a crew a test boots again finds what the last one left.
+ */
+function crewJobEnds(
+  db: AppDatabase,
+  now: (() => number) | undefined,
+  supervisor: () => CrewSupervisor,
+): JobEnds {
+  return new JobEnds({
+    store: new JobStore(db),
+    tell: (end) => supervisor().watch.deliverJobEnd(end),
+    now: now ?? Date.now,
+  });
+}
+
 export function reboot(
   over: RebootOver,
   open: (spec: SessionSpec) => Promise<ModelSession>,
@@ -200,7 +218,8 @@ export function reboot(
 ): CrewSupervisor {
   const { specs, ...given } = options;
   const now = given.now;
-  return new CrewSupervisor({
+  const supervisor: CrewSupervisor = new CrewSupervisor({
+    jobEnds: crewJobEnds(over.db, now, () => supervisor),
     ...crewSessions(over.paths, open, specs),
     workspace: over.workspace,
     repos: given.repos ?? over.repos ?? new RepoRegistry(over.db, over.paths.fleetDir),
@@ -215,6 +234,7 @@ export function reboot(
     broadcastCards: () => {},
     ...given,
   });
+  return supervisor;
 }
 
 type RecordUsageInput = {
@@ -577,8 +597,9 @@ export function setup(crewmate: FakeCrewmate, extras: SetupExtras = {}) {
           modelLabel: (ref: { provider: string; id: string }) => ref.id,
         }
       : undefined);
-  const supervisor = new CrewSupervisor({
+  const supervisor: CrewSupervisor = new CrewSupervisor({
     ...clock,
+    jobEnds: crewJobEnds(db, extras.now, () => supervisor),
     ...crewSessions(paths, open, specs, extras.alsoServes),
     ...(extras.bind ? { bind: extras.bind } : {}),
     workspace: realWorkspace ?? workspace,

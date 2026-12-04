@@ -167,6 +167,8 @@ export type TaskMovesHost = {
   queuedShape(record: TaskRecord): WorkShape;
   /** When work the crewmate's client started on its own began running, if it still runs. */
   clientJobStart(taskId: string): number | undefined;
+  /** The background tasks the task's Claude client runs on this Mac now. */
+  clientTaskCount(taskId: string): number;
   /** A model by its Settings name. */
   modelName(model: { provider: string; id: string }): string;
   beingUpdated(deviceId: string): boolean;
@@ -234,6 +236,7 @@ export class TaskMoves {
       runtime: (id) => host.runtime(id),
       isPersonalTask: (id) => host.isPersonalTask(id),
       clientJobStart: (id) => host.clientJobStart(id),
+      clientTaskCount: (id) => host.clientTaskCount(id),
       modelName: (model) => host.modelName(model),
       beingUpdated: (id) => host.beingUpdated(id),
       waitsOnAwaySource: (record) => this.waitsOnAwaySource(record),

@@ -16,6 +16,7 @@ import {
 } from "../../../tests/helpers/crewHarness";
 import { idleLadderHarness, settle } from "../../../tests/helpers/idleLadderHarness";
 import { INBOX_ATTEMPT_MAX, InboxStore } from "../storage/inboxStore";
+import { JobStore } from "../storage/jobStore";
 import { RESTART_REPLAY_NOTE, renderWake, type WakeFacts } from "./wakes";
 
 fakeCrewTimersEachTest();
@@ -87,6 +88,8 @@ describe("the durable inbox (design A)", () => {
       { now: hostClock, cardStore, inbox },
     );
     inbox.resetInFlight();
+    // Boot tells each job end the quit left before its sweep (`recoverAtBoot`).
+    fresh.jobEnds.recover();
     await fresh.watch.sweepInbox(clock.now);
     await settle();
 
@@ -99,6 +102,138 @@ describe("the durable inbox (design A)", () => {
     await settle();
     expect(inbox.allFor(taskId)).toEqual([]);
     await fresh.disposeAll();
+  });
+
+  // INF-8738: a computer that runs work tells a job's end again whenever
+  // the home's answer did not reach it; its crewmate hears it once.
+  it("wakes a crewmate once for a job's end its computer told twice", async () => {
+    const crewmate = fakeCrewmate();
+    const { supervisor, db } = clockedSetup(crewmate);
+    const { taskId } = await supervisor.intake.commission({
+      title: "Suite",
+      intent: intentOf("Start"),
+    });
+    await settle();
+    crewmate.finishPrompt();
+    await settle();
+    const end = {
+      jobId: "j7",
+      ownerId: taskId,
+      command: "pnpm test",
+      exitCode: 0,
+      durationMs: 90_000,
+      tail: "all passed",
+    };
+
+    expect(supervisor.watch.deliverJobEnd(end)).toBe("kept");
+    await settle();
+    crewmate.finishPrompt();
+    await settle();
+    expect(supervisor.watch.deliverJobEnd(end)).toBe("kept");
+    await settle();
+
+    expect(crewmate.promptCalls.filter((prompt) => prompt.includes("j7"))).toHaveLength(1);
+    expect(new InboxStore(db).allFor(taskId)).toEqual([]);
+    await supervisor.disposeAll();
+  });
+
+  // INF-8738: a task closed while its Claude client listed a background
+  // task leaves no row, so no later start tells a closed task of it.
+  it("keeps no row of a Claude client's background task once its task closes", async () => {
+    const crewmate = fakeCrewmate();
+    const { supervisor, db } = clockedSetup(crewmate);
+    const { taskId } = await supervisor.intake.commission({
+      title: "Suite",
+      intent: intentOf("Start"),
+    });
+    await settle();
+    crewmate.finishPrompt();
+    await settle();
+    crewmate.emit({
+      type: "background_work_changed",
+      count: 1,
+      tasks: [{ id: "bybac1mss", description: "Run the long suite" }],
+    });
+    expect(new JobStore(db).rows().map((row) => row.id)).toEqual(["bybac1mss"]);
+
+    await supervisor.settling.closing.closeTask(taskId, {
+      status: "done",
+      reason: "answered",
+      actor: "captain",
+    });
+    // The next start tells only the rows it finds (`JobEnds.recover`).
+    expect(new JobStore(db).rows()).toEqual([]);
+    // Nobody waits on a closed task's work: nothing tells its end.
+    expect(JSON.stringify(db.prepare("SELECT payload FROM inbox").all())).not.toContain(
+      "bybac1mss",
+    );
+    expect(crewmate.promptCalls.join("\n")).not.toContain("bybac1mss");
+    await supervisor.disposeAll();
+  });
+
+  // The plan's exactly-once rule (INF-8661 part 9): a task that goes on
+  // when the home lets go of its conversation is told its client's
+  // background task ended with it, as the client's own end tells it.
+  it("tells a task that goes on that its client's background task ended when the home lets its conversation go", async () => {
+    const crewmate = fakeCrewmate();
+    const { supervisor, db } = clockedSetup(crewmate);
+    const { taskId } = await supervisor.intake.commission({
+      title: "Suite",
+      intent: intentOf("Start"),
+    });
+    await settle();
+    crewmate.finishPrompt();
+    await settle();
+    crewmate.emit({
+      type: "background_work_changed",
+      count: 1,
+      tasks: [{ id: "bybac1mss", description: "Run the long suite" }],
+    });
+
+    supervisor.placedLetGo(taskId, undefined, true);
+    await settle();
+    expect(new JobStore(db).rows()).toEqual([]);
+    expect(crewmate.promptCalls.at(-1)).toContain(
+      '[job] background job bybac1mss did not finish: "Run the long suite" was stopped',
+    );
+    await supervisor.disposeAll();
+  });
+
+  // INF-8661's disagreement 19, settled by INF-8738: a turn the stop or
+  // crash of the computer running it cut is cut as the home's own quit cuts
+  // one, never a provider's failure.
+  it("gives a message its attempt back and says the restart when the computer running its turn stopped mid-turn", async () => {
+    const crewmate = fakeCrewmate();
+    const { supervisor, db } = clockedSetup(crewmate);
+    const { taskId } = await supervisor.intake.commission({
+      title: "Suite",
+      intent: intentOf("Start"),
+    });
+    await settle();
+    crewmate.finishPrompt();
+    await settle();
+    await supervisor.steer.steerCrewmate(taskId, "use the other library");
+    await settle();
+    expect(crewmate.promptCalls.at(-1)).toBe("use the other library");
+
+    crewmate.emit({
+      type: "turn_failed",
+      taskId,
+      error: "The other computer quit before this turn finished, so its messages go again.",
+      cut: true,
+    });
+    crewmate.emit({ type: "turn_end", taskId });
+    crewmate.finishPrompt();
+    await settle();
+
+    expect(new InboxStore(db).allFor(taskId)).toMatchObject([
+      { text: "use the other library", attempts: 0, cuts: 1, failures: 0, deliveredAt: null },
+    ]);
+    passGrace();
+    await supervisor.watch.sweepInbox(clock.now);
+    await settle();
+    expect(crewmate.promptCalls.at(-1)).toBe(`${RESTART_REPLAY_NOTE}\n\nuse the other library`);
+    await supervisor.disposeAll();
   });
 
   // INF-721 friction 9: an update of this Mac quits it under a Claude

@@ -1,21 +1,11 @@
-import {
-  appendFileSync,
-  closeSync,
-  existsSync,
-  fsyncSync,
-  mkdirSync,
-  openSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { HOME } from "@shared/deviceNames";
 import { type InvokeRequest, invokeContract, type WorkInvokeChannel } from "@shared/ipc";
 import { requestRepeatsSafely } from "@shared/work";
 import { z } from "zod";
 import { CHANGE_RECOVERY, changeRecoveryCheck } from "../session/workRecovery";
+import { AppendLog } from "../storage/appendLog";
 
 /**
  * What the home keeps of one task's conversation on a computer that runs
@@ -29,7 +19,7 @@ import { CHANGE_RECOVERY, changeRecoveryCheck } from "../session/workRecovery";
  *   saved at every model turn's end.
  *
  * A line a quit cut short in either log was never answered or begun: it is
- * read as absent.
+ * read as absent (`AppendLog`).
  */
 
 /** One callback answered, as `calls.jsonl` keeps it. */
@@ -63,17 +53,20 @@ const callLineSchema = z.object({
 export class PlacedLedger {
   /** `calls.jsonl` by call id, read once at first use. */
   private calls: Map<string, CallLine> | undefined;
-  /** Whether `calls.jsonl` ended in a line a quit cut short when it was read. */
-  private cut = false;
   /** `begun.jsonl`, read once at the first change. */
   private begun: Set<string> | undefined;
+  private readonly callLog: AppendLog;
+  private readonly begunLog: AppendLog;
 
   /** `dir` is the task's `crewmates/<task>/placed/` folder. */
-  constructor(private readonly dir: string) {}
+  constructor(private readonly dir: string) {
+    this.callLog = new AppendLog(join(dir, "calls.jsonl"), 0o644);
+    this.begunLog = new AppendLog(join(dir, "begun.jsonl"), 0o644);
+  }
 
   /** Where the callbacks' answers are kept, which retention rewrites in place (`rewriteOutsideData`). */
   get callsFile(): string {
-    return join(this.dir, "calls.jsonl");
+    return this.callLog.file;
   }
 
   /** The newest event kept for good and the newest turn's end kept; none before the first. */
@@ -125,11 +118,7 @@ export class PlacedLedger {
   /** Kept before it is returned, so a callback asked again is answered from here. */
   keep(line: CallLine): void {
     const calls = this.read();
-    mkdirSync(this.dir, { recursive: true });
-    // Start on a fresh line after an answer a quit cut short, or this one is
-    // glued onto it and read as cut at the next restart.
-    appendFileSync(this.callsFile, `${this.cut ? "\n" : ""}${JSON.stringify(line)}\n`);
-    this.cut = false;
+    this.callLog.append([line]);
     calls.set(line.callId, line);
   }
 
@@ -141,25 +130,12 @@ export class PlacedLedger {
   /** Synced before a non-repeatable change; a cut answer must never repeat its effect. */
   begin(channel: WorkInvokeChannel, request: Record<string, unknown>): void {
     if (invokeContract[channel].effect !== "change" || requestRepeatsSafely(channel)) return;
-    const path = join(this.dir, "begun.jsonl");
-    if (!this.begun) {
-      const begun = new Set<string>();
-      let text = "";
-      try {
-        text = readFileSync(path, "utf8");
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-      }
-      for (const line of text.split("\n")) {
-        if (!line) continue;
-        try {
-          begun.add(z.string().parse(JSON.parse(line)));
-        } catch {
-          // A final partial mark cannot have preceded an effect: sync had not returned.
-        }
-      }
-      this.begun = begun;
-    }
+    this.begun ??= new Set(
+      this.begunLog.read((value) => {
+        const parsed = z.string().safeParse(value);
+        return parsed.success ? parsed.data : undefined;
+      }),
+    );
     const callId = request.callId as string;
     if (this.begun.has(callId)) {
       const [action, result] = CHANGE_RECOVERY[channel] ?? [
@@ -170,39 +146,19 @@ export class PlacedLedger {
         `${HOME.The} stopped while ${action}, so ${result}. ${changeRecoveryCheck(channel)}`,
       );
     }
-    mkdirSync(this.dir, { recursive: true });
-    const fd = openSync(path, "a");
-    try {
-      // Start on a fresh line even if a crash left a partial final mark.
-      writeFileSync(fd, `\n${JSON.stringify(callId)}\n`);
-      fsyncSync(fd);
-      this.begun.add(callId);
-    } finally {
-      closeSync(fd);
-    }
+    // Synced before the change: a mark a crash cut short was never synced, so no effect followed it.
+    this.begunLog.append([callId]);
+    this.begun.add(callId);
   }
 
   private read(): Map<string, CallLine> {
     if (this.calls) return this.calls;
     const calls = new Map<string, CallLine>();
-    let text = "";
-    try {
-      text = readFileSync(this.callsFile, "utf8");
-    } catch (error) {
-      // Only a missing file holds no answers. Read as empty, an unreadable one
-      // would do answered callbacks again and append to answers never read.
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    }
-    for (const line of text.split("\n")) {
-      if (!line) continue;
-      try {
-        const call = callLineSchema.parse(JSON.parse(line)) as CallLine;
-        calls.set(call.callId, call);
-      } catch {
-        // A line a quit cut short was never answered: it is asked again.
-      }
-    }
-    this.cut = text !== "" && !text.endsWith("\n");
+    for (const call of this.callLog.read((value) => {
+      const parsed = callLineSchema.safeParse(value);
+      return parsed.success ? (parsed.data as CallLine) : undefined;
+    }))
+      calls.set(call.callId, call);
     this.calls = calls;
     return calls;
   }

@@ -589,9 +589,12 @@
 "cardCaptainStepsLead" = "Étapes que vous seul pouvez faire";
 "cardClaudeAccountRemoved" = "Le compte a été supprimé";
 "cardClaudeBypassBody" = "Une politique Claude Code sur cet ordinateur, ou venant de votre organisation Claude, désactive le contournement des autorisations. Infinitary autorise ses propres outils, donc votre second continue de travailler, sauf si la politique n’accepte que ses propres règles d’autorisation.";
+"cardClaudeBypassBodyThere" = "Une politique Claude Code sur %1$@, ou venant de votre organisation Claude, désactive le contournement des autorisations pour les équipiers Claude qui y travaillent.";
 "cardClaudeBypassCrew" = "Sous cette politique, les équipiers Claude ne peuvent ni exécuter de commandes ni modifier de fichiers, donc leurs tâches s’arrêtent et votre second vous indique lesquelles.";
+"cardClaudeBypassSomeComputer" = "un autre de vos ordinateurs";
 "cardClaudeBypassTitle" = "Une politique Claude Code désactive le contournement des autorisations";
 "cardClaudeBypassWays" = "Pour garder Claude, demandez à l’administrateur de la politique d’autoriser le contournement des autorisations, ou au moins %1$@ pour votre second. Sinon, choisissez dans les Réglages un modèle autre que Claude pour votre second et l’équipage.";
+"cardClaudeBypassWaysThere" = "Pour y garder Claude, demandez à l’administrateur de la politique d’autoriser le contournement des autorisations sur %1$@. Sinon, choisissez dans les Réglages un modèle autre que Claude pour l’équipage sur %1$@.";
 "cardClaudeOwnFolderBody" = "Chaque compte Claude a désormais son propre dossier Claude Code, vous pouvez donc en connecter plusieurs à la fois. %1$@ utilise encore la connexion Claude de votre Terminal.";
 "cardClaudeOwnFolderBodyThere" = "Chaque compte Claude a désormais son propre dossier Claude Code, ce qui permet d'en connecter plusieurs à la fois. %1$@ %2$@ utilise encore la connexion Claude du Terminal de cet ordinateur.";
 "cardClaudeOwnFolderKeeps" = "Connectez-vous une fois et %1$@ passe dans son propre dossier. La connexion Claude de votre Terminal reste telle quelle.";

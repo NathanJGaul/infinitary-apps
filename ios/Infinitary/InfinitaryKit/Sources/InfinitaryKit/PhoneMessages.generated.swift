@@ -623,9 +623,12 @@ public enum PhoneMessages {
     public static func `cardCarriedWithChoice`(`count`: Int, `items`: String) -> String { PhoneWords.format("cardCarriedWithChoice", [`count`, `items`]) }
     public static func `cardClaudeAccountRemoved`() -> String { PhoneWords.format("cardClaudeAccountRemoved", []) }
     public static func `cardClaudeBypassBody`() -> String { PhoneWords.format("cardClaudeBypassBody", []) }
+    public static func `cardClaudeBypassBodyThere`(`computer`: String) -> String { PhoneWords.format("cardClaudeBypassBodyThere", [`computer`]) }
     public static func `cardClaudeBypassCrew`() -> String { PhoneWords.format("cardClaudeBypassCrew", []) }
+    public static func `cardClaudeBypassSomeComputer`() -> String { PhoneWords.format("cardClaudeBypassSomeComputer", []) }
     public static func `cardClaudeBypassTitle`() -> String { PhoneWords.format("cardClaudeBypassTitle", []) }
     public static func `cardClaudeBypassWays`(`rule`: String) -> String { PhoneWords.format("cardClaudeBypassWays", [`rule`]) }
+    public static func `cardClaudeBypassWaysThere`(`computer`: String) -> String { PhoneWords.format("cardClaudeBypassWaysThere", [`computer`]) }
     public static func `cardClaudeOwnFolderBody`(`account`: String) -> String { PhoneWords.format("cardClaudeOwnFolderBody", [`account`]) }
     public static func `cardClaudeOwnFolderBodyThere`(`account`: String, `where`: String) -> String { PhoneWords.format("cardClaudeOwnFolderBodyThere", [`account`, `where`]) }
     public static func `cardClaudeOwnFolderKeeps`(`account`: String) -> String { PhoneWords.format("cardClaudeOwnFolderKeeps", [`account`]) }
@@ -6501,9 +6504,12 @@ extension PhoneWords {
         "cardCarriedWithChoice": ["count", "items"],
         "cardClaudeAccountRemoved": [],
         "cardClaudeBypassBody": [],
+        "cardClaudeBypassBodyThere": ["computer"],
         "cardClaudeBypassCrew": [],
+        "cardClaudeBypassSomeComputer": [],
         "cardClaudeBypassTitle": [],
         "cardClaudeBypassWays": ["rule"],
+        "cardClaudeBypassWaysThere": ["computer"],
         "cardClaudeOwnFolderBody": ["account"],
         "cardClaudeOwnFolderBodyThere": ["account", "where"],
         "cardClaudeOwnFolderKeeps": ["account"],

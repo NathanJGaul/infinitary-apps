@@ -30,6 +30,7 @@ import {
 import { createCrewmateTranscriptResolver } from "../observe/transcriptSource";
 import { crewmateSessionSpec } from "../orchestrator/crewSession";
 import { crewmateSessionsDir } from "../paths";
+import type { SessionEvent } from "../session/session";
 import { boundTool } from "../session/tools";
 import { CrewTranscripts } from "../tasks/crewTranscript";
 
@@ -1400,6 +1401,36 @@ it("tells the home's session when the placed Claude conversation folds", async (
     expect(events).not.toContain("context_compacted");
     claude.fold();
     await expect.poll(() => events).toContain("context_compacted");
+  } finally {
+    session.dispose();
+    await session.closed();
+  }
+});
+
+// INF-8738 (INF-8661's plan, disagreement 14): the crew steers a fold into a
+// turn that goes on, or whose backend cannot tell, at once, wherever the
+// conversation is held - so the home's session hears what the computer's
+// session said of the turn, as it hears its own.
+it("tells the home's session whether the turn goes on after a placed fold", async () => {
+  const claude = await scriptedClaudeWorld();
+  const world = await placedContractWorld(claude);
+  const { paths, deviceId } = world.placement;
+  const session = await world.factory.open(
+    crewmateSessionSpec(
+      paths,
+      { taskId: CREWMATE_TASK, machineId: deviceId, cwd: world.homeDir, model: world.model },
+      world.binding,
+    ),
+  );
+  const folds: SessionEvent[] = [];
+  session.subscribe((event) => {
+    if (event.type === "context_compacted") folds.push(event);
+  });
+  try {
+    await session.prompt("Read the footer.");
+    claude.fold();
+    // A Claude session cannot tell whether the turn goes on after its fold.
+    await expect.poll(() => folds).toEqual([{ type: "context_compacted", turn: "unknown" }]);
   } finally {
     session.dispose();
     await session.closed();

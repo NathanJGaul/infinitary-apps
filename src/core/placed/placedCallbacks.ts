@@ -72,7 +72,6 @@ export async function answerCall(
       const { exit } = request as InvokeRequest<"inf:work:job-exit">[0];
       const host = reach.host();
       if (!host) throw new NotHeldHere(`${HERE.This} is still starting.`);
-      placed.ledger.begin(channel, request);
       host.jobExit(placed.task, { ...exit, ownerId: placed.task });
       return { ok: true };
     }

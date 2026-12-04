@@ -25,6 +25,7 @@ import { ActivityStore } from "../storage/activityStore";
 import { STUCK_REFUSAL_LIMIT } from "../storage/inboxStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import { recentFeed } from "../tasks/taskFeed";
+import { CLAUDE_BYPASS_CARD_ID, claudeBypassThereCardId } from "./hostCards";
 
 fakeCrewTimersEachTest();
 
@@ -229,6 +230,53 @@ describe("a crewmate stuck at its provider", () => {
     await settle();
     expect(crewmate.promptCalls).toHaveLength(prompts);
     expect(inbox.allFor(taskId)).toHaveLength(1);
+  });
+
+  // INF-8661's disagreement 18, settled by INF-8738: a computer that runs
+  // work reports the policy only on its crewmate's failed turn, so the
+  // notice the home's own sessions raise goes up from that turn too.
+  it("puts up the notice that a policy turned permission bypass off from a crewmate's refused turn, once", async () => {
+    const harness = await stopped();
+    const { supervisor, crewmate, taskId } = harness;
+    const notices = () =>
+      supervisor.cards.snapshot().filter((card) => card.id === CLAUDE_BYPASS_CARD_ID);
+    expect(notices()).toEqual([]);
+    await supervisor.steer.steerCrewmate(taskId, "carry on with the handoff");
+    await settle();
+    await failTurn(crewmate, taskId, CLAUDE_BYPASS_WITHHELD_TEXT, { bypassWithheld: true });
+    expect(notices()).toHaveLength(1);
+  });
+
+  // The same settlement: the policy met there is on that computer, so the
+  // notice names it rather than saying "this computer" of the home.
+  it("names the computer that runs work in the notice its crewmate's refused turn puts up", async () => {
+    const MINI = "mini-device";
+    const machines = {
+      computers: () => [MINI],
+      ready: () => true,
+      nameOf: () => "Studio Mac mini",
+      placeOf: () => ({ label: "Studio Mac mini", where: "on Studio Mac mini" }),
+      signInWait: () => undefined,
+      folders: () => ({ work: "/work/there", sessions: "/sessions/there" }),
+      servingAccount: () => undefined,
+      accountOf: () => undefined,
+      cutOffOf: () => undefined,
+      knows: () => false,
+    } as unknown as CrewMachines;
+    const harness = await stopped({ machines });
+    const { supervisor, crewmate, taskId, tasks } = harness;
+    tasks.placement.setDevice(taskId, MINI);
+    await supervisor.steer.steerCrewmate(taskId, "carry on with the handoff");
+    await settle();
+    await failTurn(crewmate, taskId, CLAUDE_BYPASS_WITHHELD_TEXT, { bypassWithheld: true });
+    const cards = supervisor.cards.snapshot();
+    expect(cards.filter((card) => card.id === CLAUDE_BYPASS_CARD_ID)).toEqual([]);
+    const there = cards.filter((card) => card.id === claudeBypassThereCardId(MINI));
+    expect(there).toHaveLength(1);
+    expect(there[0]?.body).toContain(
+      "A Claude Code policy on Studio Mac mini, or from your Claude organization, turns off permission bypass for the Claude crewmates there.",
+    );
+    expect(there[0]?.body).not.toContain("this computer");
   });
 
   it("keeps the honest retry for the same words without the typed fact, and for one refusal a turn answers after", async () => {

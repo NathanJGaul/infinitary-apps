@@ -589,9 +589,12 @@
 "cardCaptainStepsLead" = "Pasos que solo tú puedes hacer";
 "cardClaudeAccountRemoved" = "Se quitó la cuenta";
 "cardClaudeBypassBody" = "Una política de Claude Code en esta computadora, o de tu organización de Claude, desactiva la omisión de permisos. Infinitary permite sus propias herramientas, así que tu primer oficial sigue trabajando, salvo que la política solo acepte sus propias reglas de permisos.";
+"cardClaudeBypassBodyThere" = "Una política de Claude Code en %1$@, o de tu organización de Claude, desactiva la omisión de permisos para los tripulantes de Claude de allí.";
 "cardClaudeBypassCrew" = "Con ella, los tripulantes de Claude no pueden ejecutar comandos ni editar archivos, así que sus tareas se detienen y tu primer oficial te dice cuáles.";
+"cardClaudeBypassSomeComputer" = "otra de tus computadoras";
 "cardClaudeBypassTitle" = "Una política de Claude Code desactiva la omisión de permisos";
 "cardClaudeBypassWays" = "Para seguir con Claude, pide al administrador de la política que permita la omisión de permisos, o al menos %1$@ para tu primer oficial. Si no, elige en Configuración un modelo que no sea Claude para tu primer oficial y la tripulación.";
+"cardClaudeBypassWaysThere" = "Para seguir con Claude allí, pide al administrador de la política que permita la omisión de permisos en %1$@. Si no, elige en Configuración un modelo que no sea Claude para la tripulación de %1$@.";
 "cardClaudeOwnFolderBody" = "Cada cuenta de Claude tiene ahora su propia carpeta de Claude Code, así que puedes conectar varias a la vez. %1$@ todavía usa el inicio de sesión de Claude de tu Terminal.";
 "cardClaudeOwnFolderBodyThere" = "Cada cuenta de Claude tiene ahora su propia carpeta de Claude Code, así que puedes conectar varias a la vez. %1$@ %2$@ sigue usando el inicio de sesión de Claude que usa la Terminal de ese ordenador.";
 "cardClaudeOwnFolderKeeps" = "Inicia sesión una vez y %1$@ pasa a su propia carpeta. El inicio de sesión de Claude de tu Terminal queda como está.";
