@@ -146,6 +146,10 @@ extension PhoneJourney {
         app.typeKey("0", modifierFlags: [])
         XCTAssertEqual(waitForPhonePredicate(centered, object: nil, timeout: 10), .completed)
         try await verifyCrewKeyboard(scene, character: character)
+        let computerID = try XCTUnwrap(fixture["computer"] as? String), programID = try XCTUnwrap(fixture["program"] as? String)
+        let mark = app.buttons["crew-task-" + computerID + ":" + programID]
+        try await verifyNativeCameraEdges(scene, character: character, mark: mark,
+                                          programWords: try XCTUnwrap(fixture["programWords"] as? String))
         let summaries = try XCTUnwrap(fixture["summaries"] as? [String: [String: Any]])
         let pace = PhoneOrbitPace(planes: try XCTUnwrap(fixture["orbitPlanes"] as? [[String: Double]]).map {
             .init(speedDegPerSec: try XCTUnwrap($0["speedDegPerSec"]), inclination: try XCTUnwrap($0["inclination"]), node: try XCTUnwrap($0["node"]))
@@ -187,8 +191,6 @@ extension PhoneJourney {
         picture("native-scene-existing-task-record")
         tapOnPhone(app.buttons["close-record"])
         verifyTapAfterDrag(from: remote, to: app.buttons["crew-task-" + (try XCTUnwrap(fixture["remotePart"] as? String))], in: scene)
-        let computerID = try XCTUnwrap(fixture["computer"] as? String), programID = try XCTUnwrap(fixture["program"] as? String)
-        let mark = app.buttons["crew-task-" + computerID + ":" + programID]
         revealCrew(mark, in: scene)
         // INF-1066: the whole 44-point square answers touch, so a tap near its corner, outside the drawn circle, opens it.
         XCTAssertGreaterThanOrEqual(mark.frame.width + 0.001, 44); XCTAssertGreaterThanOrEqual(mark.frame.height + 0.001, 44)
@@ -296,6 +298,61 @@ extension PhoneJourney {
         XCTAssertTrue(close.waitForPresence(timeout: 10), app.debugDescription)
         tapOnPhone(close)
         XCTAssertTrue(close.waitForAbsence(timeout: 10))
+    }
+
+    /// INF-8776: the native pinch fits the scene without shrinking touch targets or taking over the iPad sidebar.
+    private func verifyNativeCameraEdges(_ scene: XCUIElement, character: XCUIElement, mark: XCUIElement,
+                                         programWords: String) async throws {
+        let full = character.frame.width
+        scene.pinch(withScale: 0.5, velocity: -1)
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in character.frame.width < full - 10 }, object: nil, timeout: 10),
+                       .completed, "The corner tap runs at a reduced scale")
+        revealCrew(mark, in: scene)
+        XCTAssertGreaterThanOrEqual(mark.frame.width + 0.001, 44)
+        XCTAssertGreaterThanOrEqual(mark.frame.height + 0.001, 44)
+        tapOnPhone(mark.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.1)))
+        let counts = app.staticTexts["crew-program-counts"]
+        XCTAssertTrue(counts.waitForPresence(timeout: 10))
+        XCTAssertEqual(counts.label, programWords)
+        picture("native-scene-zoomed-program-corner")
+        closeCrewSummary()
+
+        // The former full-size scene already responded to this input, so a stable smaller width is not a no-input pass.
+        scene.pinch(withScale: 0.25, velocity: -1)
+        scene.pinch(withScale: 0.5, velocity: -1)
+        let fitted = character.frame.width
+        XCTAssertGreaterThan(fitted, 0)
+        XCTAssertLessThan(fitted, full - 10)
+        scene.pinch(withScale: 0.5, velocity: -1)
+        XCTAssertEqual(character.frame.width, fitted, accuracy: 1, "A further inward pinch stops at the fitted scale")
+        picture("native-scene-pinch-lower-stop")
+        try await resetNativeCamera(scene, character: character, full: full)
+
+        if phoneTurnedLayout(app) == .wide {
+            turnPhone(to: .landscapeLeft, in: app, moving: scene)
+            let sidebar = phoneSidebar(app)
+            XCTAssertTrue(sidebar.waitForPresence(timeout: 10))
+            XCTAssertGreaterThanOrEqual(scene.frame.minX, sidebar.frame.maxX)
+            let wide = character.frame.width
+            picture("native-scene-sidebar-full")
+            scene.pinch(withScale: 0.5, velocity: -1)
+            XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in character.frame.width < wide - 10 }, object: nil, timeout: 10),
+                           .completed, "Pinch zooms inside the stage beside the sidebar")
+            XCTAssertTrue(sidebar.exists)
+            XCTAssertGreaterThanOrEqual(scene.frame.minX, sidebar.frame.maxX)
+            picture("native-scene-sidebar-pinched")
+            turnPhone(to: .portrait, in: app, moving: scene)
+            try await resetNativeCamera(scene, character: character, full: full)
+        }
+    }
+
+    private func resetNativeCamera(_ scene: XCUIElement, character: XCUIElement, full: CGFloat) async throws {
+        try await pressPhoneKey("c", modifiers: [.command, .shift], in: app)
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate(format: "value == 'Browsing crew'"), object: scene, timeout: 10), .completed)
+        app.typeKey("0", modifierFlags: [])
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate { _, _ in abs(character.frame.width - full) < 1 }, object: nil, timeout: 10), .completed)
+        app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
+        XCTAssertEqual(waitForPhonePredicate(NSPredicate(format: "value != 'Browsing crew'"), object: scene, timeout: 10), .completed)
     }
 
     /// INF-1066 and the project's keyboard rule: browse the same live scene without touching it.
