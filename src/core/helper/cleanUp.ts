@@ -101,13 +101,14 @@ const CLONES = ["repos", "default-workspace"] as const;
 
 /**
  * What a finished removal also takes, beside the route the home's SSH
- * connection published: the logs, Electron's own files, and the
+ * connection published: the logs, the `logs/` folder's records, Electron's own files, and the
  * `launch-fact.json` protocol 9.0 kept, which nothing reads now. None of it
  * is the person's.
  */
 const LEFTOVERS = [
   "work.log",
   "service.log",
+  "logs",
   "chromium",
   "display.auth",
   "launch-fact.json",

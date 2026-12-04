@@ -74,6 +74,8 @@ export type AppPaths = {
    * bound.
    */
   panelLogPath: string;
+  /** Each Claude sign-in renewal on this computer, newest last (`claudeRenewalRecord.ts`); never sent. */
+  claudeRenewalRecordPath: string;
   /**
    * The task channel's keys (docs/axi-commands.md, "The channel"): 0700,
    * one 0600 file per task granted a command, emptied each time the app
@@ -195,6 +197,7 @@ export function appPathsFor(userData: string): AppPaths {
     passRecordPath: join(userData, "minute-passes.jsonl"),
     memoryRecordPath: join(userData, "memory.jsonl"),
     panelLogPath: join(userData, "logs", "panels.log"),
+    claudeRenewalRecordPath: join(userData, "logs", "claude-renewals.jsonl"),
     taskChannelDir: join(userData, "task-channel"),
     phoneDoorDir: join(userData, PHONE_DOOR_FOLDER),
     localDoorDir: join(userData, LOCAL_DOOR_FOLDER),
