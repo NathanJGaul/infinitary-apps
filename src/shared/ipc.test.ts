@@ -697,6 +697,7 @@ describe("ipc contract", () => {
       "inf:repos:remove",
       "inf:repos:setup",
       "inf:retention:delete-outside",
+      "inf:retention:kept-files:computers",
       "inf:retention:kept-files:get",
       "inf:retention:kept-files:remove",
       "inf:retention:kept-files:set",

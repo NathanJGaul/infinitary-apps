@@ -712,6 +712,7 @@ export function createApi(ipc: BridgeIpc, files: BridgeFiles): FirstmateApi {
           invoke("inf:retention:delete-outside"),
         ),
       keptFiles: () => invoke("inf:retention:kept-files:get"),
+      keptFilesComputers: () => invoke("inf:retention:kept-files:computers"),
       setKeptFiles: (length) =>
         readableRequest("inf:retention:kept-files:set", () =>
           invoke("inf:retention:kept-files:set", length),

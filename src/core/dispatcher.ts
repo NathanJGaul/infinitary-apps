@@ -878,6 +878,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
     "inf:retention:kept-files:get": () => services.keptFiles.view(),
     "inf:retention:kept-files:set": (length) => services.keptFiles.setLength(length),
     "inf:retention:kept-files:remove": () => services.keptFiles.removeAll(),
+    "inf:retention:kept-files:computers": () => services.keptFiles.computers(),
 
     // The Knowledge browser (docs/knowledge.md, "The browser") is available
     // in every build. Isolated callers without a service refuse each read

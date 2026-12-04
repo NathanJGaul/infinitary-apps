@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "kept-files-on-computers",
+      "kind": "improvement",
+      "title": "Kept working files stay on the computer that ran the task",
+      "body": "When you keep a closed task's working files longer than a week, a computer that runs work for you now keeps them too, in its own Kept working files folder, and deletes them when the time you chose ends. Settings, General shows how much each computer keeps, and Remove and Purge task data delete them there as well. Before, that computer deleted a task's temporary folder at its close and left its other files in place until the time ended.",
+      "area": "settings",
+      "picture": {
+        "dark": "kept-files-on-computers-dark.webp",
+        "light": "kept-files-on-computers-light.webp",
+        "alt": "The Keep a closed task's working files row set to 30 days, with one line for the first mate's computer and one for a Mac mini, each with its size and task count"
+      },
+      "docsSite": ["settings"],
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

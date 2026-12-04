@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { diskObservationSchema, diskReceiptSchema, diskResourcesSchema } from "./diskResources";
+import { keptFilesOrders } from "./keptFiles";
 import { keptJobOrders } from "./keptJobs";
 import { leftBehindOrders } from "./leftoverPrograms";
 import { computerLoadReadingSchema, loadOrders } from "./load";
@@ -180,6 +181,7 @@ export const resourceOrders = {
   ...loadOrders,
   ...leftBehindOrders,
   ...keptJobOrders,
+  ...keptFilesOrders,
   [DISK_ORDER]: {
     effect: "read",
     request: z.union([z.tuple([]), z.tuple([diskReceiptSchema])]),

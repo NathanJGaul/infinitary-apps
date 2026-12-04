@@ -8,6 +8,7 @@ import {
 import { crewSpeedSchema, speedSelectionSchema } from "./crewSpeed";
 import { cutOffSchema, fmEventSchema, turnFailedSchema } from "./events";
 import { filesAnswerSchema, filesReadInputSchema } from "./files";
+import { keptFilesKeepSchema } from "./keptFiles";
 import { closeOrder } from "./leftoverPrograms";
 import { personalVersionSchema } from "./personalSet";
 import {
@@ -963,27 +964,37 @@ export const workOrders = {
     request: ordered(closeOrder.request),
     response: closeOrder.response,
   },
-  /** Removes leftovers only, after the home checks age and live dependencies. */
+  /**
+   * Removes leftovers only, after the home checks age and live dependencies.
+   * With `keep` (`kept-files-there.md`) it moves them into that computer's
+   * kept-files folder instead, and `keptFiles` and `keptBytes` say what moved.
+   */
   "inf:session:clean-files": {
     effect: "change",
-    request: ordered({}),
+    request: ordered({ keep: keptFilesKeepSchema.optional() }),
     response: z.object({
       removedFiles: z.array(z.string()),
       bytes: z.number().nonnegative(),
+      keptFiles: z.array(z.string()).optional(),
+      keptBytes: z.number().nonnegative().optional(),
     }),
   },
   /**
    * Removes only the task's provisioned temporary folder, after the
    * conversation is closed. Separate from the week-long leftover pass.
-   * A pending answer is not final: the home asks again.
+   * A pending answer is not final: the home asks again. With `keep`
+   * (`kept-files-there.md`) the folder moves into that computer's
+   * kept-files folder instead, answered as removed from the task's folder
+   * with `kept`.
    */
   "inf:session:clean-temp": {
     effect: "change",
-    request: ordered({}),
+    request: ordered({ keep: keptFilesKeepSchema.optional() }),
     response: z.object({
       status: z.enum(["removed", "absent", "pending"]),
       bytes: z.number().nonnegative(),
       reason: z.string().min(1).max(300).optional(),
+      kept: z.literal(true).optional(),
     }),
   },
   /**

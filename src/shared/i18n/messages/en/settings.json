@@ -736,6 +736,11 @@
     "one": "Kept now: {size} from {count} task.",
     "other": "Kept now: {size} from {count} tasks."
   },
+  "settingsGeneralKeptFilesHeldOn": {
+    "plural": "count",
+    "one": "On {computer}: {size} from {count} task.",
+    "other": "On {computer}: {size} from {count} tasks."
+  },
   "settingsGeneralKeptFilesKeep": "Keep them",
   "settingsGeneralKeptFilesLength": "How long to keep working files",
   "settingsGeneralKeptFilesOpen": "Open folder",
