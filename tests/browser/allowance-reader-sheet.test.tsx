@@ -16,7 +16,9 @@ import { openSize, openWindow } from "./window";
  * Code access the not-measured line names the reader, command search and
  * the row's menu open the sheet, Check now shows what one run read, and
  * only the person's press on Run it and save, after the whole command is
- * shown, sets it - all from the keyboard.
+ * shown, sets it. Once Settings, Intelligence is open, every step is a
+ * key: command search and the row's menu are picked with the arrow keys
+ * and Enter, as is each button on the sheet.
  */
 
 const ACCESS: AccountView = {
@@ -90,7 +92,10 @@ test("a Claude Code access row's allowance reader is checked and saved from the 
   const entry = () => document.querySelector<HTMLElement>('[data-command="allowance.reader"]');
   await expect.poll(entry).not.toBeNull();
   expect(entry()?.textContent).toContain(m.commandAllowanceReader());
-  await userEvent.click(page.elementLocator(entry() as HTMLElement));
+  for (let step = 0; step < 20 && entry()?.getAttribute("aria-selected") !== "true"; step++)
+    await userEvent.keyboard("{ArrowDown}");
+  expect(entry()?.getAttribute("aria-selected")).toBe("true");
+  await userEvent.keyboard("{Enter}");
   await expect.poll(() => document.activeElement === field() && field() !== null).toBe(true);
 
   // Section: Check now runs it once and shows what it read; nothing is saved.
@@ -127,17 +132,21 @@ test("a Claude Code access row's allowance reader is checked and saved from the 
     )
     .toBe(m.settingsSubscriptionsReaderTag());
 
-  // Section: the row's menu opens the sheet again, with the saved command,
-  // and Escape closes it with nothing sent.
-  await userEvent.click(
-    page.getByRole("button", {
-      name: m.settingsSubscriptionsRowActions({ account: ACCESS.label }),
-      exact: true,
-    }),
-  );
+  // Section: the row's menu, opened and walked with keys, opens the sheet
+  // again with the saved command, and Escape closes it with nothing sent.
+  const actions = page.getByRole("button", {
+    name: m.settingsSubscriptionsRowActions({ account: ACCESS.label }),
+    exact: true,
+  });
+  (actions.element() as HTMLElement).focus();
+  await userEvent.keyboard("{Enter}");
   const item = () => document.querySelector<HTMLElement>('[data-menu-item="allowance-reader"]');
   await expect.poll(item).not.toBeNull();
-  await userEvent.click(page.elementLocator(item() as HTMLElement));
+  await expect.poll(() => document.activeElement?.hasAttribute("data-menu-item")).toBe(true);
+  for (let step = 0; step < 20 && document.activeElement !== item(); step++)
+    await userEvent.keyboard("{ArrowDown}");
+  expect(document.activeElement).toBe(item());
+  await userEvent.keyboard("{Enter}");
   await expect.poll(() => document.activeElement === field() && field() !== null).toBe(true);
   expect(field()?.value).toBe(COMMAND);
   await userEvent.keyboard("{Escape}");
