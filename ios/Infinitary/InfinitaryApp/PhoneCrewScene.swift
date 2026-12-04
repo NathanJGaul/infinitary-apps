@@ -171,8 +171,13 @@ struct PhoneCrewScene: View {
     }
     @ViewBuilder private func keyboardCommands(roster: PhoneSceneRoster, viewport: PhoneSceneViewport) -> some View {
         if visible && messageContext.cardsVisible && phase == .active && record == nil && preview == nil && computerPreview == nil {
-            Button(PhoneMessages.phoneSceneBrowse()) { dismissPhoneKeyboard(); browsing = true; selectedCrew = nil }
-                .keyboardShortcut("c", modifiers: [.command, .shift]).hidden()
+            Button(PhoneMessages.phoneSceneBrowse()) {
+                // Dismissing an already active scene responder leaves browsing on without its priority keys.
+                if !browsing { dismissPhoneKeyboard() }
+                browsing = true
+                selectedCrew = nil
+            }
+            .keyboardShortcut("c", modifiers: [.command, .shift]).hidden()
             // Unmodified keys reach the app only as priority commands of the current first responder.
             // The scene holds that ownership only while browsing and releases it with every stop.
             PhoneBrowsingKeys(active: browsing, onZoom: { key in
