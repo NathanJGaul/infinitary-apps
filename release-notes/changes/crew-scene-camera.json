@@ -11,7 +11,7 @@
         "light": "crew-scene-camera-light.webp",
         "alt": "The Browse crew outline surrounds the first mate and two computers’ crew between the open Activity and Tasks panels."
       },
-      "docsSite": ["keyboard"],
+      "noDocsSite": "The generated Keyboard page lists Browse crew from the app’s command catalog; no hand-written page needs updating.",
       "provenance": { "origin": "change" }
     }
   ],
