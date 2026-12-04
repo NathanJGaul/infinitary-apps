@@ -5,6 +5,7 @@ import { offeringKey, parseOfferingKey, type SlotModelView } from "./modelSlots"
  * leading prefix for its maker; unknown/custom names keep their wording.
  * Alternate spellings are explicit (x-ai currently serves all three names).
  */
+// i18n-exempt: makers' names as OpenRouter's catalog spells them
 const OPENROUTER_MAKERS: Readonly<Record<string, readonly string[]>> = {
   anthropic: ["Anthropic"],
   openai: ["OpenAI"],
