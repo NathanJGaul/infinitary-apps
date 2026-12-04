@@ -16,7 +16,6 @@ import {
   type TaskView,
 } from "@shared/tasks";
 import type { WorkPosture } from "@shared/workPosture";
-import { allowanceReaderSettings } from "./accounts/allowanceReaderSettings";
 import { startClaudeAccountCards } from "./accounts/claudeAccountCardsHost";
 import { startClaudeAccountCardsThere } from "./accounts/claudeAccountCardsThere";
 import { createOwnAccounts } from "./accounts/ownAccounts";
@@ -699,12 +698,6 @@ export async function createServices(
     signIns: deviceSignIns,
   } = homeDevices;
   const deviceById = (id: string) => devices.list().find((device) => device.id === id);
-  const readerSettings = allowanceReaderSettings({
-    vault,
-    allowance: own.allowance,
-    refresh: (reason) => quota.refresh(reason),
-    signIns: deviceSignIns,
-  });
   // A phone that left the list drops its Diagnostics install ID
   // (docs/sharing.md, "A phone's events"); an unreadable list drops none.
   const keepPhones = () => {
@@ -1518,7 +1511,7 @@ export async function createServices(
       forges: forgeSignIns,
       vault,
       homeQuota: {
-        quota,
+        ...homeQuota,
         setKeepGoingOnCredits: (accountId, on) => {
           own.allowance.setKeepGoingOnCredits(accountId, on, quota.latest());
           quota.restamp();
@@ -1681,7 +1674,6 @@ export async function createServices(
     auth,
     vault,
     setKeepGoingOnCredits: (...args) => setKeepGoingOnCredits(...args),
-    ...readerSettings,
     claudeSignInEnded: claudeCards.signInEnded,
     redeemSavedReset: (accountId, options) => {
       if (!savedResets) throw new Error("Infinitary is still starting.");

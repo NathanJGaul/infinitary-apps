@@ -1,3 +1,4 @@
+import type { AllowanceReaderCheck } from "@shared/allowanceReader";
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { CutOff } from "@shared/authFailure";
 import { accountIdFromNeedsReauthCard, needsReauthCopy } from "@shared/credentialHealth";
@@ -60,6 +61,14 @@ export type HomeQuota = {
    * (`OwnAllowance.limitRefused`).
    */
   limitRefused: (accountId: string) => void;
+  /**
+   * Settings' Save or Remove of an allowance reader on one of this
+   * computer's own accounts (docs/quota.md, "An allowance reader"): saved
+   * on its registry row, and the allowance read with it at once.
+   */
+  setAllowanceReader: (accountId: string, command: string | null) => Promise<void>;
+  /** Check now: runs a command once here, saving nothing (`OwnAllowance.checkReader`). */
+  checkReader: (command: string) => Promise<AllowanceReaderCheck>;
   /** The first mate's one-line allowance digest (`quotaContextLine`). */
   contextLine: () => string;
   /**
@@ -328,6 +337,12 @@ export function startHomeQuota(options: {
         refuse: () => {},
         refresh: () => void quota.refresh("pushed"),
       }),
+    setAllowanceReader: async (accountId, command) => {
+      vault.setAllowanceReader(accountId, command ?? undefined);
+      allowance.forget(accountId);
+      await quota.refresh("demand");
+    },
+    checkReader: (command) => allowance.checkReader(command),
     noteCredits: (snapshot) => {
       const { lines, ended } = allowance.noteCredits(snapshot);
       // A hold that ended lets the switch serve again now.

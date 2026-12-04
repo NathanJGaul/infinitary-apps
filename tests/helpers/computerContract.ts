@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import type { AllowanceReaderCheck } from "@shared/allowanceReader";
 import { CLAUDE_PROVIDER_ID } from "@shared/providers";
 import type { ComputerSignIns } from "@shared/signIns";
 import { afterEach, describe, expect, it } from "vitest";
@@ -75,6 +76,18 @@ export async function ownStore(
   return { vault, accounts: { claude: claude.id, second: second.id } };
 }
 
+/**
+ * Each world's stand-in for running an allowance reader there: it answers
+ * which command reached it, as the failure a run of that command would
+ * give, so a case sees the command crossed whole. The runner itself is
+ * allowanceReader.integration.test.ts's.
+ */
+export async function readerCheck(command: string): Promise<AllowanceReaderCheck> {
+  return command === "hub-usage --json"
+    ? { ok: false, reason: "reader_timeout" }
+    : { ok: false, reason: "reader_failed" };
+}
+
 function rowOf(signIns: ComputerSignIns | undefined, accountId: string) {
   return signIns?.accounts.find((row) => row.id === accountId);
 }
@@ -136,6 +149,40 @@ export function computerContract(
       // Saved where the account lives, not only in what was said.
       expect(w.vault.get(accounts.second)).toBeUndefined();
       expect(w.vault.get(accounts.claude)?.keepGoingOnCredits).toBe(true);
+    });
+
+    it("saves an allowance reader where the account lives, shows it in the next said, and removes it", async () => {
+      const { world: w, accounts } = await world();
+      await w.computer.signIns.fresh();
+      const signIns = w.computer.signIns;
+      await signIns.set({
+        kind: "allowance-reader",
+        accountId: accounts.claude,
+        command: "hub-usage --json",
+      });
+      expect(rowOf((await signIns.said())?.signIns, accounts.claude)?.allowanceReader).toBe(
+        "hub-usage --json",
+      );
+      expect(
+        rowOf((await signIns.said())?.signIns, accounts.second)?.allowanceReader,
+      ).toBeUndefined();
+      expect(w.vault.allowanceReader(accounts.claude)).toBe("hub-usage --json");
+
+      await signIns.set({ kind: "allowance-reader", accountId: accounts.claude, command: null });
+      expect(
+        rowOf((await signIns.said())?.signIns, accounts.claude)?.allowanceReader,
+      ).toBeUndefined();
+      expect(w.vault.allowanceReader(accounts.claude)).toBeUndefined();
+    });
+
+    it("runs Check now there with the whole command and answers what it read, saving nothing", async () => {
+      const { world: w, accounts } = await world();
+      await w.computer.signIns.fresh();
+      await expect(w.computer.signIns.checkReader("hub-usage --json")).resolves.toEqual({
+        ok: false,
+        reason: "reader_timeout",
+      });
+      expect(w.vault.allowanceReader(accounts.claude)).toBeUndefined();
     });
 
     it("leaves a Claude account's own list out of what it says", async () => {

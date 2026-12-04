@@ -1,4 +1,3 @@
-import type { AllowanceReaderCheck } from "@shared/allowanceReader";
 import type { AppCostLimitView, CostLimit } from "@shared/costLimit";
 import type { DeviceChip, DeviceInvite, DeviceInviteRequest, DeviceSystem } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
@@ -390,19 +389,6 @@ export type CoreServices = {
    * that computer that runs work's own, and its switch is saved there.
    */
   setKeepGoingOnCredits: (accountId: string, on: boolean, deviceId?: string) => Promise<void>;
-  /**
-   * Saves or removes an account's allowance reader (docs/quota.md, "An
-   * allowance reader") on the person's Save or Remove in Settings, and reads
-   * its allowance with it now. With `deviceId`, the account is that
-   * computer that runs work's own, and the reader is saved and runs there.
-   */
-  setAllowanceReader: (
-    accountId: string,
-    command: string | null,
-    deviceId?: string,
-  ) => Promise<void>;
-  /** Check now: runs a reader once where the account is, saving nothing. */
-  checkAllowanceReader: (command: string, deviceId?: string) => Promise<AllowanceReaderCheck>;
   /**
    * A row's sign-in ended, done or not: a Claude account it left on the
    * Terminal's login is asked for its one sign-in again (`ClaudeAccountCards.signInEnded`).

@@ -1,3 +1,4 @@
+import type { AllowanceReaderCheck } from "@shared/allowanceReader";
 import type { ComputerReach } from "@shared/devices";
 import type { KnownForgeHost } from "@shared/forge";
 import type { NamingRule } from "@shared/runbooks";
@@ -35,6 +36,8 @@ export type AccountChange =
   | { kind: "set-enabled"; accountId: string; enabled: boolean }
   | { kind: "pin"; providerId: string; accountId: string | null }
   | { kind: "keep-going"; accountId: string; on: boolean }
+  /** Saves its allowance reader there, or removes it with null (docs/quota.md, "An allowance reader"). */
+  | { kind: "allowance-reader"; accountId: string; command: string | null }
   /** Signs the computer out of the account; its row goes. */
   | { kind: "remove"; accountId: string };
 
@@ -56,6 +59,8 @@ export type ComputerSignInsSide = {
    * old to take the change, or an account it does not hold.
    */
   set: (change: AccountChange) => Promise<void>;
+  /** Check now: runs an allowance reader's command once there and answers what it read, saving nothing. */
+  checkReader: (command: string) => Promise<AllowanceReaderCheck>;
 };
 
 export type Computer = {

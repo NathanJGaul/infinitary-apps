@@ -56,11 +56,10 @@ export function accountHandlers(services: CoreServices): AccountHandlers {
       return { ok: true as const };
     },
     "inf:accounts:allowance-reader": async (accountId, command, deviceId) => {
-      await services.setAllowanceReader(accountId, command, deviceId);
+      await at(deviceId).set({ kind: "allowance-reader", accountId, command });
       return { ok: true as const };
     },
-    "inf:accounts:allowance-reader-check": (command, deviceId) =>
-      services.checkAllowanceReader(command, deviceId),
+    "inf:accounts:allowance-reader-check": (command, deviceId) => at(deviceId).checkReader(command),
     "inf:accounts:pin": async (providerId, accountId, deviceId) => {
       await at(deviceId).set({ kind: "pin", providerId, accountId });
       return { ok: true as const };

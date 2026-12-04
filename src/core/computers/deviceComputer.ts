@@ -41,6 +41,7 @@ export function deviceComputer(options: DeviceComputerOptions, deviceId: string)
       set: async (change) => {
         await setThere(signIns, deviceId, change);
       },
+      checkReader: (command) => signIns.checkAllowanceReader(deviceId, command),
     },
     copies: options.copies.copiesOn(deviceId),
   };
@@ -50,6 +51,8 @@ function setThere(signIns: DeviceSignIns, deviceId: string, change: AccountChang
   switch (change.kind) {
     case "keep-going":
       return signIns.keepGoing(deviceId, change.accountId, change.on);
+    case "allowance-reader":
+      return signIns.setAllowanceReader(deviceId, change.accountId, change.command);
     case "remove":
       return signIns.signOut(deviceId, change.accountId);
     default:

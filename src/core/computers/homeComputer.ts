@@ -1,3 +1,4 @@
+import type { AllowanceReaderCheck } from "@shared/allowanceReader";
 import { isCustomApiProvider } from "@shared/customApi";
 import type { ForgesView } from "@shared/forges";
 import type { ProviderView } from "@shared/providers";
@@ -40,6 +41,9 @@ export type HomeComputerOptions = {
   homeQuota: {
     quota: { latest: () => QuotaSnapshotView | undefined };
     setKeepGoingOnCredits: (accountId: string, on: boolean) => void;
+    /** Saves or removes an allowance reader here and reads the allowance with it now. */
+    setAllowanceReader: (accountId: string, command: string | null) => Promise<void>;
+    checkReader: (command: string) => Promise<AllowanceReaderCheck>;
   };
   upkeep: HomeUpkeep;
   /** Read at each change: the first-run gate starts after the port does. */
@@ -71,6 +75,7 @@ export function homeComputer(options: HomeComputerOptions): Computer {
       // Its own sign-ins are read in place, so asking now is reading them.
       fresh: said,
       set: (change) => setHere(options, change),
+      checkReader: (command) => options.homeQuota.checkReader(command),
     },
     copies: options.copies,
   };
@@ -99,6 +104,8 @@ async function setHere(options: HomeComputerOptions, change: AccountChange): Pro
     case "keep-going":
       options.homeQuota.setKeepGoingOnCredits(change.accountId, change.on);
       return;
+    case "allowance-reader":
+      return options.homeQuota.setAllowanceReader(change.accountId, change.command);
     case "remove":
       return removeHere(options, change.accountId);
   }

@@ -114,6 +114,9 @@ function home(
           sent.push([deviceId, change.accountId, change.on]);
           signIns.now = said(100, change.on);
         },
+        checkReader: async () => {
+          throw new Error("the credits cards run no allowance reader");
+        },
       },
     }),
     onHere: () => false,

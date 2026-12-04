@@ -167,8 +167,8 @@ An allowance reader is a command the person gives the account that asks their hu
   - a reading with no window is `not_measured` with the reason `reader_empty`;
   - a run that could not start or exited with an error is `unavailable` with `reader_failed`, one stopped at the time limit `reader_timeout`, and output past the limit or in another shape `reader_unreadable`;
   - a run with no reading keeps the last good windows with their age, marked stale (`mergeStaleProviders`).
-  An account on access with no reader stays `not_measured` with the reason `claude_access`, and its row names the reader.
-  A row with a reader shows a Reader tag.
+    An account on access with no reader stays `not_measured` with the reason `claude_access`, and its row names the reader.
+    A row with a reader shows a Reader tag.
 - **A refusal asks the reader.**
   A hub may refuse a turn with a 429 that names no cut-off; the turn's failure then carries `limitRefused` (`ClaudeTurnFailure`), and the account's reader is asked at once (`OwnAllowance.limitRefused`), at the home or on the computer that runs work where the turn ran.
   Only a run that started after the refusal counts: a run in flight from before it is waited out and another started.
