@@ -463,8 +463,9 @@ export class TaskMoves {
         );
         // On another computer its own account binds when it reopens; the comparison is recorded.
         const machine = this.host.machineOf(taskId);
-        const pick = await this.pickAccount(taskId, choice, undefined, machine);
-        const accountId = machine === LOCAL_MACHINE_ID ? pick?.accountId : undefined;
+        const there = machine === LOCAL_MACHINE_ID ? null : machine;
+        const pick = await this.pickAccount(taskId, choice, undefined, there);
+        const accountId = there ? undefined : pick?.accountId;
         if (runtime && runtime.turn.busy) {
           runtime.turn.queueMove(ask);
           return;
@@ -650,6 +651,7 @@ export class TaskMoves {
     if (!router || !this.mayRouteAgain(taskId)) return undefined;
     const machine = asking.machine ?? this.host.machineOf(taskId);
     const local = machine === LOCAL_MACHINE_ID;
+    const there = local ? null : machine;
     // A computer that runs work routes among its own sign-ins.
     const pool = local ? undefined : await this.options.machines?.served(machine, false, taskId);
     if (!local && !pool) return undefined;
@@ -745,7 +747,7 @@ export class TaskMoves {
       while (found) {
         const { to } = found;
         // There too the comparison is recorded; the binding is the account its pool names.
-        const pick = custom ? undefined : await this.pickAccount(taskId, to, failed, machine);
+        const pick = custom ? undefined : await this.pickAccount(taskId, to, failed, there);
         if (stale()) return "stale";
         // What Settings holds now, after the account was chosen: a level that
         // took the old model back keeps it, and a replacement that left its
@@ -975,7 +977,7 @@ export class TaskMoves {
     taskId: string,
     model: { provider: string; id: string },
     failed?: ReadonlySet<string>,
-    machine: string = LOCAL_MACHINE_ID,
+    there: string | null = null,
   ): Promise<{ accountId?: string; record(): void; selected(): void }> {
     const accounts = this.options.accounts;
     const none = () => {};
@@ -985,15 +987,10 @@ export class TaskMoves {
     const passing = [...(failed ?? [])]
       .filter((pair) => pair.startsWith(prefix))
       .map((pair) => pair.slice(prefix.length));
-    const at = machine === LOCAL_MACHINE_ID ? null : machine;
-    const crew = { model: model.id, ...(passing.length > 0 ? { passing } : {}) };
-    if (accounts.pickForSpawn) return accounts.pickForSpawn(taskId, model.provider, crew, at);
-    const accountId = await accounts.selectForSpawn(
-      taskId,
-      model.provider,
-      { model: model.id },
-      at,
-    );
+    const only = { model: model.id };
+    const crew = { ...only, ...(passing.length > 0 ? { passing } : {}) };
+    if (accounts.pickForSpawn) return accounts.pickForSpawn(taskId, model.provider, crew, there);
+    const accountId = await accounts.selectForSpawn(taskId, model.provider, only, there);
     return { ...(accountId ? { accountId } : {}), record: none, selected: none };
   }
 
