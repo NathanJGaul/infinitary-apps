@@ -595,9 +595,16 @@ export class PlacedSession implements ModelSession {
         asked.reject(event.unstarted ? new StoppedBeforeStartError() : new Error(error));
         return;
       }
-      // A turn cut off by a quit there is its task's failed turn, whose words go again.
+      // A turn a stop or crash there cut is cut as the home's own quit cuts
+      // one (`cut`); one whose end never arrived is its task's failed turn.
+      // Either way its words go again.
       if (event.outcome === "interrupted" && knownFailure === undefined)
-        this.emit({ type: "turn_failed", taskId: this.link.task, error: error as string });
+        this.emit({
+          type: "turn_failed",
+          taskId: this.link.task,
+          error: error as string,
+          ...(unheard ? {} : { cut: true as const }),
+        });
       this.unreadPrompt = event.promptUnread === true;
       asked.resolve(this.unreadPrompt ? "unread" : undefined);
       return;

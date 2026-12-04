@@ -156,6 +156,7 @@ It stays due one grace after its cut attempt began, so the next launch's sweep d
 - **The first mate's lane** gets its attempts back the same way; its served turn is unchanged.
   A drain the quit catches before its turn starts stops there, so the rows it read stay on the lane undelivered and the next launch serves them.
 - **A lane whose turn runs on a computer that runs work** stays in flight at boot, its attempt spent ("A lane on a withheld account", below).
+  A stop or crash of that computer cuts its turn the same way: the turn's end says so (`turn_failed` with `cut`), and `InboxStore.releaseCut` puts its rows back by the same rule, attempt given back and the cut counted, so the replay carries the same note (`docs/helper.md`, "That computer restarts").
 - **A turn no row was serving.**
   A quit cuts a Claude client's own continuation with nothing in flight to replay, so the quit leaves a `turn-resumed` row on its lane (`disposeAll`), and the next launch's sweep carries the crewmate on with it: its last turn stopped part way when the app closed, and it checks what took effect before it repeats a step.
   The same row carries on a turn the app paused for an update of the computer it runs on (`docs/devices.md`, "Updating").

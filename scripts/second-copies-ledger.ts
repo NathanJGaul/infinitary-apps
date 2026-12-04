@@ -224,7 +224,8 @@ export const LEDGER: Ledger = {
 
     // Conversations and tools.
     "cut-turn": {
-      merges: "restart-rules",
+      stands: "link",
+      why: "each computer marks the turn its own stop cut, and the home reads another computer's cut from that turn's end; one counting rule puts the rows back on both paths",
       sides: [
         { path: "src/core/storage/inboxStore.ts", name: "resetInFlight" },
         { path: "src/core/storage/taskRecords.ts", name: "interruptLeftRunning" },
@@ -233,7 +234,8 @@ export const LEDGER: Ledger = {
       ],
     },
     "busy-and-idle-let-go": {
-      merges: "restart-rules",
+      stands: "link",
+      why: "both computers answer busy and the idle let-go by one rule over their own facts; the home's copy of a conversation elsewhere knows only the events that crossed",
       sides: [
         { path: "src/core/orchestrator/crewSessions.ts", name: "conversationBusy" },
         { path: "src/core/placed/placedSession.ts", name: "isStreaming" },
@@ -241,7 +243,8 @@ export const LEDGER: Ledger = {
       ],
     },
     "outside-data-pass": {
-      merges: "restart-rules",
+      stands: "one record",
+      why: "the home keeps when each conversation was last read, so only it narrows the read; a computer that runs work answers one order of a task at a time, so nothing reopens it mid-pass",
       sides: [
         { path: "src/core/integrations/savedOutsideData.ts", name: "visit" },
         { path: "src/core/helper/sessionHost.ts", name: "deleteOutside" },

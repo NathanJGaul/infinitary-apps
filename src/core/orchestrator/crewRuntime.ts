@@ -343,6 +343,8 @@ export type TaskRuntime = {
   lastTurnRefused?: { category?: string };
   /** `lastTurnError` is a Claude Code policy that turned permission bypass off, as the backend typed it. */
   lastTurnBypassWithheld?: true;
+  /** `lastTurnError` is the stop or crash of the computer that ran the turn (`turn_failed`'s `cut`). */
+  lastTurnCut?: true;
   /**
    * This conversation is the one fresh conversation a context-limit failure
    * opened (`CrewTurns.recoverContext`), and no turn in it has ended clean

@@ -166,6 +166,43 @@ describe("the durable inbox (design A)", () => {
     await supervisor.disposeAll();
   });
 
+  // INF-8661's disagreement 19, settled by INF-8738: a turn the stop or
+  // crash of the computer running it cut is cut as the home's own quit cuts
+  // one, never a provider's failure.
+  it("gives a message its attempt back and says the restart when the computer running its turn stopped mid-turn", async () => {
+    const crewmate = fakeCrewmate();
+    const { supervisor, db } = clockedSetup(crewmate);
+    const { taskId } = await supervisor.intake.commission({
+      title: "Suite",
+      intent: intentOf("Start"),
+    });
+    await settle();
+    crewmate.finishPrompt();
+    await settle();
+    await supervisor.steer.steerCrewmate(taskId, "use the other library");
+    await settle();
+    expect(crewmate.promptCalls.at(-1)).toBe("use the other library");
+
+    crewmate.emit({
+      type: "turn_failed",
+      taskId,
+      error: "The other computer quit before this turn finished, so its messages go again.",
+      cut: true,
+    });
+    crewmate.emit({ type: "turn_end", taskId });
+    crewmate.finishPrompt();
+    await settle();
+
+    expect(new InboxStore(db).allFor(taskId)).toMatchObject([
+      { text: "use the other library", attempts: 0, cuts: 1, failures: 0, deliveredAt: null },
+    ]);
+    passGrace();
+    await supervisor.watch.sweepInbox(clock.now);
+    await settle();
+    expect(crewmate.promptCalls.at(-1)).toBe(`${RESTART_REPLAY_NOTE}\n\nuse the other library`);
+    await supervisor.disposeAll();
+  });
+
   // INF-721 friction 9: an update of this Mac quits it under a Claude
   // client's own continuation, which no lane row carried, and the next
   // launch carries the crewmate on with no message from the captain.
