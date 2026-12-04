@@ -1,8 +1,8 @@
 diff --git a/dist/api/bedrock-converse-stream.js b/dist/api/bedrock-converse-stream.js
-index 1bb93966f2a85ef4d95d1a73e2b7f65941e4860c..f18f2dc6987294716b617a2be8317c6fd91edc1e 100644
+index 127be2f783b1ef1c0e7e655e451bb9809f3c1fe9..7c6a7649d8ea4585a72647b8f805f8bfec0d0035 100644
 --- a/dist/api/bedrock-converse-stream.js
 +++ b/dist/api/bedrock-converse-stream.js	
-@@ -49,9 +49,11 @@ export const stream = (model, context, options = {}) => {
+@@ -51,9 +51,11 @@ export const stream = (model, context, options = {}) => {
          // over ambient AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY. The SDK default
          // chain already prefers a configured profile over env keys, but only when
          // `credentials` is not set on the client config. See #6957.
@@ -15,7 +15,7 @@ index 1bb93966f2a85ef4d95d1a73e2b7f65941e4860c..f18f2dc6987294716b617a2be8317c6f
              customUserAgent: bedrockUserAgent(options.identity),
          };
          const configuredRegion = getConfiguredBedrockRegion(options);
-@@ -61,14 +63,14 @@ export const stream = (model, context, options = {}) => {
+@@ -63,14 +65,14 @@ export const stream = (model, context, options = {}) => {
          // Only pin standard AWS Bedrock runtime endpoints when no region or ambient AWS_PROFILE is configured.
          // This preserves custom endpoints (VPC/proxy) from #3402 without forcing built-in
          // catalog defaults such as us-east-1 to override AWS_REGION/AWS_PROFILE.
@@ -33,7 +33,7 @@ index 1bb93966f2a85ef4d95d1a73e2b7f65941e4860c..f18f2dc6987294716b617a2be8317c6f
              undefined;
          const useBearerToken = bearerToken !== undefined && !skipAuth;
          // in Node.js/Bun environment only
-@@ -96,12 +98,25 @@ export const stream = (model, context, options = {}) => {
+@@ -98,12 +100,25 @@ export const stream = (model, context, options = {}) => {
                      secretAccessKey: "dummy-secret-key",
                  };
              }
@@ -62,16 +62,16 @@ index 1bb93966f2a85ef4d95d1a73e2b7f65941e4860c..f18f2dc6987294716b617a2be8317c6f
                  // Bedrock runtime uses NodeHttp2Handler by default since v3.798.0, which is based
                  // on `http2` module and has no support for http agent.
                  // Use NodeHttpHandler to support HTTP(S) proxy agents.
-@@ -110,7 +125,7 @@ export const stream = (model, context, options = {}) => {
-                     httpsAgent: new HttpsProxyAgent(proxyUrl),
-                 });
+@@ -119,7 +134,7 @@ export const stream = (model, context, options = {}) => {
+                 // need no proxy.
+                 config.credentialDefaultProvider = (init) => defaultProvider({ ...init, clientConfig: { ...init.clientConfig, requestHandler } });
              }
 -            else if (getProviderEnvValue("AWS_BEDROCK_FORCE_HTTP1", options.env) === "1") {
 +            else if ((scoped ? options.env?.AWS_BEDROCK_FORCE_HTTP1 : getProviderEnvValue("AWS_BEDROCK_FORCE_HTTP1", options.env)) === "1") {
                  // Some custom endpoints require HTTP/1.1 instead of HTTP/2
                  config.requestHandler = new NodeHttpHandler();
              }
-@@ -128,9 +143,26 @@ export const stream = (model, context, options = {}) => {
+@@ -137,9 +152,26 @@ export const stream = (model, context, options = {}) => {
          // Kept outside the try so the catch can still correlate a mid-stream failure:
          // exceptions delivered as stream events carry no HTTP metadata of their own.
          let responseRequestId;
@@ -98,7 +98,7 @@ index 1bb93966f2a85ef4d95d1a73e2b7f65941e4860c..f18f2dc6987294716b617a2be8317c6f
              let observedRawResponse = false;
              if (options.onResponse) {
                  addResponseHeadersMiddleware(client, options.onResponse, model, () => {
-@@ -225,18 +257,23 @@ export const stream = (model, context, options = {}) => {
+@@ -235,18 +267,23 @@ export const stream = (model, context, options = {}) => {
                      handleMetadata(item.metadata, model, output);
                  }
                  else if (item.internalServerException) {
@@ -122,7 +122,7 @@ index 1bb93966f2a85ef4d95d1a73e2b7f65941e4860c..f18f2dc6987294716b617a2be8317c6f
                      throw item.serviceUnavailableException;
                  }
              }
-@@ -259,7 +296,7 @@ export const stream = (model, context, options = {}) => {
+@@ -269,7 +306,7 @@ export const stream = (model, context, options = {}) => {
              output.stopReason = options.signal?.aborted ? "aborted" : "error";
              output.errorMessage = formatBedrockError(error);
              if (output.stopReason === "error") {
@@ -131,7 +131,7 @@ index 1bb93966f2a85ef4d95d1a73e2b7f65941e4860c..f18f2dc6987294716b617a2be8317c6f
              }
              stream.push({ type: "error", reason: output.stopReason, error: output });
              stream.end();
-@@ -332,15 +369,21 @@ function extractBedrockErrorCode(error) {
+@@ -342,15 +379,21 @@ function extractBedrockErrorCode(error) {
  }
  /**
   * Structured metadata alongside `errorMessage`, which stays byte-identical because `isRetryableAssistantError`
@@ -157,7 +157,7 @@ index 1bb93966f2a85ef4d95d1a73e2b7f65941e4860c..f18f2dc6987294716b617a2be8317c6f
      if (errorCode !== undefined)
          details.errorCode = errorCode;
      const requestId = normalizeDiagnosticValue(metadata?.requestId) ?? fallbackRequestId;
-@@ -426,6 +469,10 @@ export const streamSimple = (model, context, options) => {
+@@ -436,6 +479,10 @@ export const streamSimple = (model, context, options) => {
      const base = {
          ...buildBaseOptions(model, context, options, undefined),
          toolChoice: options?.toolChoice,

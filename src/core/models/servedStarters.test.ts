@@ -9,7 +9,7 @@ import { createServedStarters, STARTERS_REFRESH_MS } from "./servedStarters";
 
 afterEach(() => putServedStarters(null));
 
-/** The Codex starters Pi 1.5.0 bundles. */
+/** The Codex starter ids, each one Pi bundles. */
 const codexIds = ["gpt-6-astra", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-luna"];
 
 /** A served file that moves Codex's medium back from Terra to Sol and names no other provider. */

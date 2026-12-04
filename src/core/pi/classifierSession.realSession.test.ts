@@ -110,7 +110,6 @@ describe("createClassifierSession (the adapted decision model's contract)", () =
     expect(piMocks.settingsInMemory).toHaveBeenCalledWith({
       compaction: { enabled: false },
       retry: { enabled: true, maxRetries: 1 },
-      enableInstallTelemetry: false,
     });
 
     const call = piMocks.createAgentSession.mock.calls[0]?.[0] as Record<string, unknown>;

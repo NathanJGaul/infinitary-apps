@@ -14,10 +14,16 @@ import { catalogRefreshesSettled } from "./modelRuntime";
  * protocol's own provider too, fetched with no key and kept for the next launch.
  */
 
-/** pi.dev's own Anthropic entry for Claude Fable 5.2, as it answered on 2026-11-17. */
-const PI_DEV_FABLE_52 = {
-  id: "claude-fable-5-2",
-  name: "Claude Fable 5.2",
+/**
+ * pi.dev's own Anthropic entry for Claude Fable 5.2, as it answered on
+ * 2026-11-17, under the next Fable's id and name: the pinned Pi bundles 5.2
+ * itself, and pi.dev listed no Anthropic model past the pinned release when
+ * it moved to 1.8.0, so a model only pi.dev holds is one the release has not
+ * named yet.
+ */
+const PI_DEV_NEXT_FABLE = {
+  id: "claude-fable-5-3",
+  name: "Claude Fable 5.3",
   api: "anthropic-messages",
   provider: "anthropic",
   baseUrl: "https://api.anthropic.com",
@@ -44,7 +50,12 @@ const PI_DEV_FABLE_52 = {
   promptCache: { short: 300, long: 3600 },
   type: "chat",
 };
-const PI_DEV_LAST_MODIFIED = "Tue, 17 Nov 2026 09:23:10 GMT";
+/**
+ * pi.dev's Last-Modified for that catalog on 2026-12-04. Pi ignores an
+ * overlay that is not newer than its own bundled catalog, so this has to
+ * postdate the pinned release.
+ */
+const PI_DEV_LAST_MODIFIED = "Fri, 04 Dec 2026 09:24:09 GMT";
 
 const servers: Server[] = [];
 afterEach(async () => {
@@ -67,7 +78,7 @@ async function standInCatalog(asked: { path: string; authorization?: string }[])
       "content-type": "application/json",
       "last-modified": PI_DEV_LAST_MODIFIED,
     });
-    response.end(JSON.stringify([PI_DEV_FABLE_52]));
+    response.end(JSON.stringify([PI_DEV_NEXT_FABLE]));
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   servers.push(server);
@@ -82,9 +93,9 @@ it("lists a model only pi.dev's catalog holds, fetched with no key for the conne
     "custom-catalog-store.json",
   );
 
-  // The release's own catalog stops before Fable 5.2.
+  // The release's own catalog stops before the next Fable.
   expect(customCapabilityProfiles().map((profile) => profile.id)).not.toContain(
-    "anthropic/claude-fable-5-2",
+    "anthropic/claude-fable-5-3",
   );
 
   const source = new CustomApiCatalog({ modelsStorePath, catalogBaseUrl });
@@ -95,30 +106,30 @@ it("lists a model only pi.dev's catalog holds, fetched with no key for the conne
 
   const catalog = source.models();
   expect(customCapabilityProfiles(catalog)).toContainEqual({
-    id: "anthropic/claude-fable-5-2",
-    label: "Claude Fable 5.2 · anthropic",
+    id: "anthropic/claude-fable-5-3",
+    label: "Claude Fable 5.3 · anthropic",
     protocol: "anthropic-messages",
     cacheRetentions: ["none", "short", "long"],
   });
   // What Save captures is pi.dev's own reasoning settings, minus its fallback list.
-  const { allowedFallbackModels: _, ...compat } = PI_DEV_FABLE_52.compat;
-  expect(customCapabilities("anthropic-messages", "anthropic/claude-fable-5-2", catalog)).toEqual({
-    profile: "anthropic/claude-fable-5-2",
+  const { allowedFallbackModels: _, ...compat } = PI_DEV_NEXT_FABLE.compat;
+  expect(customCapabilities("anthropic-messages", "anthropic/claude-fable-5-3", catalog)).toEqual({
+    profile: "anthropic/claude-fable-5-3",
     reasoning: true,
-    thinkingLevelMap: PI_DEV_FABLE_52.thinkingLevelMap,
+    thinkingLevelMap: PI_DEV_NEXT_FABLE.thinkingLevelMap,
     compat,
     cacheRetentions: ["none", "short", "long"],
   });
   // The bundled models stay listed beside it.
   expect(customCapabilityProfiles(catalog).map((profile) => profile.id)).toContain(
-    "anthropic/claude-fable-5-1",
+    "anthropic/claude-fable-5-2",
   );
 
   // The next launch reads the kept catalog at once, asking nothing within Pi's 4h.
   const next = new CustomApiCatalog({ modelsStorePath, catalogBaseUrl });
   await next.want(["anthropic-messages"]);
   expect(customCapabilityProfiles(next.models()).map((profile) => profile.id)).toContain(
-    "anthropic/claude-fable-5-2",
+    "anthropic/claude-fable-5-3",
   );
   await catalogRefreshesSettled();
   expect(asked).toHaveLength(1);

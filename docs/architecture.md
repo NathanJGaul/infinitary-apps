@@ -554,7 +554,7 @@ The app's own release workflows and Homebrew cask distribution carry the release
 
 **Allowlisted anonymous events to the captain's self-hosted Umami, on by default, disclosed, opt-out.**
 Host and website-id are baked in at build time via `define` (`INFINITARY_UMAMI_HOST` / `INFINITARY_UMAMI_WEBSITE_ID` - repository *variables*, not secrets, since they ship in the bundle).
-`enableInstallTelemetry: false` stays set on Pi so Pi itself phones nothing.
+Pi itself phones nothing: 1.7.0 removed its install report along with the `enableInstallTelemetry` setting that turned it off.
 
 Since the captain's decisions of 2026-09-22 (the EONA alpha decision turned Diagnostics on by default; the same day widened it for funnel and retention accounting; `docs/sharing.md` is the one home) the wire carries only the events `src/shared/diagnostics.ts` declares - `app_launch`, `main_agent_turn_end`, `main_agent_turn_failed` and the `ftue_*` first-run funnel - each with allowlisted enum/boolean/number fields, the app version and an anonymous random install ID (a UUID tied to nothing, dropped when Diagnostics is turned off and minted anew when it is turned back on) that the endpoint's Umami 3.1 takes as the session's distinct id.
 There is no free-form field, so no personal data or user content can leave; `buildDiagnosticBody` builds every body and the wire client refuses any body outside the policy.

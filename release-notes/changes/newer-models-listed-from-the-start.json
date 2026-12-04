@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "newer-models-listed-from-the-start",
+      "kind": "improvement",
+      "title": "Newer models are listed from the start",
+      "body": "Codex and Copilot list GPT-6.2 Sol and GPT-6.2 Astra, and Copilot lists Claude Fable 5.2, before the newest model list has been read. Your levels stay as they are. OpenRouter lists its newer models too, and more of their names leave out the maker's name in front.",
+      "area": "subscriptions",
+      "noPicture": "Existing model lists gain rows and a few names get shorter; no view changes its look.",
+      "noDocsSite": "The docs site names no individual models, so no page describes these lists.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}
