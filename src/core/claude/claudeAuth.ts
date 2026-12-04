@@ -44,9 +44,17 @@ import {
   type ReadClaudeStoreOptions,
   readClaudeStore,
 } from "./claudeQuota";
+import {
+  type ClaudeRenewalLine,
+  type ClaudeRenewalRecord,
+  type ClaudeRenewalStep,
+  claudeRenewalRecordAt,
+  cleanRenewalText,
+  refreshLineCollector,
+} from "./claudeRenewalRecord";
 import { runExclusiveStoreTask, tryExclusiveStoreTask } from "./claudeStoreLease";
 import { OWN_FOLDER_PREFIX } from "./claudeTranscript";
-import { askClaudeUsage } from "./claudeUsageRead";
+import { askClaudeUsage, renewalStepEnd } from "./claudeUsageRead";
 
 /**
  * The Claude account backend (account-broker phase 7). Each Claude account
@@ -239,11 +247,22 @@ export type ClaudeAuthBackendOptions = {
    */
   access?: () => Promise<ClaudeAccessRead>;
   /**
-   * The idle renewal step in an account's folder (`askClaudeUsage`).
-   * Injectable for tests; a test that injects `available` and not this gets
-   * a step that fails, so no unit test spawns the developer's real client.
+   * The idle renewal step in an account's folder (`askClaudeUsage`), handed
+   * this run's client output. Injectable for tests; a test that injects
+   * `available` and not this gets a step that fails, so no unit test spawns
+   * the developer's real client. A stand-in that resolves answered, with
+   * nothing when it has no plan windows to tell of; one that throws did not.
    */
-  usageRead?: (configDir: string) => Promise<void>;
+  usageRead?: (
+    configDir: string,
+    output: (text: string) => void,
+    // biome-ignore lint/suspicious/noConfusingVoidType: a stand-in that answered may resolve with nothing.
+  ) => Promise<{ planWindows: boolean } | void>;
+  /**
+   * The local file each renewal's record goes to (`claudeRenewalRecord.ts`);
+   * absent, nothing is recorded.
+   */
+  renewalRecord?: string;
 };
 
 export class ClaudeAuthBackend implements AccountBackend {
@@ -255,7 +274,8 @@ export class ClaudeAuthBackend implements AccountBackend {
   private readonly configDir: () => string;
   private readonly pasteCode: boolean;
   private readonly readAccess: () => Promise<ClaudeAccessRead>;
-  private readonly usageRead: (configDir: string) => Promise<void>;
+  private readonly usageRead: NonNullable<ClaudeAuthBackendOptions["usageRead"]>;
+  private readonly renewalRecord: ClaudeRenewalRecord | undefined;
 
   constructor(options: ClaudeAuthBackendOptions = {}) {
     const keychain = options.keychain ?? absentKeychain;
@@ -284,7 +304,10 @@ export class ClaudeAuthBackend implements AccountBackend {
         ? async () => {
             throw new Error("A test that stands in for the client names its usage read.");
           }
-        : (configDir) => askClaudeUsage({ configDir, utilityQos: true }));
+        : (configDir, output) => askClaudeUsage({ configDir, utilityQos: true, output }));
+    this.renewalRecord = options.renewalRecord
+      ? claudeRenewalRecordAt(options.renewalRecord)
+      : undefined;
   }
 
   /**
@@ -792,30 +815,81 @@ export class ClaudeAuthBackend implements AccountBackend {
    */
   async renew(account: AccountRef, reason: RenewReason): Promise<RenewalOutcome> {
     if (reason !== "vendor_rejected") return { outcome: "unsupported" };
+    const started = Date.now();
+    const { step, ...outcome } = await this.renewOnce(account);
+    await this.recordRenewal(account, outcome, step, Date.now() - started);
+    return outcome;
+  }
+
+  /** The outcome, and the client step when one ran. */
+  private async renewOnce(
+    account: AccountRef,
+  ): Promise<RenewalOutcome & { step?: ClaudeRenewalStep }> {
     // The client runs the token command again itself after a refusal; the
     // app has nothing of its own to renew.
     if (await this.access()) return { outcome: "unsupported" };
     const dir = this.folderOf(account);
-    const claimed = await tryExclusiveStoreTask(dir, async (): Promise<RenewalOutcome> => {
-      const options = { preferKeychain: true, bypassCache: true };
-      const before = await this.readStore(dir, options);
-      if (before.state !== "present") {
-        return { outcome: before.state === "absent" ? "no_credential" : "unreadable" };
-      }
-      const answered = await this.usageRead(dir).then(
-        () => true,
-        () => false,
-      );
-      const after = await this.readStore(dir, options);
-      if (after.state !== "present") return { outcome: "unreadable" };
-      if (credentialMarker(after.auth) !== credentialMarker(before.auth)) {
-        return { outcome: "renewed" };
-      }
-      return { outcome: answered ? "unchanged" : "failed" };
-    });
+    const claimed = await tryExclusiveStoreTask(
+      dir,
+      async (): Promise<RenewalOutcome & { step?: ClaudeRenewalStep }> => {
+        const options = { preferKeychain: true, bypassCache: true };
+        const before = await this.readStore(dir, options);
+        if (before.state !== "present") {
+          return { outcome: before.state === "absent" ? "no_credential" : "unreadable" };
+        }
+        const output = refreshLineCollector();
+        const step = await this.usageRead(dir, output.write).then(
+          (answer): ClaudeRenewalStep => ({
+            ended: "answered",
+            ...(answer ? { planWindows: answer.planWindows } : {}),
+            lines: output.lines(),
+          }),
+          (caught: unknown): ClaudeRenewalStep => ({
+            ended: renewalStepEnd(caught),
+            lines: output.lines(),
+            error: cleanRenewalText(caught instanceof Error ? caught.message : String(caught)),
+          }),
+        );
+        const after = await this.readStore(dir, options);
+        if (after.state !== "present") return { outcome: "unreadable", step };
+        if (credentialMarker(after.auth) !== credentialMarker(before.auth)) {
+          return { outcome: "renewed", step };
+        }
+        return { outcome: step.ended === "answered" ? "unchanged" : "failed", step };
+      },
+    );
     return claimed.ran
       ? claimed.value
       : { outcome: claimed.refusal === "session_active" ? "deferred_session" : "deferred_busy" };
+  }
+
+  /**
+   * One line in the local renewal record: typed outcomes, the client's
+   * version and the step's cleaned lines, the account by its internal id.
+   * The usage answer's windows are noted as present or not and never read
+   * as an allowance reading (docs/claude-renew-probe.md, "The record").
+   */
+  private async recordRenewal(
+    account: AccountRef,
+    outcome: RenewalOutcome,
+    step: ClaudeRenewalStep | undefined,
+    ms: number,
+  ): Promise<void> {
+    if (!this.renewalRecord) return;
+    const client = await this.client().catch(() => undefined);
+    const version = client && client.state !== "missing" ? client.version : undefined;
+    const line: ClaudeRenewalLine = {
+      at: new Date().toISOString(),
+      account: account.accountId,
+      outcome: outcome.outcome,
+      ...(step ? { step: step.ended } : {}),
+      ...(step?.planWindows !== undefined ? { planWindows: step.planWindows } : {}),
+      ...(version ? { client: version } : {}),
+      ms,
+      ...(step && step.lines.length > 0 ? { lines: step.lines } : {}),
+      ...(step?.error ? { error: step.error } : {}),
+    };
+    await this.renewalRecord.append(line);
   }
 
   /**

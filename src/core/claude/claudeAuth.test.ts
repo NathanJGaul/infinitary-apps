@@ -1563,7 +1563,8 @@ describe("the one idle client request", () => {
       usageRead,
     });
     expect(await backend.renew(ref(dir), "vendor_rejected")).toEqual({ outcome: "failed" });
-    expect(usageRead).toHaveBeenCalledExactlyOnceWith(dir);
+    // The step is handed the account's folder and this run's output reader.
+    expect(usageRead).toHaveBeenCalledExactlyOnceWith(dir, expect.any(Function));
     expect(run).not.toHaveBeenCalled();
   });
 
