@@ -1690,7 +1690,7 @@ export class CrewTurns {
     observed = false,
   ): void {
     const model = task.session?.modelRef();
-    const accountId = this.servingAccount(task);
+    const accountId = this.usageAccount(task);
     const wokenBy = wakeTakenBy(usage.request, task.wokenBy);
     if (wokenBy !== undefined) task.wokenBy = undefined;
     this.core.options.recordUsage?.({
@@ -1703,6 +1703,16 @@ export class CrewTurns {
     });
     // Each recorded response is where a task meets its cost limit.
     if (!observed) this.core.costLimits.recorded(task.id);
+  }
+
+  /**
+   * The account a task's usage is booked on: the account picked here for a
+   * task on this Mac, and for a task on another computer that computer's own
+   * id as it said, unkeyed, as saved usage rows have always named it.
+   */
+  private usageAccount(task: TaskRuntime): string | undefined {
+    if (this.core.facts.machineOf(task.id) === LOCAL_MACHINE_ID) return task.accountId;
+    return task.session ? this.core.options.machines?.servingAccount(task.session) : undefined;
   }
 
   /** The account a task's turns are served by, on whichever computer it runs (`IdleLadder.accountOf`). */
