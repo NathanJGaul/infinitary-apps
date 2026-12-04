@@ -1,10 +1,6 @@
 import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import type { CutOff } from "@shared/authFailure";
-import {
-  accountIdFromNeedsReauthCard,
-  needsReauthCopy,
-  REFRESH_TOKEN_LAPSED,
-} from "@shared/credentialHealth";
+import { accountIdFromNeedsReauthCard, needsReauthCopy } from "@shared/credentialHealth";
 import {
   BEDROCK_PROFILE_UNAVAILABLE,
   BEDROCK_PROVIDER_ID,
@@ -12,18 +8,11 @@ import {
   CLAUDE_PROVIDER_ID,
 } from "@shared/providers";
 import { formatBedrockSpend, type QuotaSnapshotView } from "@shared/quota";
+import { claudeFolderOf, type OwnAccounts } from "../accounts/ownAccounts";
 import { ANTIGRAVITY_MODELS } from "../antigravity/antigravityModels";
-import type { ClaudeAccess } from "../claude/claudeAccess";
 import type { ClaudeRateLimit } from "../claude/claudeEvents";
 import { CLAUDE_MODELS } from "../claude/claudeModels";
-import {
-  claudeCredentialStamp,
-  defaultClaudeConfigDir,
-  readClaudeStore,
-} from "../claude/claudeQuota";
-import type { HostCapabilities } from "../host";
-import { PlanWatch } from "../models/planWatch";
-import type { ServedModels } from "../models/servedModels";
+import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import type { CardService } from "../orchestrator/cardService";
 import type { AccountVault } from "../pi/accountVault";
 import type { PiAuthService } from "../pi/piAuth";
@@ -32,13 +21,10 @@ import type { AppDatabase } from "../storage/db";
 import { UsageStore } from "../storage/usageStore";
 import { type QuotaCatalogModel, quotaEntryForPiProvider } from "./auth";
 import { buildModelsCatalog, effectiveFromProvider, heldReadingNote } from "./catalog";
-import { managedFromClaudeStore } from "./claudeAuthResolve";
-import { CreditsWatch, stampSnapshot, stampSwitch } from "./creditsSwitch";
-import { createQuotaFetcher } from "./fetchQuota";
+import { stampSnapshot, stampSwitch } from "./creditsSwitch";
 import { createFixtureRefresh } from "./fixture";
 import { createQuotaHttp } from "./http";
 import { needsReauthTargets } from "./needsReauth";
-import { claudeAccessOutcome, type ProviderOutcome } from "./outcome";
 import {
   PushedQuotaStore,
   pushedCredits,
@@ -47,7 +33,6 @@ import {
   withRejectedReadings,
 } from "./pushedQuota";
 import { type QuotaRefresh, QuotaService } from "./quotaService";
-import { lowestLeft, recordCutOff, roomOf, type SensedRoom } from "./spentAllowance";
 
 /**
  * The home's allowance wiring (docs/quota.md): the sensor that reads each
@@ -94,8 +79,6 @@ export type HomeQuota = {
    * allowance held after a refusal ends once credits answer again.
    */
   noteCredits: (snapshot: QuotaSnapshotView) => string[];
-  /** An account's Keep going on credits switch, set and read at once by routing and the seat. */
-  setKeepGoingOnCredits: (accountId: string, on: boolean) => void;
 };
 
 /**
@@ -106,12 +89,7 @@ export type HomeQuota = {
  * which is bookkeeping only.
  */
 export function claudeStoreDirOf(vault: AccountVault, accountId: string): string | undefined {
-  const account = vault.list().find((row) => row.id === accountId);
-  if (!account || quotaEntryForPiProvider(account.providerId)?.quotaId !== "claude") {
-    return undefined;
-  }
-  const binding = vault.binding(accountId);
-  return binding.via === "own-folder" ? binding.configDir : defaultClaudeConfigDir();
+  return claudeFolderOf(vault, accountId, defaultClaudeConfigDir);
 }
 
 /**
@@ -130,31 +108,21 @@ export function claudeLoginFoldersOf(vault: AccountVault): string[] {
 }
 
 export function startHomeQuota(options: {
-  host: Pick<HostCapabilities, "keychain">;
   standIns: Pick<StandIns, "quotaFixtureDir" | "quotaEndpoints">;
   db: AppDatabase;
-  vault: AccountVault;
-  served: ServedModels;
+  /** This computer's own sign-ins (`createOwnAccounts`), as every computer builds them. */
+  own: Pick<OwnAccounts, "vault" | "served" | "allowance">;
   auth: PiAuthService;
   /** Each new snapshot, once read. */
   broadcast: (snapshot: QuotaSnapshotView) => void;
-  /** Claude access an organization or the person set up for Claude Code (`ClaudeAuthBackend.access`). */
-  claudeAccess?: () => Promise<ClaudeAccess | undefined>;
-  /**
-   * A fresh reading named another plan than the account's previous reading
-   * did (`PlanWatch`), which can change the models it is offered.
-   */
-  planChanged?: (accountId: string) => void;
 }): HomeQuota {
-  const { host, db, vault, served, auth } = options;
-  const plans = new PlanWatch();
+  const { db, own, auth } = options;
+  const { vault, served, allowance } = own;
   const pushedQuota = new PushedQuotaStore(db);
   const usage = new UsageStore(db);
   // The row carries the switch only while the provider has not refused the
   // account, so a refusal moves work to another account.
   const keepsGoing = (accountId: string) => vault.servesOnCredits(accountId);
-  const creditsWatch = new CreditsWatch((accountId) => vault.keepsGoingOnCredits(accountId));
-  const quotaUnresolved = new Map<string, ProviderOutcome>();
   /**
    * The quota catalog's rows for a client-served provider: the shipped list
    * plus whatever a successful read added, named as the shipped list names
@@ -179,40 +147,6 @@ export function startHomeQuota(options: {
     ...servedCatalogModels(CLAUDE_PROVIDER_ID, CLAUDE_MODELS),
     ...servedCatalogModels(ANTIGRAVITY_PROVIDER_ID, ANTIGRAVITY_MODELS),
   ];
-  const resolveQuotaAuth = async (accountId: string, resolve?: { allowPrompt?: boolean }) => {
-    // A Claude account's usage credential is the login in its own config
-    // folder, read by that folder's exact Keychain name (`keychainServiceFor`).
-    // Every other sensed account resolves through its Pi runtime. Infinitary
-    // never mints Anthropic OAuth.
-    const claudeDir = claudeStoreDirOf(vault, accountId);
-    if (claudeDir !== undefined) {
-      // Access set up for Claude Code serves no subscription allowance, and
-      // its sign-in is not the store's: the store is not read.
-      const access = await options.claudeAccess?.();
-      if (access) {
-        quotaUnresolved.set(accountId, claudeAccessOutcome(access.source));
-        return undefined;
-      }
-      const read = await readClaudeStore(claudeDir, {
-        keychain: host.keychain,
-        allowPrompt: resolve?.allowPrompt,
-      });
-      vault.noteCredentialRead(
-        accountId,
-        claudeCredentialStamp(read),
-        read.state === "present" ? read.identity : undefined,
-      );
-      const mapped = managedFromClaudeStore(read);
-      if (mapped.unresolved) quotaUnresolved.set(accountId, mapped.unresolved);
-      else quotaUnresolved.delete(accountId);
-      return mapped.managed;
-    }
-    return vault.resolveForQuota(accountId);
-  };
-  // The lowest percent left in each account's latest sensed reading, before
-  // a refusal is laid over it: what a Claude refusal is held against.
-  const sensedLeft = new Map<string, number>();
-  const sensedRoom = new Map<string, SensedRoom>();
   const endRefusedReadings = (accountId: string) => {
     for (const window of pushedQuota.windowsFor(accountId)) {
       if (window.status === "rejected") {
@@ -227,77 +161,16 @@ export function startHomeQuota(options: {
   const fixtureDir = options.standIns.quotaFixtureDir;
   const quotaRefresh: QuotaRefresh = fixtureDir
     ? createFixtureRefresh(fixtureDir)
-    : createQuotaFetcher({
-        // One sensor call per enabled account, resolved from that account's
-        // own store (broker phase 2).
-        auth: {
-          accounts: () =>
-            vault.list().flatMap((account) => {
-              if (!account.enabled) return [];
-              const entry = quotaEntryForPiProvider(account.providerId);
-              if (!entry?.sensed) return [];
-              return [
-                {
-                  accountId: account.id,
-                  accountLabel: account.label,
-                  quotaId: entry.quotaId,
-                  piId: entry.piId,
-                  providerLabel: entry.label,
-                },
-              ];
-            }),
-          resolve: resolveQuotaAuth,
-          // A Pi account whose refresh token the provider refused is the
-          // lapsed-sign-in proof: the row says sign in again.
-          unresolved: (accountId) =>
-            quotaUnresolved.get(accountId) ??
-            (vault.refreshLapsed(accountId)
-              ? { status: "auth_required", windows: [], reason: REFRESH_TOKEN_LAPSED }
-              : undefined),
-          /**
-           * One caller of AccountBackend.renew (spec §11.2.5): the reactive
-           * 401 path. Non-Claude proactive renew rides the supervisor
-           * tick. Neither path returns a secret; we re-resolve after a
-           * successful rotation.
-           */
-          renew: async (accountId) => {
-            const outcome = await vault.renew(accountId, "vendor_rejected");
-            if (outcome.outcome !== "renewed") return { outcome: outcome.outcome };
-            const managed = await resolveQuotaAuth(accountId);
-            return managed
-              ? { outcome: "renewed" as const, auth: managed }
-              : { outcome: "unreadable" as const };
-          },
-        },
+    : allowance.sensor({
         http: createQuotaHttp(),
         // Dev/e2e only, exactly like the fixture seam above: a packaged app
         // never reads it, so the real endpoints cannot be redirected in a
         // build anyone runs.
         ...(options.standIns.quotaEndpoints ? { endpoints: options.standIns.quotaEndpoints } : {}),
         models: () => catalogModels(),
-        loginOf: (accountId) => vault.loginSync(accountId),
-        acceptedMark: (accountId) => vault.acceptedMark(accountId),
-        savedWait: {
-          read: (accountId) => vault.quotaWait(accountId),
-          write: (accountId, wait) => vault.setQuotaWait(accountId, wait),
-        },
         // A session's refusal is a zero window until its reset, even on a
         // sensed row: the vendor said no, and the sensor lags behind it.
-        onAccepted: (accountId, windows, plan) => {
-          vault.noteAccepted(accountId);
-          if (plans.changed(accountId, plan)) options.planChanged?.(accountId);
-          // More left than when the allowance was refused: credits were
-          // added, so the hold and its refused reading end now.
-          const left = lowestLeft(windows);
-          if (left === undefined) sensedLeft.delete(accountId);
-          else sensedLeft.set(accountId, left);
-          if (left !== undefined && vault.noteReading(accountId, left))
-            endRefusedReadings(accountId);
-          // More usage credits than when a credits-only model was refused: it serves again.
-          const room = roomOf(windows);
-          sensedRoom.set(accountId, room);
-          vault.modelHolds.noteCreditsLeft(accountId, room.creditsLeft);
-        },
+        refusalEnded: endRefusedReadings,
         overlay: (view, now) => {
           if (!view.accountId) return view;
           const readings = pushedQuota.windowsFor(view.accountId);
@@ -356,17 +229,7 @@ export function startHomeQuota(options: {
         ],
       });
   const quota = new QuotaService({
-    refresh: async (reason) => {
-      try {
-        return await quotaRefresh(reason);
-      } finally {
-        // A list read a session's hold on its store deferred is tried again
-        // here, not a day later, and never on a snapshot push: a list read's
-        // own settle pushes the snapshot again (`QuotaService.recatalog`), so
-        // a retry started from a push would start itself.
-        void served.retryDeferred();
-      }
-    },
+    refresh: allowance.reading(quotaRefresh),
     db,
     // The fixture seam (dev/e2e) supplies its own catalog; only the real
     // fetcher's catalog is rebuilt when a read lands.
@@ -444,47 +307,26 @@ export function startHomeQuota(options: {
         void quota.refresh("pushed");
     },
     noteCutOff: (accountId, cutOff) =>
-      recordCutOff(
-        {
-          providerOf: (id) => vault.get(id)?.providerId,
-          latest: () => quota.latest(),
-          sensedLeft: (id) => sensedLeft.get(id),
-          sensedRoom: (id) => sensedRoom.get(id),
-          hold: (id, held, seen) => vault.noteCutOff(id, held, seen),
-          holding: (id) => vault.cutOff(id)?.class === "no_headroom",
-          refuse: (id, refused) =>
-            pushedQuota.record(id, {
-              windowId: refused.windowId,
-              status: "rejected",
-              resetsAt: refused.resetsAt,
-              at: refused.at,
-            }),
-          refresh: () => void quota.refresh("pushed"),
-        },
-        accountId,
-        cutOff,
-        Date.now(),
-      ),
+      allowance.noteCutOff(accountId, cutOff, quota.latest(), {
+        refuse: (id, refused) =>
+          pushedQuota.record(id, {
+            windowId: refused.windowId,
+            status: "rejected",
+            resetsAt: refused.resetsAt,
+            at: refused.at,
+          }),
+        refresh: () => void quota.refresh("pushed"),
+      }),
     noteCredits: (snapshot) => {
-      const change = creditsWatch.observe(snapshot, Date.now());
-      const ended = change.available.filter((accountId) => vault.noteCreditsAvailable(accountId));
+      const { lines, ended } = allowance.noteCredits(snapshot);
       // A hold that ended lets the switch serve again now.
       if (ended.length > 0) quota.restamp();
-      return change.lines;
-    },
-    setKeepGoingOnCredits: (accountId, on) => {
-      vault.setKeepGoingOnCredits(accountId, on);
-      // A spent allowance held after a refusal ends when the provider says
-      // its credits answer: the switch is what was missing.
-      const row = quota.latest()?.providers.find((provider) => provider.accountId === accountId);
-      if (on && row?.credits?.state === "available") vault.noteCreditsAvailable(accountId);
-      quota.restamp();
+      return lines;
     },
     contextLine: () => quotaContextLine(quota.latest()),
     forgetLogin: (accountId) => {
       pushedQuota.forget(accountId);
-      sensedLeft.delete(accountId);
-      sensedRoom.delete(accountId);
+      allowance.forget(accountId);
       quota.forgetAccount(accountId);
       void quota.refresh("account-changed");
     },

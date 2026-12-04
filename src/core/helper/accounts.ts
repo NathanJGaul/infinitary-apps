@@ -1,37 +1,23 @@
 import { join } from "node:path";
+import type { CutOff } from "@shared/authFailure";
 import type { CrewSpeed } from "@shared/crewSpeed";
-import { CLAUDE_PROVIDER_ID, type ProviderView } from "@shared/providers";
-import { KEYCHAIN_VALUE_FAILURE_THERE, type QuotaSnapshotView } from "@shared/quota";
-import { CredentialHealthService } from "../accounts/credentialHealthService";
+import type { ProviderView } from "@shared/providers";
+import type { QuotaSnapshotView } from "@shared/quota";
+import { createOwnAccounts } from "../accounts/ownAccounts";
 import { providerViewsOf } from "../accounts/providerViews";
 import { readClaudeBedrockSetup } from "../claude/claudeAccess";
 import { ClaudeAuthBackend } from "../claude/claudeAuth";
-import {
-  claudeCredentialStamp,
-  clearKeychainLock,
-  defaultClaudeConfigDir,
-  readClaudeStore,
-} from "../claude/claudeQuota";
+import { defaultClaudeConfigDir } from "../claude/claudeQuota";
 import { servedLists } from "../computers/signInsReport";
 import { absentKeychain, type HostKeychain } from "../host";
-import {
-  type AccountStoreOptions,
-  CATALOG_REFRESH_EVERY_MS,
-  createAccountStore,
-} from "../models/accountStore";
-import { PlanWatch } from "../models/planWatch";
+import { type AccountStoreOptions, CATALOG_REFRESH_EVERY_MS } from "../models/accountStore";
 import { appPathsFor } from "../paths";
 import type { AccountVault } from "../pi/accountVault";
 import { PiAccountBackend } from "../pi/piAccountBackend";
 import { PiAuthService } from "../pi/piAuth";
-import { type ManagedAuth, quotaEntryForPiProvider } from "../quota/auth";
-import { managedFromClaudeStore } from "../quota/claudeAuthResolve";
-import { CreditsWatch, stampSnapshot } from "../quota/creditsSwitch";
-import { createQuotaFetcher } from "../quota/fetchQuota";
+import { stampSnapshot } from "../quota/creditsSwitch";
 import { createQuotaHttp, type QuotaHttp } from "../quota/http";
-import { claudeAccessOutcome, type ProviderOutcome } from "../quota/outcome";
 import { mergeStaleProviders } from "../quota/quotaService";
-import { creditsLeft, lowestLeft } from "../quota/spentAllowance";
 
 /**
  * A computer that runs work's own sign-ins (docs/helper.md, "Its own
@@ -82,6 +68,17 @@ export type ComputerAccounts = {
    * the read does and never rejects; nothing waits on it but a test.
    */
   readModels?: (accountId: string) => Promise<void>;
+  /**
+   * An account's Keep going on credits switch, saved here
+   * (`OwnAllowance.setKeepGoingOnCredits`) against this computer's latest
+   * reading.
+   */
+  setKeepGoingOnCredits: (accountId: string, on: boolean) => void;
+  /**
+   * Records a typed cut-off a turn here met on its account
+   * (`OwnAllowance.noteCutOff`), against this computer's latest reading.
+   */
+  noteCutOff: (accountId: string, cutOff: CutOff) => void;
   /**
    * The ids an account's own list named at its last successful read here,
    * which the home narrows this computer's list by behind its own rail
@@ -148,17 +145,24 @@ export async function startComputerAccounts(
     ...(options.onModels ? { onCatalogRefreshed: options.onModels } : {}),
     bedrockClaudeSetup: () => readClaudeBedrockSetup(),
   });
-  // The model lists are built as the home builds its own (docs/model-lists.md),
-  // so the home's Automatic start routes among what each account here serves
+  // Built as the home builds its own (`createOwnAccounts`). The model lists
+  // let the home's Automatic start route among what each account here serves
   // (docs/helper.md, "Automatic starts"): Claude's client's own list, else
   // its shipped one. Codex's and Grok's own lists are judged at the home,
   // which holds the models the captain kept that the rail protects.
-  const { vault, served, refreshCatalogs } = createAccountStore(
-    { accountsDir },
-    {
+  //
+  // Claude's allowance is read with the account's own login - its folder's,
+  // or the terminal's for an account connected before accounts had folders
+  // here - with one difference: nothing here ever lets macOS ask. A read it
+  // would have to ask about - no permission given here yet, or the saved
+  // passwords locked - is said in the row at the home, in words for a
+  // computer (`KEYCHAIN_VALUE_FAILURE_THERE`), and the next read tries
+  // again: with no Retry here, a refusal is never held.
+  const own = createOwnAccounts({
+    paths: { accountsDir },
+    store: {
       pi,
       backends: [claude],
-      now,
       packaged: options.packaged ?? false,
       claudeConfigDir: claudeDir,
       ...(options.claudeList ? { claudeList: options.claudeList } : {}),
@@ -168,130 +172,31 @@ export async function startComputerAccounts(
       ...(options.onModels ? { onSettled: options.onModels } : {}),
       ...(options.log ? { log: options.log } : {}),
     },
-  );
-  const providers = () => providerViewsOf(vault, base, [claude]);
-
-  // Claude's allowance is read with the account's own login - its folder's,
-  // or the terminal's for an account connected before accounts had folders
-  // here - as the home reads its own (docs/quota.md), with one difference:
-  // nothing here ever lets macOS ask. A read it would have to ask about - no
-  // permission given here yet, or the saved passwords locked - is said in
-  // the row at the home, in words for a computer
-  // (`KEYCHAIN_VALUE_FAILURE_THERE`), and the next read tries again: with no
-  // Retry here, a refusal is never held.
-  const claudeUnread = new Map<string, ProviderOutcome>();
-  const resolveClaude = async (accountId: string): Promise<ManagedAuth | undefined> => {
-    // Access set up for Claude Code here serves no subscription allowance.
-    const access = await claude.access();
-    if (access) {
-      claudeUnread.set(accountId, claudeAccessOutcome(access.source));
-      return undefined;
-    }
-    const binding = vault.binding(accountId);
-    const dir = binding.via === "own-folder" ? binding.configDir : claudeDir();
-    clearKeychainLock(dir);
-    const read = await readClaudeStore(dir, { keychain, allowPrompt: false, persistLock: false });
-    vault.noteCredentialRead(
-      accountId,
-      claudeCredentialStamp(read),
-      read.state === "present" ? read.identity : undefined,
-    );
-    const mapped = managedFromClaudeStore(read, KEYCHAIN_VALUE_FAILURE_THERE);
-    if (mapped.unresolved) claudeUnread.set(accountId, mapped.unresolved);
-    else claudeUnread.delete(accountId);
-    return mapped.managed;
-  };
-  const isClaude = (accountId: string) =>
-    vault
-      .list()
-      .some((account) => account.id === accountId && account.providerId === CLAUDE_PROVIDER_ID);
-  // Whatever a read is for, it never asks: the fetcher's `allowPrompt` stops here.
-  const resolve = (accountId: string): Promise<ManagedAuth | undefined> =>
-    isClaude(accountId) ? resolveClaude(accountId) : vault.resolveForQuota(accountId);
-
-  const fetch = createQuotaFetcher({
-    auth: {
-      accounts: () =>
-        vault.list().flatMap((account) => {
-          if (!account.enabled) return [];
-          const entry = quotaEntryForPiProvider(account.providerId);
-          if (!entry?.sensed) return [];
-          return [
-            {
-              accountId: account.id,
-              accountLabel: account.label,
-              quotaId: entry.quotaId,
-              piId: entry.piId,
-              providerLabel: entry.label,
-            },
-          ];
-        }),
-      resolve: (accountId) => resolve(accountId),
-      unresolved: (accountId) => claudeUnread.get(accountId),
-      // A rejection is renewed here, by the account's own store, and only here.
-      renew: async (accountId) => {
-        const outcome = await vault.renew(accountId, "vendor_rejected");
-        if (outcome.outcome !== "renewed") return { outcome: outcome.outcome };
-        const auth = await resolve(accountId);
-        return auth ? { outcome: "renewed" as const, auth } : { outcome: "unreadable" as const };
-      },
-    },
-    http: options.http ?? createQuotaHttp(),
-    models: () => [],
-    loginOf: (accountId) => vault.loginSync(accountId),
-    acceptedMark: (accountId) => vault.acceptedMark(accountId),
-    savedWait: {
-      read: (accountId) => vault.quotaWait(accountId),
-      write: (accountId, wait) => vault.setQuotaWait(accountId, wait),
-    },
-    onAccepted: (accountId, windows, plan) => {
-      vault.noteAccepted(accountId);
-      // A plan other than the last reading's can change what the account is
-      // offered: its list is read now, not after the day is out.
-      if (plans.changed(accountId, plan)) void readModels(accountId);
-      // More left than when the allowance was refused: credits were added.
-      const left = lowestLeft(windows);
-      if (left !== undefined) vault.noteReading(accountId, left);
-      // More usage credits than when a credits-only model was refused: it serves again.
-      vault.modelHolds.noteCreditsLeft(accountId, creditsLeft(windows));
-    },
+    claude: { access: () => claude.access(), configDir: claudeDir, keychain, mayAsk: false },
     now,
   });
-  // Each account's own model list is read here when it is first seen, after
-  // a sign-in, at a plan change, and once a day after its last try, whether
-  // that try succeeded or failed; the home reads its own more often
-  // (docs/model-lists.md, "Where served comes from"). A read that could not start while
-  // a session held the login's store is no try, so the next allowance read
-  // starts it again.
-  const listTried = new Map<string, number>();
-  const plans = new PlanWatch();
-  const readModels = (accountId: string): Promise<void> => {
-    listTried.set(accountId, now());
-    return served.refresh(accountId).then((settled) => {
-      if (settled === "deferred") listTried.delete(accountId);
-    });
-  };
+  const { vault, served, refreshCatalogs, readAccount, readStale, health, allowance: sensor } = own;
+  const providers = () => providerViewsOf(vault, base, [claude]);
+  const fetch = sensor.reading(sensor.sensor({ http: options.http ?? createQuotaHttp() }));
   let latest: QuotaSnapshotView | null = null;
   // Keep going on credits (docs/quota.md), saved on this computer's own
   // accounts: laid over each reading as the home lays its own, so the home
   // routes a spent account here on credits while the switch serves.
   const stamped = (): QuotaSnapshotView | null =>
     latest && stampSnapshot(latest, (accountId) => vault.servesOnCredits(accountId));
-  const creditsWatch = new CreditsWatch((accountId) => vault.keepsGoingOnCredits(accountId));
   let reading: Promise<QuotaSnapshotView | null> | undefined;
   const readAllowance = (reason: string): Promise<QuotaSnapshotView | null> => {
-    for (const account of vault.list()) {
-      const tried = listTried.get(account.id);
-      if (account.enabled && (tried === undefined || now() - tried >= MODEL_LISTS_EVERY_MS))
-        void readModels(account.id);
-    }
+    // Each account's own model list is read here when it is first seen and
+    // once a day after its last try, whether that try succeeded or failed;
+    // the home reads its own on its catalog pass (docs/model-lists.md,
+    // "Where served comes from").
+    void readStale(MODEL_LISTS_EVERY_MS);
     reading ??= fetch(reason)
       .then(({ snapshot }) => {
         latest = mergeStaleProviders(snapshot, latest ?? undefined, now());
         // Credits that answer again (a top-up) end a refusal held here; the
         // home says the feed's lines from the rows it hears.
-        for (const accountId of creditsWatch.observe(latest, now()).available)
-          vault.noteCreditsAvailable(accountId);
+        sensor.noteCredits(latest);
         const view = stamped() ?? latest;
         options.onAllowance(view);
         return view;
@@ -306,16 +211,6 @@ export async function startComputerAccounts(
     return reading;
   };
 
-  // Proactive renewal, before a sign-in expires, on this computer alone.
-  const health = new CredentialHealthService({
-    host: {
-      listEnabled: () =>
-        vault.list().flatMap((account) => (account.enabled ? [{ accountId: account.id }] : [])),
-      health: (accountId) => vault.health(accountId, { refresh: true }),
-      renew: (accountId, reason) => vault.renew(accountId, reason),
-    },
-    now,
-  });
   let timers: NodeJS.Timeout[] = [];
   if (options.clock !== false) {
     timers = [
@@ -330,7 +225,10 @@ export async function startComputerAccounts(
   if (vault.list().length > 0) void readAllowance("startup");
   return {
     vault,
-    readModels,
+    readModels: readAccount,
+    setKeepGoingOnCredits: (accountId, on) =>
+      sensor.setKeepGoingOnCredits(accountId, on, stamped()),
+    noteCutOff: (accountId, cutOff) => sensor.noteCutOff(accountId, cutOff, stamped()),
     ...servedLists(served),
     providers,
     allowance: stamped,

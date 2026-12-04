@@ -136,23 +136,6 @@ export function spentAllowanceHold(
   return { cutOff };
 }
 
-export function sensedLeftOf(
-  snapshot: QuotaSnapshotView | null | undefined,
-  accountId: string,
-): number | undefined {
-  const view = snapshot?.providers.find((entry) => entry.accountId === accountId);
-  return view?.status === "ok" ? lowestLeft(view.windows) : undefined;
-}
-
-/** The account's room in its latest reading (`roomOf`); undefined before one. */
-export function sensedRoomOf(
-  snapshot: QuotaSnapshotView | null | undefined,
-  accountId: string,
-): SensedRoom | undefined {
-  const view = snapshot?.providers.find((entry) => entry.accountId === accountId);
-  return view?.status === "ok" ? roomOf(view.windows) : undefined;
-}
-
 /** What recording a cut-off on this Mac reaches (the vault, the pushed readings, the quota clock). */
 export type SpentAllowanceSeams = {
   providerOf(accountId: string): string | undefined;

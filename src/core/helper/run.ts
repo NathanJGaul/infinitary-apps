@@ -81,7 +81,11 @@ import { diskPausesAt } from "../placed/diskPauses";
 import type { DiskDiscovery } from "../placed/diskVolumes";
 import { readAutoRestart, withAutomatic } from "../placed/fseventsdAutoRestart";
 import { fseventsdFixture, fseventsdSampler, readFseventsd } from "../placed/fseventsdReading";
-import { requestAutoRestartOff, requestFseventsdRestart } from "../placed/fseventsdRestart";
+import {
+  type FseventsdRun,
+  requestAutoRestartOff,
+  requestFseventsdRestart,
+} from "../placed/fseventsdRestart";
 import { type LoadLine, workLoadLine } from "../placed/loadLine";
 import { answerPlacementFacts } from "../placed/placementFacts";
 import { readProcesses } from "../placed/processResources";
@@ -479,6 +483,11 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     fseventsdFixture: fileEventsFixture,
     fseventsdFixturePrompt: fileEventsFixturePrompt,
   } = readStandIns(packaged, process.env);
+  const fileEventsRun: FseventsdRun = {
+    isolated: isolatedResources === true,
+    fixture: fileEventsFixture,
+    fixturePrompt: fileEventsFixturePrompt,
+  };
   const { line: loadLine, answer: answerLoad } = workLoadLine({
     stateFile: join(dataDir, "load", "holds.json"),
   });
@@ -1162,23 +1171,17 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
         return resources.readDisk(receipt);
       }
       if (channel === FSEVENTSD_RESTART_ORDER) {
-        if (isolatedResources && !fileEventsFixture) return "failed";
         const [expected, turnOn] = resourceOrders[FSEVENTSD_RESTART_ORDER].request.parse(args);
         return requestFseventsdRestart(
           expected,
-          fileEventsFixture,
-          fileEventsFixturePrompt,
+          fileEventsRun,
           turnOn?.automatic === true ? options.fseventsdHelper : undefined,
         );
       }
       if (channel === FSEVENTSD_AUTO_OFF_ORDER) {
         resourceOrders[FSEVENTSD_AUTO_OFF_ORDER].request.parse(args);
-        if ((isolatedResources && !fileEventsFixture) || !options.fseventsdHelper) return "failed";
-        return requestAutoRestartOff(
-          options.fseventsdHelper,
-          fileEventsFixture,
-          fileEventsFixturePrompt,
-        );
+        if (!options.fseventsdHelper) return "failed";
+        return requestAutoRestartOff(options.fseventsdHelper, fileEventsRun);
       }
       if (channel === RESOURCE_ORDER) {
         const [receipt, skip] = resourceOrders[RESOURCE_ORDER].request.parse(args);

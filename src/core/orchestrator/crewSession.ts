@@ -114,8 +114,11 @@ export type CrewmateSpec = CrewmateToolDelegate & {
 /** The effort a crewmate asks for when routing named none. */
 const CREWMATE_THINKING: ThinkingLevel = "medium";
 
-/** The retries a crewmate's provider gets before a turn fails. */
-const CREWMATE_RETRIES = 2;
+/**
+ * The retries a crewmate's provider gets before a turn fails, on every
+ * computer: a computer that runs work takes it when the home names none.
+ */
+export const CREWMATE_RETRIES = 2;
 
 /** A Claude session id, as the app mints it and the client reports it. */
 const CLAUDE_SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
