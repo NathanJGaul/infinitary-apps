@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readOnRefusal } from "./conversations";
+import { readOnRefusal } from "./readOnRefusal";
 
 // INF-8661's disagreement 18, settled by INF-8738: the Claude client on a
 // computer that runs work pushes plan-window readings the home acts on at
